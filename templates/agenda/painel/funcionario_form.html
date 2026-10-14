@@ -1,0 +1,119 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}{{ titulo }} - Agenda GTE{% endblock %}
+{% block breadcrumb %}{{ titulo }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<style>
+    .ts-control {
+        padding: 8px 12px !important;
+        border-radius: 8px !important;
+    }
+    .ts-control .item {
+        background-color: #e8f5e9 !important;
+        color: #0f5132 !important;
+        border: 1px solid #c8e6c9 !important;
+        border-radius: 6px !important;
+        padding: 4px 10px !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="bg-white border rounded-3 p-4 shadow-sm">
+            <h3 class="fw-bold mb-3">{{ titulo }}</h3>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nome Completo</label>
+                    <input type="text" name="nome" value="{{ funcionario.nome|default:'' }}" class="form-control" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Cargo</label>
+                        <input type="text" name="cargo" value="{{ funcionario.cargo|default:'' }}" class="form-control" placeholder="Ex: Assessor Técnico">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Turno</label>
+                        <select name="turno" class="form-select">
+                            <option value="matutino" {% if funcionario.turno == 'matutino' %}selected{% endif %}>Matutino</option>
+                            <option value="vespertino" {% if funcionario.turno == 'vespertino' %}selected{% endif %}>Vespertino</option>
+                            <option value="integral" {% if funcionario.turno == 'integral' or not funcionario %}selected{% endif %}>Dia todo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Dia Aniversário</label>
+                        <input type="number" name="dia_aniversario" value="{{ funcionario.dia_aniversario|default:'' }}" min="1" max="31" class="form-control">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Mês Aniversário</label>
+                        <select name="mes_aniversario" class="form-select">
+                            <option value="">-- Selecione --</option>
+                            <option value="1" {% if funcionario.mes_aniversario == 1 %}selected{% endif %}>Janeiro</option>
+                            <option value="2" {% if funcionario.mes_aniversario == 2 %}selected{% endif %}>Fevereiro</option>
+                            <option value="3" {% if funcionario.mes_aniversario == 3 %}selected{% endif %}>Março</option>
+                            <option value="4" {% if funcionario.mes_aniversario == 4 %}selected{% endif %}>Abril</option>
+                            <option value="5" {% if funcionario.mes_aniversario == 5 %}selected{% endif %}>Maio</option>
+                            <option value="6" {% if funcionario.mes_aniversario == 6 %}selected{% endif %}>Junho</option>
+                            <option value="7" {% if funcionario.mes_aniversario == 7 %}selected{% endif %}>Julho</option>
+                            <option value="8" {% if funcionario.mes_aniversario == 8 %}selected{% endif %}>Agosto</option>
+                            <option value="9" {% if funcionario.mes_aniversario == 9 %}selected{% endif %}>Setembro</option>
+                            <option value="10" {% if funcionario.mes_aniversario == 10 %}selected{% endif %}>Outubro</option>
+                            <option value="11" {% if funcionario.mes_aniversario == 11 %}selected{% endif %}>Novembro</option>
+                            <option value="12" {% if funcionario.mes_aniversario == 12 %}selected{% endif %}>Dezembro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Atribuições / O que faz no setor (Tags)</label>
+                    <input type="text" id="input-atribuicoes" name="atribuicoes" value="{{ funcionario.atribuicoes|default:'' }}" placeholder="Digite uma atribuição e aperte Enter...">
+                </div>
+
+                <!-- Checkboxes de Status e Permissão -->
+                <div class="d-flex align-items-center gap-4 mb-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="ativo" id="ativoCheck" {% if funcionario %}{% if funcionario.ativo %}checked{% endif %}{% else %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="ativoCheck">Cadastro Ativo</label>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_admin" id="adminCheck" {% if funcionario and funcionario.user and funcionario.user.is_staff %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="adminCheck">Acesso de Administrador</label>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn-primary-gte"><i class="bi bi-check-lg"></i> Salvar Funcionário</button>
+                    <a href="{% url 'painel_admin' %}#funcionarios" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        new TomSelect("#input-atribuicoes", {
+            plugins: ['remove_button'],
+            delimiter: ',',
+            persist: false,
+            createOnBlur: true,
+            create: true
+        });
+    });
+</script>
+{% endblock %}

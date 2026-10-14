@@ -1,0 +1,153 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}{{ titulo }} - Agenda GTE{% endblock %}
+{% block breadcrumb %}{{ titulo }}{% endblock %}
+
+{% block extra_css %}
+<!-- Estilo do Tom Select (Tema Bootstrap 5) -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<style>
+    /* Limita o menu suspenso a exibir ~5 opções com barra de rolagem */
+    .ts-dropdown .ts-dropdown-content {
+        max-height: 180px !important;
+        overflow-y: auto !important;
+    }
+    .ts-control {
+        border-radius: 0.375rem !important;
+        padding: 0.45rem 0.75rem !important;
+        background-color: #fff !important;
+        font-size: 0.9rem !important;
+    }
+    .form-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px 32px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .form-label {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+    .form-control, .form-select {
+        font-size: 0.9rem;
+        padding: 0.45rem 0.75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-9 col-lg-11">
+        <div class="form-card">
+            <!-- Cabeçalho compacto -->
+            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                <div>
+                    <h2 class="fw-bold mb-0" style="font-size: 1.4rem; color: #111827;">{{ titulo }}</h2>
+                    <p class="text-muted mb-0 small">Cadastre ou edite as informações da atividade na Agenda GTE.</p>
+                </div>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next_url" value="{{ cancel_url }}">
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 mb-3 small">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- Linha 1: Funcionário e Tipo de atividade lado a lado -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Funcionário</label>
+                        {{ form.funcionario }}
+                        {% if form.funcionario.errors %}
+                            <div class="text-danger small mt-1">{{ form.funcionario.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tipo de atividade</label>
+                        {{ form.tipo }}
+                        {% if form.tipo.errors %}
+                            <div class="text-danger small mt-1">{{ form.tipo.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Linha 2: Datas (Início / Fim) e Local/Escola -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Data de início</label>
+                        {{ form.data_inicio }}
+                        {% if form.data_inicio.errors %}
+                            <div class="text-danger small mt-1">{{ form.data_inicio.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Data de fim <span class="fw-normal text-muted">(opcional)</span></label>
+                        {{ form.data_fim }}
+                        {% if form.data_fim.errors %}
+                            <div class="text-danger small mt-1">{{ form.data_fim.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Local / Escola</label>
+                        {{ form.local }}
+                        {% if form.local.errors %}
+                            <div class="text-danger small mt-1">{{ form.local.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Linha 3: Descrição -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Descrição</label>
+                    {{ form.descricao }}
+                    {% if form.descricao.errors %}
+                        <div class="text-danger small mt-1">{{ form.descricao.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="d-flex gap-2 pt-2">
+                    <button type="submit" class="btn-primary-gte">
+                        <i class="bi bi-check-lg"></i> Salvar atividade
+                    </button>
+                    <a href="{{ cancel_url|default:'/' }}" class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script do Tom Select -->
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if (document.getElementById("id_funcionario")) {
+            new TomSelect("#id_funcionario", {
+                create: false,
+                placeholder: "- Selecione um funcionário -",
+                maxOptions: null
+            });
+        }
+
+        if (document.getElementById("id_local")) {
+            new TomSelect("#id_local", {
+                create: true,
+                placeholder: "- Selecione a escola ou local -",
+                maxOptions: null
+            });
+        }
+    });
+</script>
+{% endblock %}

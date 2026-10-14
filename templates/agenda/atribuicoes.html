@@ -1,0 +1,180 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}Atribuições da Equipe - Agenda GTE{% endblock %}
+{% block breadcrumb %}Atribuições da Equipe{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --gte-green: #0f5132;
+        --gte-green-soft: #e8f5e9;
+        --gte-green-border: #c8e6c9;
+        --gte-ink: #111827;
+        --gte-muted: #6b7280;
+        --gte-line: #e5e7eb;
+    }
+
+    /* ---------- Busca ---------- */
+    .search-bar {
+        background: #fff;
+        border: 1px solid var(--gte-line);
+        border-radius: 16px;
+        padding: 14px 16px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.03);
+    }
+    .search-field {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f9fafb;
+        border: 1.5px solid transparent;
+        border-radius: 12px;
+        padding: 0 14px;
+        height: 50px;
+        transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .search-field:focus-within {
+        background: #fff;
+        border-color: var(--gte-green);
+        box-shadow: 0 0 0 4px rgba(15, 81, 50, .12);
+    }
+    .search-field i.bi-search { color: var(--gte-muted); font-size: 1.05rem; }
+    .search-field:focus-within i.bi-search { color: var(--gte-green); }
+    .search-field input {
+        flex: 1;
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 1rem;
+        color: var(--gte-ink);
+        min-width: 0;
+    }
+    .search-field input::placeholder { color: #9ca3af; }
+
+    /* ---------- Cards ---------- */
+    .member-card {
+        position: relative;
+        background: #fff;
+        border: 1px solid var(--gte-line);
+        border-radius: 18px;
+        padding: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .member-card:hover {
+        transform: translateY(-3px);
+        border-color: #cfe3d6;
+        box-shadow: 0 12px 28px -12px rgba(15, 81, 50, .25);
+    }
+    .member-head {
+        display: flex; align-items: center; gap: 14px;
+        padding: 20px 20px 16px;
+        background: linear-gradient(180deg, #f6fbf8 0%, #fff 100%);
+    }
+    .avatar-lg {
+        width: 54px; height: 54px; border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 1.15rem; flex-shrink: 0;
+        color: #fff;
+        background: linear-gradient(135deg, #167a4a, var(--gte-green));
+        box-shadow: 0 6px 14px -6px rgba(15, 81, 50, .55);
+    }
+    .member-name { font-size: 1.02rem; font-weight: 700; color: var(--gte-ink); margin: 0 0 4px; line-height: 1.25; }
+    .member-role { font-size: .82rem; color: var(--gte-muted); margin: 0; }
+
+    .turno-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+        padding: 4px 10px; border-radius: 999px;
+        background: #fff; border: 1px solid var(--gte-line); color: #374151;
+    }
+    .turno-pill::before {
+        content: ""; width: 7px; height: 7px; border-radius: 50%;
+        background: var(--dot, #9ca3af);
+    }
+    .turno-matutino { --dot: #f59e0b; }
+    .turno-vespertino { --dot: #6366f1; }
+    .turno-dia-todo { --dot: #16a34a; }
+
+    .member-body { padding: 4px 20px 18px; flex: 1; }
+    .section-label {
+        font-size: .68rem; font-weight: 700; letter-spacing: .08em;
+        text-transform: uppercase; color: #9ca3af; margin-bottom: 10px;
+    }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: var(--gte-green-soft);
+        color: var(--gte-green);
+        border: 1px solid var(--gte-green-border);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: .8rem; font-weight: 600;
+    }
+    .empty-tags {
+        display: flex; align-items: center; gap: 8px;
+        color: #9ca3af; font-size: .85rem;
+        border: 1.5px dashed var(--gte-line); border-radius: 10px;
+        padding: 12px 14px;
+    }
+
+    .member-foot {
+        display: flex; justify-content: flex-end;
+        padding: 12px 20px; border-top: 1px solid #f3f4f6; background: #fcfcfd;
+    }
+    .btn-edit {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: .82rem; font-weight: 600; text-decoration: none;
+        color: var(--gte-green); background: var(--gte-green-soft);
+        padding: 6px 14px; border-radius: 999px; transition: all .15s;
+    }
+    .btn-edit:hover { background: var(--gte-green); color: #fff; }
+
+    /* Indicador de carregamento HTMX */
+    .htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+    .htmx-request.search-field { opacity: 0.75; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="fw-bold mb-1" style="font-size: 1.75rem; color: #111827;">Atribuições da Equipe</h1>
+        <p class="text-muted mb-0">Consulte o que cada membro da equipe GTE realiza no setor.</p>
+    </div>
+</div>
+
+<!-- Busca em tempo real com HTMX -->
+<div class="search-bar mb-4">
+    <form id="form-busca" method="get" action="{% url 'atribuicoes_equipe' %}" autocomplete="off" onsubmit="return false;">
+        <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="text" 
+                   id="campo-busca" 
+                   name="q" 
+                   value="{{ query }}"
+                   placeholder="Pesquise por nome, cargo ou atribuição..." 
+                   autofocus
+                   hx-get="{% url 'atribuicoes_equipe' %}"
+                   hx-trigger="keyup changed delay:300ms, search"
+                   hx-target="#grid-funcionarios"
+                   hx-swap="innerHTML"
+                   hx-push-url="true"
+                   hx-indicator="#search-spinner">
+            <div id="search-spinner" class="spinner-border spinner-border-sm text-success htmx-indicator" role="status">
+                <span class="visually-hidden">Carregando...</span>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Grid de Funcionários (Atualizado dinamicamente pelo HTMX) -->
+<div class="row g-4" id="grid-funcionarios">
+    {% include "agenda/partials/lista_atribuicoes.html" %}
+</div>
+{% endblock %}

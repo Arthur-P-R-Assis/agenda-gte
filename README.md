@@ -1,0 +1,124 @@
+cd "D:\programação\Calendário GTE"
+.\.venv\Scripts\Activate.ps1
+python manage.py runserver
+http://127.0.0.1:8000
+
+python manage.py makemigrations; python manage.py migrate
+
+📅 Agenda GTE
+
+Sistema web desenvolvido sob medida em Django para o gerenciamento integrado de agendas, cronogramas de equipe, atribuições de funcionários, aniversários e auditoria de atividades para o ambiente educacional.
+
+🚀 Principais Funcionalidades
+
+Calendário Mensal Interativo: Visualização completa do mês com marcação colorida de atividades, identificação do dia atual e destaque automático para aniversariantes da equipe.
+
+Agenda Diária: Acompanhamento detalhado das ocorrências e compromissos do dia, incluindo turnos, observações gerais do dia e gestão rápida de atividades.
+
+Gestão de Funcionários: Cadastro completo de colaboradores com controle de cargos, turnos (integral/parcial), tags de atribuições customizáveis e permissões administrativas integradas.
+
+Painel Administrativo (Painel Admin): Central de controle exclusiva para administradores com listagem de funcionários, criação de tipos de atividades personalizados e logs de auditoria do sistema.
+
+Logs do Sistema: Rastreabilidade completa de todas as ações de criação, edição e exclusão realizadas pelos usuários no sistema.
+
+Interface Moderna e Fluida: Desenvolvido com Bootstrap 5, componentes responsivos, ícones do Bootstrap Icons e seletores avançados via Tom Select.
+
+🛠️ Tecnologias Utilizadas
+
+Este projeto foi construído utilizando um ecossistema moderno e robusto:
+
+Backend: Python 3.12 / Django 6.1
+
+Frontend: HTML5, CSS3, Bootstrap 5
+
+Interatividade: HTMX (para carregamento dinâmico sem recarregar a página) e Tom Select (para selects inteligentes)
+
+Banco de Dados: SQLite (padrão de desenvolvimento)
+
+⚙️ Como Executar o Projeto Localmente
+
+Siga os passos abaixo para configurar e rodar o projeto na sua máquina:
+
+1. Clonar o repositório ou abrir a pasta
+
+Certifique-se de estar na pasta raiz do projeto clonado/criado.
+
+2. Criar e ativar o Ambiente Virtual
+
+No terminal (dentro da pasta do projeto), execute:
+
+python -m venv venv
+
+
+No Windows:
+
+venv\Scripts\activate
+
+
+No Linux / macOS:
+
+source venv/bin/activate
+
+
+3. Instalar as dependências
+
+(Caso possua um arquivo requirements.txt, execute a instalação abaixo; caso contrário, certifique-se de que o Django e bibliotecas necessárias estejam instalados):
+
+pip install -r requirements.txt
+
+
+4. Executar as Migrações do Banco de Dados
+
+Prepare o banco de dados local executando as migrações:
+
+python manage.py makemigrations
+python manage.py migrate
+
+
+5. Criar um Superusuário (Administrador)
+
+Para acessar o painel administrativo e gerenciar a equipe, crie uma conta de superusuário:
+
+python manage.py createsuperuser
+
+
+(Preencha o nome de usuário, e-mail e senha solicitados).
+
+6. Iniciar o Servidor de Desenvolvimento
+
+python manage.py runserver
+
+
+Agora, abra o seu navegador e acesse: http://127.0.0.1:8000/
+
+📂 Estrutura do Projeto
+
+Calendário GTE/
+│
+├── agenda/              # App principal de rotas, views, modelos de atividades e logs
+│   ├── migrations/      # Migrações do banco de dados
+│   ├── views/           # Views divididas em módulos (atividades, admin, etc.)
+│   ├── models.py        # Modelos de Atividade, TipoAtividade, LogSistema, ObservacaoGeral
+│   ├── forms.py         # Formulários do sistema
+│   └── utils.py         # Funções utilitárias (logs, verificação de admin)
+│
+├── funcionarios/        # App de gerenciamento de colaboradores e equipes
+│   └── models.py        # Modelo Funcionario (cargos, turnos, aniversários)
+│
+├── config/              # Configurações globais do projeto Django (settings, urls, wsgi)
+│
+├── static/              # Arquivos estáticos (imagens, logotipos, CSS customizado)
+│
+├── templates/           # Templates HTML organizados por layout (agenda, painel, auth)
+│
+├── manage.py            # Utilitário de linha de comando do Django
+└── README.md            # Documentação do Projeto
+
+
+🔒 Permissões e Segurança
+
+O sistema utiliza decoradores de autenticação (@login_required) e restrições por perfil (@user_passes_test baseado na função e_administrador).
+
+Apenas usuários administradores têm permissão para gerenciar funcionários, alterar cargos, cadastrar novos tipos de atividades e visualizar o painel de auditoria de logs.
+
+Desenvolvido para otimizar a rotina e o planejamento estratégico da equipe educacional.

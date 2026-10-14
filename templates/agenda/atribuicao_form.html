@@ -1,0 +1,91 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}Editar Atribuição - {{ funcionario.nome }}{% endblock %}
+{% block breadcrumb %}Editar Atribuição{% endblock %}
+
+{% block extra_css %}
+<!-- Estilo do Tom Select -->
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+<style>
+    .ts-control {
+        padding: 8px 12px !important;
+        border-radius: 8px !important;
+        min-height: 48px;
+    }
+    .ts-control .item {
+        background-color: #e8f5e9 !important;
+        color: #0f5132 !important;
+        border: 1px solid #c8e6c9 !important;
+        border-radius: 6px !important;
+        padding: 4px 10px !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="bg-white border rounded-3 p-4 shadow-sm">
+            <h3 class="fw-bold mb-1">Atribuições: {{ funcionario.nome }}</h3>
+            <p class="text-muted mb-4">Adicione as responsabilidades do servidor como uma lista de etiquetas.</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Cargo</label>
+                    <input type="text" name="cargo" value="{{ funcionario.cargo|default:'' }}" class="form-control" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Atribuições do setor (Lista / Tags)</label>
+                    <input type="text" id="input-atribuicoes" name="atribuicoes" value="{{ funcionario.atribuicoes|default:'' }}" placeholder="Digite uma atribuição e aperte Enter...">
+                    <small class="text-muted d-block mt-2">
+                        <i class="bi bi-info-circle me-1"></i> Escreva o nome da função e aperte <strong>Enter</strong> para adicionar à lista.
+                    </small>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn-primary-gte">
+                        <i class="bi bi-check-lg"></i> Salvar Atribuições
+                    </button>
+                    <a href="{% url 'atribuicoes_equipe' %}" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script do Tom Select -->
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const sugeridas = [
+            {% for item in atribuicoes_sugeridas %}
+                { value: "{{ item }}", text: "{{ item }}" },
+            {% endfor %}
+        ];
+
+        new TomSelect("#input-atribuicoes", {
+            plugins: ['remove_button'],
+            delimiter: ',',
+            persist: false,
+            createOnBlur: true,
+            create: true,
+            options: sugeridas,
+            openOnFocus: true,
+            render: {
+                no_results: function(data, escape) {
+                    return '<div class="no-results text-muted px-3 py-2 small">Nenhum resultado encontrado</div>';
+                },
+                option_create: function(data, escape) {
+                    return '<div class="create">Adicionar <strong>' + escape(data.input) + '</strong>...</div>';
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

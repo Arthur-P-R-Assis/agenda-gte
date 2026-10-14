@@ -1,0 +1,152 @@
+CMEI A Pequena Manjedoura
+CMEI Agnes Neves Coutinho
+CMEI Alayde de Souza Moraes
+CMEI Amélia Pereira
+CMEI Antônio Laia da Silva
+CMEI Bem Me Quer
+CMEI Carlos Roberto Oliveira de Souza
+CMEI Maria do Carmo Gonçalves (Central Carapina)
+CMEI Cora Coralina
+CMEI Criança Feliz
+CMEI Curumim
+CMEI Clarindo Penha
+CMEI Débora de Moraes Caitano
+CMEI Edson Vargas Barbosa
+CMEI Edvaldo Lima dos Santos
+CMEI Espaço Feliz
+CMEI Geanderson Jesuíno dos Santos
+CMEI Gente Miúda
+CMEI Geralda Carvalho Patrocinio
+CMEI Girassol
+CMEI Guiomar Araújo Bulhões
+CMEI Helena Moreira Correa
+CMEI Infância Feliz
+CMEI Integração Maringa e Mata da Serra
+CMEI Jarbas Silva Filho
+CMEI João Carvalho de Souza
+CMEI Jocila Pereira Amorim
+CMEI Jorge Santana Correa
+CMEI José Luiz de Deus Amado
+CMEI José Valter
+CMEI Jurandir Gama Borges
+CMEI Letícia Pedro
+CMEI Luciano de Souza Rangel
+CMEI Maria Madalena Prado da Silva
+CMEI Marilia Modesto Monteiro
+CMEI Marina do Nascimento Camilo
+CMEI Meninos com Jesus
+CMEI Mônica
+CMEI Moranguinho
+CMEI Natália Ramos Campos
+CMEI Nilda Vanette
+CMEI Oceania
+CMEI Olinda Rosa da Silva
+CMEI Olindina Leão Nunes
+CMEI Orlando Miranda de Freitas
+CMEI Paulo Martinho Gomes
+CMEI Paulo da Silva Ferreira
+CMEI Penélope
+CMEI Pimpolho
+CMEI Primeiro Passo
+CMEI Profª. Alaide Alvarenga Lirio Rocha
+CMEI Profª. Angelina Vasconcellos Machado
+CMEI Profª. Dilza Maria de Lima
+CMEI Profª. Laura Vianna Gomes
+CMEI Profª. Leila Theodoro
+CMEI Profª. Maria Amélia da Conceição Rosa
+CMEI Profª. Maria Angela Teixeira Simoes
+CMEI Profª. Maria Hilda Aleixo
+CMEI Profª. Maria José do Nascimento
+CMEI Profª. Marilda Rodrigues Carvalho
+CMEI Profª. Rosane Edna da Silva
+CMEI Profª. Sandra Maria Nepomuceno Dallabernardina
+CMEI Profª. Vera Calmon Mattedi
+CMEI Profª. Vera Lucia Lourencon Barcelos
+CMEI Raio de Sol
+CMEI Regional São Lourenço
+CMEI Regional Silvestre Marques de Azevedo
+CMEI São Patricio
+CMEI Selma Nacif Elias
+CMEI Sandra da Silva Azevedo ( Antigo Sonho Dourado )
+CMEI Sebastião Camilo de Alvarenga
+CMEI Sonho Dourado
+CMEI Sueli Larrubia Muniz
+CMEI Tio Leandro
+CMEI Vantuil Raimundo Bessa
+CMEI Vila Nova de Colares
+CMEI Vovó Enadina Francisca Porciliana
+CMEI Vovô Reilly Duarte
+CMEI Vovó Ritinha
+CMEI Zelinda Regina Biazutti Leite
+CMEI Zilda Arns
+EMEF Abel Bezerra
+EMEF Abrahão Gomes de Araujo
+EMEF Aldary Nunes
+EMEF Altair Siqueira Costa
+EMEF Américo Guimarães Costa
+EMEF Antonio Vieira de Rezende
+EMEF Augusto Ruschi
+EMEF Aureniria Correa Pimentel
+EMEF Bicanga
+EMEF Carla Patricia de Oliveira Paula
+EMEF Cascata
+EMEF Centro de Jacaraipe
+EMEF Cidade Pomar
+EMEF Dinorah Pereira Barcellos
+EMEF Divinópolis Pastor Oliveira de Araújo
+EMEF Djanira Maria de Araujo
+EMEF Dom Helder Pessoa Camara
+EMEF Dom José Mauro Pereira Bastos
+EMEF Dr. Hélio Ferraz
+EMEF Elpídia Coimbra
+EMEF Espaço Alternativo Jardim Carapina
+EMEF Feu Rosa
+EMEF Flor de Cactus
+EMEF Governador Carlos Lindemberg
+EMEF Herbert de Souza
+EMEF Irmã Cleusa Carolina Rody Coelho
+EMEF Irmã Dulce
+EMEF Ismênio de Almeida Vidigal
+EMEF Jardim Bela Vista
+EMEF João Calmon
+EMEF João Paulo II
+EMEF Jonas Farias
+EMEF Jorge Amado
+EMEF Julite Miranda Freitas
+EMEF Lacy Zuleica Nunes
+EMEF Leonel de Moura Brizola
+EMEF Leonor Miguel Feu Rosa
+EMEF Manoel Carlos de Miranda
+EMEF Manoel Vieira Lessa
+EMEF Maria Anselmo
+EMEF Maria Helena Baioco Vasconcelos
+EMEF Ministro Petronio Portella
+EMEF Neusa Maria Peyneau
+EMEF Novo Horizonte
+EMEF Olivina Siqueira
+EMEF Padre Gabriel
+EMEF Paulo Freire
+EMEF Prof. Darcy Ribeiro
+EMEF Prof. Luiz Baptista
+EMEF Prof. Naly da Encarnacao Miranda
+EMEF Profª. Alba Lilia C Miguel
+EMEF Profª. Amélia Loureiro Barroso
+EMEF Profª. Ângela Maria Pereira Barcelos
+EMEF Profª. Anna Gomes
+EMEF Profª. Aurea Maria Andrade Silva Felicio
+EMEF Profª. Eulália Falquetto Gusmann
+EMEF Profª. Iolanda Schineider Rangel da Silva
+EMEF Profª. Maria Istela Modenesi
+EMEF Profª. Maria Magdalena Pisa
+EMEF Profª. Valeria Maria Miranda
+EMEF Residencial Jacaraípe
+EMEF Rubem Alves
+EMEF São Diogo
+EMEF São Marcos
+EMEF Serrana
+EMEF Sonia Regina Gomes Rezende Franco
+EMEF Tancredo Almeida Neves
+EMEF Valeriana Rosa Cezar
+ECEB Belvedere
+ECEB Parque Residencial de Nova Almeida
+ECEB Cidade Nova da Serra
