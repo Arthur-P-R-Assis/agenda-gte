@@ -91,7 +91,7 @@
     </button>
 </div>
 
-<!-- Alerta estilizado para mensagens (Apenas este bloco ativo) -->
+<!-- Alerta estilizado para mensagens do Django -->
 {% if messages %}
     <div class="mb-4">
         {% for message in messages %}
@@ -154,7 +154,9 @@
                                     <span class="day-number-badge">{{ dia.numero }}</span>
                                 </div>
                                 {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
-                                    <div class="reuniao-badge" title="Setor: {{ reserva.titulo }} - Solicitante: {{ reserva.solicitante }} ({{ reserva.hora_inicio|time:'H:i' }} às {{ reserva.hora_fim|time:'H:i' }})">
+                                    <div class="reuniao-badge" style="cursor: pointer;"
+                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')"
+                                         title="Clique para editar/excluir: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
                                         <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
                                     </div>
                                 {% endfor %}
@@ -211,36 +213,39 @@
     </div>
 </div>
 
-<!-- Modal para Novo Agendamento -->
+<!-- Modal para Novo Agendamento / Edição -->
 <div class="modal fade" id="modalNovaReserva" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="POST" action="{% url 'salvar_reserva_sala' %}">
+            <form method="POST" action="{% url 'salvar_reserva_sala' %}" id="formReserva">
                 {% csrf_token %}
+                
+                <!-- ID para edição (vazio ao criar novo) -->
+                <input type="hidden" name="reserva_id" id="input_reserva_id" value="">
                 
                 <!-- Inputs Escondidos que enviam os horários no formulário -->
                 <input type="hidden" name="hora_inicio" id="input_hora_inicio" required>
                 <input type="hidden" name="hora_fim" id="input_hora_fim" required>
 
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Agendar Sala de Reunião</h5>
+                    <h5 class="modal-title fw-bold" id="modalTitulo">Agendar Sala de Reunião</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Setor</label>
-                        <input type="text" name="titulo" class="form-control" placeholder="Ex: GTE, Recursos Humanos, Gabinete..." required>
+                        <input type="text" name="titulo" id="input_titulo" class="form-control" placeholder="Ex: GTE, Recursos Humanos, Gabinete..." required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Solicitante</label>
-                        <input type="text" name="solicitante" class="form-control" placeholder="Ex: João Silva, Maria Souza..." required>
+                        <input type="text" name="solicitante" id="input_solicitante" class="form-control" placeholder="Ex: João Silva, Maria Souza..." required>
                     </div>
 
                     <div class="row">
                         <div class="col-md-12 mb-3">
                             <label class="form-label fw-semibold">Data</label>
-                            <input type="date" name="data" class="form-control" value="{{ hoje|date:'Y-m-d' }}" required>
+                            <input type="date" name="data" id="input_data" class="form-control" value="{{ hoje|date:'Y-m-d' }}" required>
                         </div>
                         
                         <!-- Dropdown Bootstrap: Hora Início -->
@@ -317,13 +322,25 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Observações (opcional)</label>
-                        <textarea name="observacao" class="form-control" rows="2" placeholder="Ex: Necessário projetor e café"></textarea>
+                        <textarea name="observacao" id="input_observacao" class="form-control" rows="2" placeholder="Ex: Necessário projetor e café"></textarea>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
+                <div class="modal-footer d-flex justify-content-between">
+                    <div>
+                        <button type="button" class="btn btn-outline-danger d-none" id="btnExcluirReserva" onclick="confirmarExclusao()">
+                            <i class="bi bi-trash me-1"></i> Excluir
+                        </button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="btnSalvarModal">Salvar Agendamento</button>
+                    </div>
                 </div>
+            </form>
+
+            <!-- Form invisível para submeter a exclusão -->
+            <form id="formExcluirReserva" method="POST" action="" style="display:none;">
+                {% csrf_token %}
             </form>
         </div>
     </div>
@@ -343,6 +360,55 @@
             const label = document.getElementById('labelHoraFim');
             label.innerText = valor;
             label.classList.remove('text-muted');
+        }
+    }
+
+    function editarReserva(id, titulo, solicitante, data, horaInicio, horaFim, observacao) {
+        document.getElementById('modalTitulo').innerText = 'Editar Agendamento';
+        document.getElementById('input_reserva_id').value = id;
+        document.getElementById('input_titulo').value = titulo;
+        document.getElementById('input_solicitante').value = solicitante;
+        document.getElementById('input_data').value = data;
+        document.getElementById('input_observacao').value = observacao;
+
+        selecionarHora('inicio', horaInicio);
+        selecionarHora('fim', horaFim);
+
+        document.getElementById('btnExcluirReserva').classList.remove('d-none');
+        document.getElementById('btnSalvarModal').innerText = 'Salvar Alterações';
+
+        const modal = new bootstrap.Modal(document.getElementById('modalNovaReserva'));
+        modal.show();
+    }
+
+    function resetarModal() {
+        document.getElementById('modalTitulo').innerText = 'Agendar Sala de Reunião';
+        document.getElementById('input_reserva_id').value = '';
+        document.getElementById('formReserva').reset();
+
+        document.getElementById('input_hora_inicio').value = '';
+        document.getElementById('input_hora_fim').value = '';
+
+        const labelInicio = document.getElementById('labelHoraInicio');
+        labelInicio.innerText = 'Selecione...';
+        labelInicio.classList.add('text-muted');
+
+        const labelFim = document.getElementById('labelHoraFim');
+        labelFim.innerText = 'Selecione...';
+        labelFim.classList.add('text-muted');
+
+        document.getElementById('btnExcluirReserva').classList.add('d-none');
+        document.getElementById('btnSalvarModal').innerText = 'Salvar Agendamento';
+    }
+
+    document.getElementById('modalNovaReserva').addEventListener('hidden.bs.modal', resetarModal);
+
+    function confirmarExclusao() {
+        const id = document.getElementById('input_reserva_id').value;
+        if (id && confirm('Deseja realmente excluir este agendamento?')) {
+            const formExcluir = document.getElementById('formExcluirReserva');
+            formExcluir.action = `/sala-reuniao/excluir/${id}/`;
+            formExcluir.submit();
         }
     }
 </script>
