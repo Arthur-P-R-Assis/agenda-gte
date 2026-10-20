@@ -11,6 +11,15 @@
     .badge-exclusao { background: #fee2e2; color: #991b1b; }
     .badge-auth { background: #f3f4f6; color: #374151; }
     .log-table { font-size: 0.85rem; }
+    .prompt-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; }
+    
+    /* Trava a largura máxima do cargo para não estourar a linha */
+    .cargo-col {
+        max-width: 220px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 </style>
 {% endblock %}
 
@@ -38,8 +47,18 @@
         </button>
     </li>
     <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold text-dark" id="atribuicoes-tab" data-bs-toggle="tab" data-bs-target="#atribuicoes" type="button" role="tab">
+            <i class="bi bi-list-check me-1"></i> Atribuições Globais ({{ total_atribuicoes }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
         <button class="nav-link fw-semibold text-dark" id="tipos-tab" data-bs-toggle="tab" data-bs-target="#tipos" type="button" role="tab">
             <i class="bi bi-tags me-1"></i> Tipos de Atividade
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold text-dark" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario" type="button" role="tab">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Calendário Escolar
         </button>
     </li>
 </ul>
@@ -118,7 +137,7 @@
                         {% for func in funcionarios %}
                         <tr>
                             <td class="fw-bold text-dark">{{ func.nome }}</td>
-                            <td class="text-muted">{{ func.cargo|default:"—" }}</td>
+                            <td class="text-muted cargo-col" title="{{ func.cargo|default:'—' }}">{{ func.cargo|default:"—" }}</td>
                             <td><span class="badge bg-light text-dark border">{{ func.get_turno_display }}</span></td>
                             <td>{{ func.aniversario_formatado }}</td>
                             <td>
@@ -148,7 +167,66 @@
         </div>
     </div>
 
-    <!-- ABA 3: GESTÃO DE TIPOS DE ATIVIDADE -->
+    <!-- ABA 3: GESTÃO DE ATRIBUIÇÕES GLOBAIS -->
+    <div class="tab-pane fade" id="atribuicoes" role="tabpanel">
+        <div class="admin-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Atribuições Cadastradas no Sistema</h5>
+                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalCriarAtribuicao">
+                    <i class="bi bi-plus-lg"></i> Nova Atribuição
+                </button>
+            </div>
+            
+            <p class="text-muted small">
+                <i class="bi bi-info-circle me-1"></i> Ao editar o nome de uma atribuição aqui, ela será atualizada automaticamente na ficha de todos os servidores vinculados.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nome da Atribuição</th>
+                            <th class="text-center" style="width: 180px;">Servidores Vinculados</th>
+                            <th class="text-end" style="width: 120px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for atrib in atribuicoes %}
+                        <tr>
+                            <td class="fw-bold text-dark">{{ atrib.nome }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-primary border">
+                                    {{ atrib.funcionarios.count }} funcionário(s)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <!-- Botão Editar -->
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2 me-1" 
+                                        onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')"
+                                        title="Editar nome globalmente">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+
+                                <!-- Botão Excluir que abre o Modal Profissional -->
+                                <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2"
+                                        onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.funcionarios.count }}')"
+                                        title="Excluir do sistema">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center py-4 text-muted">Nenhuma atribuição cadastrada.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 4: GESTÃO DE TIPOS DE ATIVIDADE -->
     <div class="tab-pane fade" id="tipos" role="tabpanel">
         <div class="admin-card">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -171,10 +249,9 @@
                         <tr>
                             <td class="fw-bold text-dark">{{ tipo.nome }}</td>
                             <td>
-                                <span class="badge" style="background-color: {{ tipo.cor }}; padding: 6px 12px; font-size: 0.85rem;">
+                                <span class="badge" style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' }}; padding: 6px 12px; font-size: 0.85rem;">
                                     {{ tipo.nome }}
                                 </span>
-                                <small class="text-muted ms-2">{{ tipo.cor }}</small>
                             </td>
                             <td class="text-end">
                                 <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar">
@@ -187,13 +264,147 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="3" class="text-center py-4 text-muted">Nenhum tipo de atividade cadastrado ainda.</td>
+                            <td colspan="3" class="text-center py-4 text-muted">Nenum tipo de atividade cadastrado ainda.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
+    </div>
+
+    <!-- ABA 5: CALENDÁRIO ESCOLAR (IA / TEXTO) -->
+    <div class="tab-pane fade" id="calendario" role="tabpanel">
+        <div class="admin-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-robot text-success me-2"></i> Importar Calendário Escolar via IA
+                </h5>
+            </div>
+            <p class="text-muted small mb-4">Envie o PDF do calendário para a IA junto com o prompt abaixo, copie o resultado estruturado e cole no campo de importação.</p>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center bg-light px-3 py-2 border rounded-top">
+                    <span class="small fw-semibold text-secondary">
+                        <i class="bi bi-terminal me-1"></i> Prompt Recomendado para a IA (Copie e envie com o PDF):
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="copiarPrompt()">
+                        <i class="bi bi-clipboard me-1"></i> Copiar Prompt
+                    </button>
+                </div>
+                <div class="prompt-box p-3 font-monospace text-dark bg-white border border-top-0 rounded-bottom" id="texto-prompt" style="white-space: pre-wrap; word-break: break-all;">Analise este PDF do Calendário Escolar e extraia todos os feriados, recessos, férias e eventos oficiais listados nos meses e na legenda.
+Forneça o resultado estritamente como uma lista em formato de texto limpo, uma linha por evento, seguindo exatamente este padrão:
+
+DATA_INICIO | DATA_FIM (opcional) | TIPO | DESCRIÇÃO
+
+Onde:
+- As datas devem estar no formato AAAA-MM-DD (ex: 2026-06-04). Se for um único dia, omite a Data Fim e o segundo separador "|".
+- TIPO deve ser obrigatoriamente um destes três: Feriado, Férias/Recesso, ou Evento Escolar.
+- DESCRIÇÃO é o nome oficial exato do evento conforme o documento.
+
+Exemplo de saída esperada:
+2026-01-01 | Feriado | Confraternização Universal
+2026-01-02 | 2026-01-31 | Férias/Recesso | Férias (30 dias)
+2026-04-04 | Feriado | Corpus Christi
+
+Não inclua explicações adicionais, apenas a listagem pronta para importação.</div>
+            </div>
+
+            <form action="{% url 'importar_calendario_texto' %}" method="POST">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="ano" class="form-label small fw-semibold">Ano Letivo</label>
+                        <input type="number" class="form-control" id="ano" name="ano" value="2026" required>
+                    </div>
+                    <div class="col-12">
+                        <label for="texto_calendario" class="form-label small fw-semibold">Cole o texto gerado pela IA aqui:</label>
+                        <textarea class="form-control font-monospace" id="texto_calendario" name="texto_calendario" rows="8" placeholder="Cole aqui o texto gerado..." required></textarea>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-success w-100 fw-medium">
+                            <i class="bi bi-check2-all me-1"></i> Processar e Importar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Criar Atribuição -->
+<!-- Modal Confirmar Exclusão de Atribuição -->
+<div class="modal fade" id="modalExcluirAtribuicao" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="excluir">
+            <input type="hidden" name="atribuicao_id" id="excluir_atribuicao_id">
+            
+            <div class="modal-body text-center p-4">
+                <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                    <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+                </div>
+                
+                <h5 class="fw-bold text-dark mb-2">Excluir Atribuição?</h5>
+                <p class="text-muted small mb-3">
+                    Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-dark"></strong>.
+                </p>
+                
+                <div class="alert alert-warning py-2 px-3 small border-0 text-start d-flex align-items-center mb-0">
+                    <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                    <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es) atualmente vinculado(s).</span>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light border-top-0 d-flex justify-content-center gap-2 py-3">
+                <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger px-4 rounded-pill fw-medium">Sim, Excluir</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="modal fade" id="modalCriarAtribuicao" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="criar">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Nova Atribuição</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label fw-semibold">Nome da Atribuição</label>
+                <input type="text" name="nome" class="form-control" placeholder="Ex: GLPI - acompanhamento" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success">Salvar Atribuição</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar Atribuição -->
+<div class="modal fade" id="modalEditarAtribuicao" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="editar">
+            <input type="hidden" name="atribuicao_id" id="edit_atribuicao_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Editar Atribuição</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label fw-semibold">Novo Nome da Atribuição</label>
+                <input type="text" name="novo_nome" id="edit_atribuicao_nome" class="form-control" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Atualizar em Todos os Servidores</button>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}
@@ -202,10 +413,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // Verifica se há uma âncora na URL (ex: #tipos ou #funcionarios)
         let hash = window.location.hash;
         if (hash) {
-            // Procura o botão da aba que controla aquele ID e ativa ele
             let tabButton = document.querySelector('button[data-bs-target="' + hash + '"]');
             if (tabButton) {
                 let tab = new bootstrap.Tab(tabButton);
@@ -213,7 +422,6 @@
             }
         }
 
-        // Bônus: Atualiza a URL automaticamente ao clicar em outras abas
         let tabButtons = document.querySelectorAll('button[data-bs-toggle="tab"]');
         tabButtons.forEach(function(button) {
             button.addEventListener('shown.bs.tab', function(event) {
@@ -222,5 +430,30 @@
             });
         });
     });
+
+    function prepararEdicaoAtribuicao(id, nome) {
+        document.getElementById('edit_atribuicao_id').value = id;
+        document.getElementById('edit_atribuicao_nome').value = nome;
+        var modal = new bootstrap.Modal(document.getElementById('modalEditarAtribuicao'));
+        modal.show();
+    }
+
+    function prepararExclusaoAtribuicao(id, nome, qtd) {
+        document.getElementById('excluir_atribuicao_id').value = id;
+        document.getElementById('excluir_atribuicao_nome').innerText = '"' + nome + '"';
+        document.getElementById('excluir_atribuicao_qtd').innerText = qtd;
+        
+        var modal = new bootstrap.Modal(document.getElementById('modalExcluirAtribuicao'));
+        modal.show();
+    }
+
+    function copiarPrompt() {
+        const texto = document.getElementById('texto-prompt').innerText;
+        navigator.clipboard.writeText(texto).then(() => {
+            alert('Prompt copiado para a área de transferência com sucesso!');
+        }).catch(err => {
+            console.error('Erro ao copiar prompt: ', err);
+        });
+    }
 </script>
 {% endblock %}

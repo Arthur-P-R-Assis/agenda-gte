@@ -14,11 +14,12 @@
     .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
     .stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #111827; font-weight: 600; font-size: 0.95rem; }
     .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
-    .icon-green { background: #e8f5e9; color: #0f5132; }
+    .icon-blue { background: #eff6ff; color: #1e40af; }
     .icon-yellow { background: #fff8e1; color: #f57f17; }
     .stat-value { font-size: 2.25rem; font-weight: 700; color: #111827; line-height: 1; margin-bottom: 12px; }
     .stat-footer { font-size: 0.75rem; color: #6b7280; display: flex; align-items: center; gap: 6px; }
     .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot-blue { background-color: #1e40af; }
     .dot-green { background-color: #10b981; }
     .dot-gray { background-color: #9ca3af; }
 
@@ -33,7 +34,7 @@
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
     .section-title { font-size: 1.125rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; margin: 0; }
     .badge-count { background: #f3f4f6; color: #4b5563; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
-    .link-action { color: #0f5132; text-decoration: none; font-size: 0.875rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+    .link-action { color: #1e40af; text-decoration: none; font-size: 0.875rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
     .link-action:hover { text-decoration: underline; }
 
     /* Empty State */
@@ -45,12 +46,12 @@
 
     /* Cards de Atividade Padrão */
     .activity-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; transition: border-color 0.2s; text-decoration: none; color: inherit; }
-    .activity-card:hover { border-color: #0f5132; }
-    .activity-date-badge { background: #e8f5e9; color: #0f5132; text-align: center; border-radius: 8px; padding: 8px 12px; min-width: 60px; font-weight: 700; font-size: 1.25rem; line-height: 1; margin-right: 16px; }
+    .activity-card:hover { border-color: #1e40af; }
+    .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 8px 12px; min-width: 60px; font-weight: 700; font-size: 1.25rem; line-height: 1; margin-right: 16px; }
     .activity-date-badge span { display: block; font-size: 0.65rem; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
     .activity-title { font-weight: 600; color: #111827; margin-bottom: 4px; }
-    .activity-meta { font-size: 0.8rem; color: #6b7280; display: flex; align-items: center; gap: 12px; }
-    .activity-tag { background: #e8f5e9; color: #0f5132; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 16px; }
+    .activity-meta { font-size: 0.8rem; color: #6b7280; display: flex; align-items: center; gap: 6px; }
+    .activity-tag { background: #eff6ff; color: #1e40af; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 16px; }
 
     /* Cards de Lembrete (Abono e Férias) */
     .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #8b5cf6; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; transition: border-color 0.2s; text-decoration: none; color: inherit; }
@@ -95,8 +96,8 @@
         width: 34px;
         height: 34px;
         border-radius: 50%;
-        background: #e8f5e9;
-        color: #0f5132;
+        background: #eff6ff;
+        color: #1e40af;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -134,6 +135,7 @@
         white-space: nowrap;
         flex-shrink: 0;
     }
+    /* Verde preservado para o status Livre */
     .status-livre { background: #e8f5e9; color: #0f5132; }
     .status-ocupado { background: #fef3c7; color: #b45309; }
     .status-ausencia { background: #f3e8ff; color: #6b21a8; }
@@ -162,14 +164,14 @@
             <div>
                 <div class="stat-header">
                     Atividades hoje
-                    <div class="stat-icon icon-green"><i class="bi bi-calendar2-check"></i></div>
+                    <div class="stat-icon icon-blue"><i class="bi bi-calendar2-check"></i></div>
                 </div>
-                <div class="stat-value">{{ atividades_hoje|length|stringformat:"02d" }}</div>
+                <div class="stat-value">{{ atividades_hoje_count|stringformat:"02d" }}</div>
             </div>
             <div class="stat-footer">
-                <div class="dot {% if atividades_hoje %}dot-green{% else %}dot-gray{% endif %}"></div>
-                {% if atividades_hoje %}
-                    {{ atividades_hoje|length }} atividade(s) em andamento
+                <div class="dot {% if atividades_hoje_count %}dot-blue{% else %}dot-gray{% endif %}"></div>
+                {% if atividades_hoje_count %}
+                    {{ atividades_hoje_count }} atividade(s) em andamento
                 {% else %}
                     Nenhuma atividade em andamento
                 {% endif %}
@@ -185,11 +187,11 @@
                     Próximas atividades
                     <div class="stat-icon icon-yellow"><i class="bi bi-clock"></i></div>
                 </div>
-                <div class="stat-value">{{ proximas_atividades|length|stringformat:"02d" }}</div>
+                <div class="stat-value">{{ proximas_atividades_count|stringformat:"02d" }}</div>
             </div>
             <div class="stat-footer">
-                <div class="dot {% if proximas_atividades %}dot-green{% else %}dot-gray{% endif %}"></div>
-                {% if proximas_atividades %}
+                <div class="dot {% if proximas_atividades_count %}dot-green{% else %}dot-gray{% endif %}"></div>
+                {% if proximas_atividades_count %}
                     Programadas para os próximos dias
                 {% else %}
                     Nenhuma atividade futura programada
@@ -224,7 +226,7 @@
 </div>
 
 <div class="row g-5">
-    <!-- Coluna Esquerda: Agenda, Próximas Atividades e Lembretes -->
+    <!-- Coluna Esquerda -->
     <div class="col-lg-8">
         
         <!-- Agenda de Hoje -->
@@ -244,7 +246,11 @@
                     <div>
                         <div class="activity-title">{{ atividade.tipo.nome }}</div>
                         <div class="activity-meta">
-                            <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
+                            {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
+                                <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
+                            {% else %}
+                                <i class="bi bi-card-text"></i> {{ atividade.descricao|default:atividade.tipo.nome }}
+                            {% endif %}
                             {% if atividade.local %} &middot; <i class="bi bi-geo-alt"></i> {{ atividade.local }} {% endif %}
                         </div>
                     </div>
@@ -263,9 +269,9 @@
             </div>
         {% endif %}
 
-        <!-- Próximas Atividades (Exclui Abono e Férias) -->
+        <!-- Próximas Atividades -->
         <div class="section-header mt-5">
-            <h2 class="section-title">Próximas atividades <span class="badge-count">{{ proximas_atividades|length }}</span></h2>
+            <h2 class="section-title">Próximas atividades</h2>
             <a href="/mes/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
         </div>
 
@@ -280,7 +286,11 @@
                     <div>
                         <div class="activity-title">{{ atividade.tipo.nome }}</div>
                         <div class="activity-meta">
-                            <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
+                            {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
+                                <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
+                            {% else %}
+                                <i class="bi bi-card-text"></i> {{ atividade.descricao|default:atividade.tipo.nome }}
+                            {% endif %}
                             {% if atividade.local %} &middot; <i class="bi bi-geo-alt"></i> {{ atividade.local }} {% endif %}
                         </div>
                     </div>
@@ -294,7 +304,7 @@
             <p class="text-muted small mb-4">Nenhuma próxima atividade cadastrada.</p>
         {% endif %}
 
-        <!-- Seção: Lembretes (Abonos e Férias) -->
+        <!-- Seção: Lembretes -->
         <div class="section-header mt-5">
             <h2 class="section-title">
                 <i class="bi bi-bell me-1" style="color: #6b21a8;"></i> Lembretes 
@@ -332,7 +342,7 @@
 
     </div>
 
-    <!-- Coluna Direita: Situação da Equipe -->
+    <!-- Coluna Direita -->
     <div class="col-lg-4">
         <div class="section-header">
             <h2 class="section-title">Situação da equipe</h2>

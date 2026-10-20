@@ -1,44 +1,94 @@
 {% extends "agenda/base.html" %}
 
 {% block title %}{{ titulo }} - Agenda GTE{% endblock %}
+{% block breadcrumb %}{{ titulo }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px 32px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .form-label {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+    .form-control-color {
+        width: 48px;
+        height: 38px;
+        padding: 4px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="card shadow-sm mx-auto" style="max-width: 600px; border-radius: 12px; border: 1px solid #e5e7eb;">
-        <div class="card-body p-4">
-            <h4 class="card-title fw-bold mb-4 text-dark">{{ titulo }}</h4>
+<div class="row justify-content-center">
+    <div class="col-xl-7 col-lg-9">
+        <div class="form-card">
+            <!-- Cabeçalho -->
+            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                <div>
+                    <h2 class="fw-bold mb-0" style="font-size: 1.4rem; color: #111827;">{{ titulo }}</h2>
+                    <p class="text-muted mb-0 small">Escolha o nome e as cores para identificar essa atividade nos calendários.</p>
+                </div>
+            </div>
 
             <form method="post">
                 {% csrf_token %}
 
-                {% if form.errors %}
-                <div class="alert alert-danger p-2 mb-3 rounded-3" role="alert">
-                    <small>Por favor, verifique os erros abaixo.</small>
-                </div>
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 mb-3 small">
+                        {{ form.non_field_errors }}
+                    </div>
                 {% endif %}
 
+                <!-- Nome da Atividade -->
                 <div class="mb-3">
-                    <label for="{{ form.nome.id_for_label }}" class="form-label fw-semibold">Nome da Atividade</label>
+                    <label class="form-label fw-semibold">Nome da Atividade</label>
                     {{ form.nome }}
                     {% if form.nome.errors %}
-                        <div class="text-danger mt-1 small">{{ form.nome.errors }}</div>
+                        <div class="text-danger small mt-1">{{ form.nome.errors }}</div>
                     {% endif %}
                 </div>
 
-                <div class="mb-4">
-                    <label for="{{ form.cor.id_for_label }}" class="form-label fw-semibold">Cor de Identificação</label>
-                    <div class="d-flex align-items-center gap-3">
-                        {{ form.cor }}
-                        <span class="text-muted small">Escolha uma cor para diferenciar essa atividade no calendário.</span>
+                <!-- Cores (Fundo e Texto) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cor de Identificação (Fundo)</label>
+                        <div class="d-flex align-items-center gap-2">
+                            {{ form.cor }}
+                            <span class="text-muted small">Fundo da tag</span>
+                        </div>
+                        {% if form.cor.errors %}
+                            <div class="text-danger small mt-1">{{ form.cor.errors }}</div>
+                        {% endif %}
                     </div>
-                    {% if form.cor.errors %}
-                        <div class="text-danger mt-1 small">{{ form.cor.errors }}</div>
-                    {% endif %}
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cor do Texto</label>
+                        <div class="d-flex align-items-center gap-2">
+                            {{ form.cor_texto }}
+                            <span class="text-muted small">Cor do texto</span>
+                        </div>
+                        {% if form.cor_texto.errors %}
+                            <div class="text-danger small mt-1">{{ form.cor_texto.errors }}</div>
+                        {% endif %}
+                    </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 mt-4 pt-2 border-top">
-                    <a href="{% url 'painel_admin' %}#tipos" class="btn btn-light border text-dark fw-medium">Cancelar</a>
-                    <button type="submit" class="btn btn-primary fw-medium">Salvar Atividade</button>
+                <!-- Botões de Ação -->
+                <div class="d-flex gap-2 pt-2 border-top">
+                    <a href="{% url 'painel_admin' %}#tipos" class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn-primary-gte">
+                        <i class="bi bi-check-lg"></i> Salvar Atividade
+                    </button>
                 </div>
             </form>
         </div>

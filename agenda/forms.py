@@ -1,18 +1,19 @@
 from pathlib import Path
 from django import forms
 from django.conf import settings
-from .models import Atividade
+from django.db.models import Case, When, Value, IntegerField
+from .models import Atividade, TipoAtividade
 from funcionarios.models import Funcionario
 
-from .models import TipoAtividade
 
 class TipoAtividadeForm(forms.ModelForm):
     class Meta:
         model = TipoAtividade
-        fields = ['nome', 'cor']
+        fields = ['nome', 'cor', 'cor_texto']
         widgets = {
-            'nome': forms.TextInput(attrs={'class': 'form-control'}),
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Reunião, Abono'}),
             'cor': forms.TextInput(attrs={'class': 'form-control form-control-color', 'type': 'color'}),
+            'cor_texto': forms.TextInput(attrs={'class': 'form-control form-control-color', 'type': 'color'}),
         }
 
 
@@ -43,18 +44,30 @@ class AtividadeForm(forms.ModelForm):
         widgets = {
             "funcionario": forms.Select(attrs={"class": "form-select"}),
             "tipo": forms.Select(attrs={"class": "form-select"}),
-            "data_inicio": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-            "data_fim": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_inicio": forms.DateInput(
+                format="%Y-%m-%d",
+                attrs={"type": "date", "class": "form-control"}
+            ),
+            "data_fim": forms.DateInput(
+                format="%Y-%m-%d",
+                attrs={"type": "date", "class": "form-control"}
+            ),
             "descricao": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Exclui quem for da Tecsystem da escolha de funcionários
+        # Exclui Tecsystem e coloca 'GTE' com prioridade de ordenação (0), seguido dos demais por ordem alfabética (1)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             ativo=True
-        ).exclude(cargo__icontains="Tecsystem").order_by("nome")
+        ).exclude(cargo__icontains="Tecsystem").annotate(
+            prioridade=Case(
+                When(nome__iexact="GTE", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        ).order_by("prioridade", "nome")
 
         # Deixa a data de fim opcional
         self.fields["data_fim"].required = False

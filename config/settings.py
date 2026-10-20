@@ -55,9 +55,6 @@ INSTALLED_APPS = [
     # Aplicações do projeto
     'funcionarios',
     'agenda',
-    'eventos',
-    'feriados',
-    'usuarios',
 ]
 
 MIDDLEWARE = [

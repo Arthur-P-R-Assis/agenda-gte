@@ -13,9 +13,9 @@
 
     /* Banner Aniversariante */
     .birthday-banner {
-        background-color: #fef08a;
-        border: 1px solid #fde047;
-        color: #854d0e;
+        background-color: #fef9c3;
+        border: 1px solid #fef08a;
+        color: #111827;
         border-radius: 12px;
         padding: 16px 20px;
         display: flex;
@@ -38,7 +38,7 @@
     .table-gte td { padding: 16px; border-bottom: 1px solid #f3f4f6; font-size: 0.875rem; color: #374151; vertical-align: middle; }
     .table-gte tr:last-child td { border-bottom: none; }
     
-    .badge-tipo { padding: 4px 10px; border-radius: 16px; color: white; font-weight: 600; font-size: 0.75rem; display: inline-block; }
+    .badge-tipo { padding: 4px 10px; border-radius: 16px; font-weight: 600; font-size: 0.75rem; display: inline-block; }
 </style>
 {% endblock %}
 
@@ -67,6 +67,24 @@
     {% endfor %}
 {% endif %}
 
+<!-- Feriados e Eventos Globais do Calendário Escolar -->
+{% if feriados_globais %}
+<div class="card-gte" style="border-left: 4px solid #1e40af; background-color: #eff6ff;">
+    <div class="card-title text-primary mb-2">
+        <span><i class="bi bi-calendar-check me-2"></i> Feriados e Eventos do Calendário Escolar</span>
+    </div>
+    <ul class="mb-0 ps-3">
+        {% for feriado in feriados_globais %}
+            <li class="mb-1">
+                <span class="badge" style="background-color: {{ feriado.tipo.cor }}; color: {{ feriado.tipo.cor_texto|default:'#111827' }};">{{ feriado.tipo.nome }}</span>
+                <strong>{{ feriado.descricao }}</strong>
+                {% if feriado.data_fim %} (até {{ feriado.data_fim|date:"d/m/Y" }}){% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
 <!-- Observação do dia -->
 <div class="card-gte">
     <div class="card-title">
@@ -83,10 +101,10 @@
     {% endif %}
 </div>
 
-<!-- Atividades -->
+<!-- Atividades do Dia -->
 <div class="card-gte">
     <div class="card-title">
-        <span><i class="bi bi-list-task text-success me-2"></i> Atividades do dia</span>
+        <span><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
         <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}" class="btn-primary-gte" style="font-size: 0.875rem; padding: 6px 14px;">
             <i class="bi bi-plus-lg"></i> Adicionar atividade
         </a>
@@ -108,9 +126,15 @@
                 <tbody>
                     {% for atividade in atividades %}
                     <tr>
-                        <td><strong>{{ atividade.funcionario.nome }}</strong></td>
                         <td>
-                            <span class="badge-tipo" style="background-color: {{ atividade.tipo.cor }}">
+                            {% if atividade.funcionario %}
+                                <strong>{{ atividade.funcionario.nome }}</strong>
+                            {% else %}
+                                <span class="badge bg-secondary">Global</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge-tipo" style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};">
                                 {{ atividade.tipo.nome }}
                             </span>
                         </td>
@@ -123,10 +147,10 @@
                         <td>{{ atividade.local|default:"—" }}</td>
                         <td>{{ atividade.descricao|default:"—" }}</td>
                         <td class="text-end">
-                            <a href="{% url 'editar_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-dark me-1">
+                            <a href="{% url 'editar_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-dark me-1" title="Editar">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <a href="{% url 'excluir_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-danger">
+                            <a href="{% url 'excluir_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-danger" title="Excluir">
                                 <i class="bi bi-trash"></i>
                             </a>
                         </td>
@@ -136,9 +160,68 @@
             </table>
         </div>
     {% else %}
-        <div class="text-center py-5">
-            <i class="bi bi-calendar-check text-muted" style="font-size: 2.5rem;"></i>
-            <p class="text-muted mt-2 mb-0">Nenhuma atividade agendada para este dia.</p>
+        <div class="text-center py-4">
+            <p class="text-muted mb-0">Nenhuma atividade operacional agendada para este dia.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Abonos, Férias e Afastamentos do Dia -->
+<div class="card-gte">
+    <div class="card-title">
+        <span><i class="bi bi-calendar-event text-primary me-2"></i> Afastamentos, Abonos e Férias do Dia</span>
+    </div>
+
+    {% if eventos_especiais %}
+        <div class="table-responsive">
+            <table class="table-gte">
+                <thead>
+                    <tr>
+                        <th>Funcionário</th>
+                        <th>Tipo</th>
+                        <th>Período</th>
+                        <th>Descrição</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for evento in eventos_especiais %}
+                    <tr>
+                        <td>
+                            {% if evento.funcionario %}
+                                <strong>{{ evento.funcionario.nome }}</strong>
+                            {% else %}
+                                <span class="badge bg-secondary">Global</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge-tipo" style="background-color: {{ evento.tipo.cor|default:'#eff6ff' }}; color: {{ evento.tipo.cor_texto|default:'#111827' }};">
+                                {{ evento.tipo.nome }}
+                            </span>
+                        </td>
+                        <td>
+                            {{ evento.data_inicio|date:"d/m/Y" }}
+                            {% if evento.data_fim %}
+                                &ndash; {{ evento.data_fim|date:"d/m/Y" }}
+                            {% endif %}
+                        </td>
+                        <td>{{ evento.descricao|default:"—" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'editar_atividade' evento.pk %}" class="btn btn-sm btn-light border text-dark me-1" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'excluir_atividade' evento.pk %}" class="btn btn-sm btn-light border text-danger" title="Excluir">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-4">
+            <p class="text-muted mb-0">Nenhum abono, férias ou afastamento registrado para esta data.</p>
         </div>
     {% endif %}
 </div>

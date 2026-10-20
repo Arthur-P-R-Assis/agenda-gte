@@ -8,9 +8,15 @@ class TipoAtividade(models.Model):
     nome = models.CharField(max_length=50, unique=True, verbose_name="Nome do Tipo")
     cor = models.CharField(
         max_length=7,
-        default="#0f5132",
-        verbose_name="Cor em Hexadecimal",
-        help_text="Ex: #0f5132 ou #dc2626"
+        default="#eff6ff",
+        verbose_name="Cor de Fundo (Hexadecimal)",
+        help_text="Ex: #eff6ff ou #fef9c3"
+    )
+    cor_texto = models.CharField(
+        max_length=7,
+        default="#111827",
+        verbose_name="Cor do Texto (Hexadecimal)",
+        help_text="Ex: #111827 (Preto/Escuro) ou #ffffff (Branco)"
     )
 
     class Meta:
@@ -26,8 +32,11 @@ class Atividade(models.Model):
     funcionario = models.ForeignKey(
         Funcionario,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="atividades",
-        verbose_name="Funcionário"
+        verbose_name="Funcionário",
+        help_text="Deixe em branco se for um feriado ou evento global do sistema."
     )
     tipo = models.ForeignKey(
         TipoAtividade,
@@ -53,7 +62,9 @@ class Atividade(models.Model):
         verbose_name_plural = "Atividades"
 
     def __str__(self):
-        return f"{self.funcionario.nome} - {self.tipo.nome} ({self.data_inicio:%d/%m/%Y})"
+        if self.funcionario:
+            return f"{self.funcionario.nome} - {self.tipo.nome} ({self.data_inicio:%d/%m/%Y})"
+        return f"[Global] {self.tipo.nome}: {self.descricao or 'Feriado/Evento'} ({self.data_inicio:%d/%m/%Y})"
 
     def clean(self):
         super().clean()
@@ -110,3 +121,33 @@ class LogSistema(models.Model):
     def __str__(self):
         user_str = self.usuario.username if self.usuario else "Sistema"
         return f"[{self.data_hora:%d/%m/%Y %H:%M}] {user_str} - {self.get_acao_display()}: {self.descricao}"
+
+
+class CalendarioEscolarUpload(models.Model):
+    ano = models.IntegerField(unique=True, verbose_name="Ano Letivo")
+    arquivo_pdf = models.FileField(upload_to="calendarios/", verbose_name="Arquivo PDF do Calendário")
+    enviado_em = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Calendário Escolar {self.ano}"
+
+
+class ReservaSala(models.Model):
+    solicitante = models.CharField(
+        max_length=150, 
+        verbose_name="Solicitante / Setor"
+    )
+    titulo = models.CharField(max_length=150, verbose_name="Título / Assunto da Reunião")
+    data = models.DateField(db_index=True, verbose_name="Data")
+    hora_inicio = models.TimeField(verbose_name="Hora de Início")
+    hora_fim = models.TimeField(verbose_name="Hora de Término")
+    observacao = models.TextField(blank=True, null=True, verbose_name="Observações")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["data", "hora_inicio"]
+        verbose_name = "Reserva de Sala de Reunião"
+        verbose_name_plural = "Reservas de Sala de Reunião"
+
+    def __str__(self):
+        return f"{self.titulo} ({self.solicitante}) - {self.data:%d/%m/%Y}"

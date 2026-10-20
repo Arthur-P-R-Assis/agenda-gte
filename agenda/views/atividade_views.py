@@ -1,6 +1,5 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 
 from agenda.forms import AtividadeForm
 from agenda.models import Atividade, LogSistema, ObservacaoGeral
@@ -8,61 +7,68 @@ from agenda.utils import registrar_log
 
 @login_required(login_url="login")
 def adicionar_atividade(request):
-    next_url = request.GET.get('next') or request.POST.get('next_url') or request.META.get('HTTP_REFERER') or reverse('agenda_dia')
-
+    cancel_url = request.GET.get("next") or "/"
     if request.method == "POST":
         form = AtividadeForm(request.POST)
         if form.is_valid():
             atividade = form.save()
+            if atividade.funcionario:
+                nome_alvo = f"para {atividade.funcionario.nome}"
+            else:
+                nome_alvo = f"global/feriado ({atividade.descricao or atividade.tipo.nome})"
+            
             registrar_log(
                 request.user,
                 LogSistema.ACTION_CRIACAO,
                 "Atividade",
-                f"Cadastrou atividade '{atividade.tipo.nome}' para {atividade.funcionario.nome} no dia {atividade.data_inicio:%d/%m/%Y}"
+                f"Cadastrou atividade '{atividade.tipo.nome}' {nome_alvo} no dia {atividade.data_inicio:%d/%m/%Y}"
             )
-            if next_url and ('/mes/' in next_url or 'mes=' in next_url):
-                return redirect(next_url)
             return redirect(f"/?data={atividade.data_inicio:%Y-%m-%d}")
     else:
         data = request.GET.get("data")
         form = AtividadeForm(initial={"data_inicio": data}) if data else AtividadeForm()
 
-    contexto = {
-        "form": form,
-        "titulo": "Adicionar atividade",
-        "cancel_url": next_url,
-    }
-    return render(request, "agenda/atividade_form.html", contexto)
+    return render(
+        request, 
+        "agenda/atividade_form.html", 
+        {"form": form, "titulo": "Adicionar atividade", "cancel_url": cancel_url}
+    )
 
 
 @login_required(login_url="login")
 def editar_atividade(request, pk):
     atividade = get_object_or_404(Atividade, pk=pk)
-    next_url = request.GET.get('next') or request.POST.get('next_url') or request.META.get('HTTP_REFERER') or reverse('agenda_dia')
+    cancel_url = f"/?data={atividade.data_inicio:%Y-%m-%d}"
 
     if request.method == "POST":
         form = AtividadeForm(request.POST, instance=atividade)
         if form.is_valid():
             atividade = form.save()
+            if atividade.funcionario:
+                nome_alvo = f"{atividade.funcionario.nome}"
+            else:
+                nome_alvo = f"global/feriado ({atividade.descricao or atividade.tipo.nome})"
+
             registrar_log(
                 request.user,
                 LogSistema.ACTION_EDICAO,
                 "Atividade",
-                f"Atualizou a atividade ID #{atividade.pk} ({atividade.tipo.nome} - {atividade.funcionario.nome})"
+                f"Atualizou a atividade ID #{atividade.pk} ({atividade.tipo.nome} - {nome_alvo})"
             )
-            if next_url and ('/mes/' in next_url or 'mes=' in next_url):
-                return redirect(next_url)
             return redirect(f"/?data={atividade.data_inicio:%Y-%m-%d}")
     else:
         form = AtividadeForm(instance=atividade)
 
-    contexto = {
-        "form": form,
-        "titulo": "Editar atividade",
-        "atividade": atividade,
-        "cancel_url": next_url,
-    }
-    return render(request, "agenda/atividade_form.html", contexto)
+    return render(
+        request, 
+        "agenda/atividade_form.html", 
+        {
+            "form": form, 
+            "titulo": "Editar atividade", 
+            "atividade": atividade, 
+            "cancel_url": cancel_url
+        }
+    )
 
 
 @login_required(login_url="login")
@@ -71,7 +77,12 @@ def excluir_atividade(request, pk):
 
     if request.method == "POST":
         data = atividade.data_inicio
-        desc_log = f"Removeu a atividade '{atividade.tipo.nome}' de {atividade.funcionario.nome} do dia {atividade.data_inicio:%d/%m/%Y}"
+        if atividade.funcionario:
+            nome_alvo = f"de {atividade.funcionario.nome}"
+        else:
+            nome_alvo = f"global/feriado ({atividade.descricao or atividade.tipo.nome})"
+
+        desc_log = f"Removeu a atividade '{atividade.tipo.nome}' {nome_alvo} do dia {data:%d/%m/%Y}"
         atividade.delete()
         registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Atividade", desc_log)
         return redirect(f"/?data={data:%Y-%m-%d}")

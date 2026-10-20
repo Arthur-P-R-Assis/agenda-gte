@@ -1,0 +1,332 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}Sala de Reunião - Agenda GTE{% endblock %}
+{% block breadcrumb %}Sala de Reunião{% endblock %}
+
+{% block extra_css %}
+<style>
+    .nav-tabs .nav-link {
+        color: #4b5563;
+        font-weight: 600;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px 8px 0 0;
+    }
+    .nav-tabs .nav-link.active {
+        color: #1e40af;
+        background-color: #ffffff;
+        border-bottom: 3px solid #1e40af;
+    }
+    .calendar-grid { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+    .week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+    .week-day { padding: 12px; text-align: center; font-size: 0.875rem; font-weight: 600; color: #4b5563; }
+    .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .day-cell { min-height: 120px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 10px; background: #ffffff; }
+    .day-cell:nth-child(7n) { border-right: none; }
+    .day-cell.today .day-number-badge { background-color: #1e40af; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+    .reuniao-badge {
+        background-color: #eff6ff;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 0.725rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+        display: block;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+    .reuniao-badge:hover {
+        background-color: #dbeafe;
+    }
+
+    /* Limita o menu suspenso do Bootstrap a ~5 itens visíveis (160px) com rolagem */
+    .dropdown-time-menu {
+        max-height: 165px;
+        overflow-y: auto;
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .dropdown-time-menu .dropdown-item {
+        padding: 6px 14px;
+        font-size: 0.875rem;
+    }
+
+    .dropdown-time-menu .dropdown-item:hover {
+        background-color: #eff6ff;
+        color: #1e40af;
+    }
+
+    .btn-dropdown-select {
+        background-color: #ffffff;
+        border: 1px solid #dee2e6;
+        color: #212529;
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        padding: 0.375rem 0.75rem;
+        font-size: 0.9rem;
+        border-radius: 0.375rem;
+    }
+    .btn-dropdown-select:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; color: #111827;">Sala de Reunião</h1>
+        <p class="text-muted mb-0">Agendamento e controle de uso da Sala de Reuniões GTE.</p>
+    </div>
+    <button type="button" class="btn-primary-gte" data-bs-toggle="modal" data-bs-target="#modalNovaReserva">
+        <i class="bi bi-plus-lg"></i> Nova Reunião
+    </button>
+</div>
+
+<!-- Navegação por Abas (Estilo Painel Admin) -->
+<ul class="nav nav-tabs mb-4 border-bottom" id="reuniaoTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario-panel" type="button" role="tab">
+            <i class="bi bi-calendar3 me-1"></i> Calendário de Reuniões
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="gestao-tab" data-bs-toggle="tab" data-bs-target="#gestao-panel" type="button" role="tab">
+            <i class="bi bi-sliders me-1"></i> Administrar Agendamentos
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="reuniaoTabsContent">
+    <!-- ABA 1: CALENDÁRIO -->
+    <div class="tab-pane fade show active" id="calendario-panel" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <a href="?mes={{ mes_anterior|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+                <h4 class="fw-bold mb-0 px-2">{{ data_mes|date:"F \d\e Y"|title }}</h4>
+                <a href="?mes={{ mes_seguinte|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+            </div>
+            <a href="{% url 'sala_reuniao' %}" class="btn btn-sm btn-outline-secondary">Mês Atual</a>
+        </div>
+
+        <div class="calendar-grid">
+            <div class="week-days">
+                <div class="week-day">Dom</div>
+                <div class="week-day">Seg</div>
+                <div class="week-day">Ter</div>
+                <div class="week-day">Qua</div>
+                <div class="week-day">Qui</div>
+                <div class="week-day">Sex</div>
+                <div class="week-day">Sáb</div>
+            </div>
+
+            <div class="month-days">
+                {% for semana in semanas %}
+                    {% for dia in semana %}
+                        {% if dia %}
+                            <div class="day-cell {% if dia.data == hoje %}today{% endif %}">
+                                <div class="fw-bold fs-7 mb-1">
+                                    <span class="day-number-badge">{{ dia.numero }}</span>
+                                </div>
+                                {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
+                                    <div class="reuniao-badge" title="Setor: {{ reserva.titulo }} - Solicitante: {{ reserva.solicitante }} ({{ reserva.hora_inicio|time:'H:i' }} às {{ reserva.hora_fim|time:'H:i' }})">
+                                        <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="day-cell bg-light opacity-50"></div>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 2: ADMINISTRAR -->
+    <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
+        <div class="bg-white border rounded-3 p-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Histórico e Gestão de Agendamentos</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Data</th>
+                            <th>Horário</th>
+                            <th>Setor</th>
+                            <th>Solicitante</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in todas_reservas %}
+                        <tr>
+                            <td>{{ item.data|date:"d/m/Y" }}</td>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
+                            <td class="fw-bold">{{ item.titulo }}</td>
+                            <td>{{ item.solicitante }}</td>
+                            <td>
+                                <form method="POST" action="{% url 'excluir_reserva_sala' item.pk %}" onsubmit="return confirm('Deseja cancelar esta reserva?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> Cancelar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">Nenhum agendamento cadastrado.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Novo Agendamento -->
+<div class="modal fade" id="modalNovaReserva" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'salvar_reserva_sala' %}">
+                {% csrf_token %}
+                
+                <!-- Inputs Escondidos que enviam os horários no formulário -->
+                <input type="hidden" name="hora_inicio" id="input_hora_inicio" required>
+                <input type="hidden" name="hora_fim" id="input_hora_fim" required>
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Agendar Sala de Reunião</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Setor</label>
+                        <input type="text" name="titulo" class="form-control" placeholder="Ex: GTE, Recursos Humanos, Gabinete..." required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Solicitante</label>
+                        <input type="text" name="solicitante" class="form-control" placeholder="Ex: João Silva, Maria Souza..." required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label fw-semibold">Data</label>
+                            <input type="date" name="data" class="form-control" value="{{ hoje|date:'Y-m-d' }}" required>
+                        </div>
+                        
+                        <!-- Dropdown Bootstrap: Hora Início -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Hora Início</label>
+                            <div class="dropdown">
+                                <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraInicio" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span id="labelHoraInicio" class="text-muted">Selecione...</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-time-menu" aria-labelledby="btnHoraInicio">
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '07:00'); return false;">07:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '07:30'); return false;">07:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '08:00'); return false;">08:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '08:30'); return false;">08:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '09:00'); return false;">09:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '09:30'); return false;">09:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '10:00'); return false;">10:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '10:30'); return false;">10:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '11:00'); return false;">11:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '11:30'); return false;">11:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '12:00'); return false;">12:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '12:30'); return false;">12:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '13:00'); return false;">13:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '13:30'); return false;">13:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '14:00'); return false;">14:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '14:30'); return false;">14:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '15:00'); return false;">15:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '15:30'); return false;">15:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '16:00'); return false;">16:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '16:30'); return false;">16:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '17:00'); return false;">17:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '17:30'); return false;">17:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '18:00'); return false;">18:00</a></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Dropdown Bootstrap: Hora Fim -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Hora Fim</label>
+                            <div class="dropdown">
+                                <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraFim" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span id="labelHoraFim" class="text-muted">Selecione...</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-time-menu" aria-labelledby="btnHoraFim">
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '07:30'); return false;">07:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '08:00'); return false;">08:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '08:30'); return false;">08:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '09:00'); return false;">09:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '09:30'); return false;">09:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '10:00'); return false;">10:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '10:30'); return false;">10:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '11:00'); return false;">11:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '11:30'); return false;">11:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '12:00'); return false;">12:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '12:30'); return false;">12:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '13:00'); return false;">13:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '13:30'); return false;">13:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '14:00'); return false;">14:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '14:30'); return false;">14:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '15:00'); return false;">15:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '15:30'); return false;">15:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '16:00'); return false;">16:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '16:30'); return false;">16:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '17:00'); return false;">17:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '17:30'); return false;">17:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '18:00'); return false;">18:00</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '18:30'); return false;">18:30</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '19:00'); return false;">19:00</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Observações (opcional)</label>
+                        <textarea name="observacao" class="form-control" rows="2" placeholder="Ex: Necessário projetor e café"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function selecionarHora(tipo, valor) {
+        if (tipo === 'inicio') {
+            document.getElementById('input_hora_inicio').value = valor;
+            const label = document.getElementById('labelHoraInicio');
+            label.innerText = valor;
+            label.classList.remove('text-muted');
+        } else if (tipo === 'fim') {
+            document.getElementById('input_hora_fim').value = valor;
+            const label = document.getElementById('labelHoraFim');
+            label.innerText = valor;
+            label.classList.remove('text-muted');
+        }
+    }
+</script>
+{% endblock %}

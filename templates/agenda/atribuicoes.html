@@ -6,9 +6,10 @@
 {% block extra_css %}
 <style>
     :root {
-        --gte-green: #0f5132;
-        --gte-green-soft: #e8f5e9;
-        --gte-green-border: #c8e6c9;
+        --gte-blue: #1e40af;
+        --gte-blue-hover: #1e3a8a;
+        --gte-blue-soft: #eff6ff;
+        --gte-blue-border: #bfdbfe;
         --gte-ink: #111827;
         --gte-muted: #6b7280;
         --gte-line: #e5e7eb;
@@ -35,11 +36,11 @@
     }
     .search-field:focus-within {
         background: #fff;
-        border-color: var(--gte-green);
-        box-shadow: 0 0 0 4px rgba(15, 81, 50, .12);
+        border-color: var(--gte-blue);
+        box-shadow: 0 0 0 4px rgba(30, 64, 175, .12);
     }
     .search-field i.bi-search { color: var(--gte-muted); font-size: 1.05rem; }
-    .search-field:focus-within i.bi-search { color: var(--gte-green); }
+    .search-field:focus-within i.bi-search { color: var(--gte-blue); }
     .search-field input {
         flex: 1;
         border: 0 !important;
@@ -67,21 +68,21 @@
     }
     .member-card:hover {
         transform: translateY(-3px);
-        border-color: #cfe3d6;
-        box-shadow: 0 12px 28px -12px rgba(15, 81, 50, .25);
+        border-color: #bfdbfe;
+        box-shadow: 0 12px 28px -12px rgba(30, 64, 175, .25);
     }
     .member-head {
         display: flex; align-items: center; gap: 14px;
         padding: 20px 20px 16px;
-        background: linear-gradient(180deg, #f6fbf8 0%, #fff 100%);
+        background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
     }
     .avatar-lg {
         width: 54px; height: 54px; border-radius: 16px;
         display: flex; align-items: center; justify-content: center;
         font-weight: 700; font-size: 1.15rem; flex-shrink: 0;
         color: #fff;
-        background: linear-gradient(135deg, #167a4a, var(--gte-green));
-        box-shadow: 0 6px 14px -6px rgba(15, 81, 50, .55);
+        background: linear-gradient(135deg, #2563eb, var(--gte-blue));
+        box-shadow: 0 6px 14px -6px rgba(30, 64, 175, .55);
     }
     .member-name { font-size: 1.02rem; font-weight: 700; color: var(--gte-ink); margin: 0 0 4px; line-height: 1.25; }
     .member-role { font-size: .82rem; color: var(--gte-muted); margin: 0; }
@@ -105,16 +106,38 @@
         font-size: .68rem; font-weight: 700; letter-spacing: .08em;
         text-transform: uppercase; color: #9ca3af; margin-bottom: 10px;
     }
-    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-list { 
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 6px; 
+        transition: all 0.3s ease;
+    }
     .tag {
         display: inline-flex; align-items: center; gap: 5px;
-        background: var(--gte-green-soft);
-        color: var(--gte-green);
-        border: 1px solid var(--gte-green-border);
+        background: var(--gte-blue-soft);
+        color: var(--gte-blue);
+        border: 1px solid var(--gte-blue-border);
         border-radius: 8px;
         padding: 4px 10px;
         font-size: .8rem; font-weight: 600;
+        transition: all 0.2s ease;
     }
+
+    /* Estilo de Destaque para Busca em Tempo Real (Tom azul mais escuro e reordenação) */
+    .tag.tag-destacada {
+        background: #1d4ed8 !important;
+        color: #ffffff !important;
+        border-color: #1e40af !important;
+        box-shadow: 0 2px 8px rgba(29, 78, 216, 0.35);
+        transform: scale(1.03);
+    }
+    .tag.tag-destacada i {
+        color: #ffffff !important;
+    }
+    .tag.tag-opaca {
+        opacity: 0.45;
+    }
+
     .empty-tags {
         display: flex; align-items: center; gap: 8px;
         color: #9ca3af; font-size: .85rem;
@@ -129,10 +152,11 @@
     .btn-edit {
         display: inline-flex; align-items: center; gap: 6px;
         font-size: .82rem; font-weight: 600; text-decoration: none;
-        color: var(--gte-green); background: var(--gte-green-soft);
+        color: var(--gte-blue); background: var(--gte-blue-soft);
+        border: 1px solid var(--gte-blue-border);
         padding: 6px 14px; border-radius: 999px; transition: all .15s;
     }
-    .btn-edit:hover { background: var(--gte-green); color: #fff; }
+    .btn-edit:hover { background: var(--gte-blue); color: #fff; }
 
     /* Indicador de carregamento HTMX */
     .htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
@@ -166,7 +190,7 @@
                    hx-swap="innerHTML"
                    hx-push-url="true"
                    hx-indicator="#search-spinner">
-            <div id="search-spinner" class="spinner-border spinner-border-sm text-success htmx-indicator" role="status">
+            <div id="search-spinner" class="spinner-border spinner-border-sm text-primary htmx-indicator" role="status">
                 <span class="visually-hidden">Carregando...</span>
             </div>
         </div>
@@ -177,4 +201,62 @@
 <div class="row g-4" id="grid-funcionarios">
     {% include "agenda/partials/lista_atribuicoes.html" %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const campoBusca = document.getElementById("campo-busca");
+
+        function destacarEReordenarTags() {
+            const termo = campoBusca.value.trim().toLowerCase();
+
+            // Busca todos os contêineres de tags dos cards de funcionários
+            document.querySelectorAll(".tag-list").forEach(lista => {
+                const tags = Array.from(lista.querySelectorAll(".tag"));
+
+                if (termo === "") {
+                    // Reseta os estilos caso a busca esteja vazia
+                    tags.forEach(tag => {
+                        tag.classList.remove("tag-destacada", "tag-opaca");
+                    });
+                    return;
+                }
+
+                const correspondentes = [];
+                const naoCorrespondentes = [];
+
+                tags.forEach(tag => {
+                    const texto = tag.textContent.toLowerCase();
+                    if (texto.includes(termo)) {
+                        tag.classList.add("tag-destacada");
+                        tag.classList.remove("tag-opaca");
+                        correspondentes.push(tag);
+                    } else {
+                        tag.classList.remove("tag-destacada");
+                        tag.classList.add("tag-opaca");
+                        naoCorrespondentes.push(tag);
+                    }
+                });
+
+                // Move as tags encontradas para o topo da fila dentro da lista
+                correspondentes.forEach(tag => lista.appendChild(tag));
+                naoCorrespondentes.forEach(tag => lista.appendChild(tag));
+            });
+        }
+
+        // Executa ao digitar no campo
+        campoBusca.addEventListener("input", destacarEReordenarTags);
+
+        // Executa novamente após a atualização da lista via HTMX
+        document.body.addEventListener("htmx:afterSwap", function (evt) {
+            if (evt.detail.target.id === "grid-funcionarios") {
+                destacarEReordenarTags();
+            }
+        });
+
+        // Executa na carga inicial se já houver valor de query preenchido
+        destacarEReordenarTags();
+    });
+</script>
 {% endblock %}

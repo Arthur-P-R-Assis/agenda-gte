@@ -6,6 +6,22 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
+class Atribuicao(models.Model):
+    nome = models.CharField(
+        max_length=255,
+        unique=True,
+        verbose_name="Nome da Atribuição"
+    )
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "Atribuição"
+        verbose_name_plural = "Atribuições"
+
+    def __str__(self):
+        return self.nome
+
+
 class Funcionario(models.Model):
     TURNO_MATUTINO = "matutino"
     TURNO_VESPERTINO = "vespertino"
@@ -40,9 +56,10 @@ class Funcionario(models.Model):
         default=TURNO_INTEGRAL,
         verbose_name="Turno"
     )
-    atribuicoes = models.TextField(
+    atribuicoes = models.ManyToManyField(
+        Atribuicao,
         blank=True,
-        null=True,
+        related_name="funcionarios",
         verbose_name="Atribuições / O que faz no setor"
     )
     dia_aniversario = models.PositiveSmallIntegerField(
@@ -105,9 +122,5 @@ class Funcionario(models.Model):
 
     @property
     def lista_atribuicoes(self):
-        """Retorna as atribuições separadas numa lista de itens individuais."""
-        if not self.atribuicoes:
-            return []
-        if "," in self.atribuicoes:
-            return [a.strip() for a in self.atribuicoes.split(",") if a.strip()]
-        return [a.strip() for a in self.atribuicoes.splitlines() if a.strip()]
+        """Retorna os nomes das atribuições vinculadas numa lista de strings."""
+        return list(self.atribuicoes.values_list("nome", flat=True))

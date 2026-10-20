@@ -1,33 +1,41 @@
 {% if funcionarios %}
     {% for func in funcionarios %}
-    <div class="col-md-6 col-xl-4 member-col">
-        <div class="member-card">
-            <div class="member-head">
-                <div class="avatar-lg" data-seed="{{ func.nome }}">{{ func.iniciais }}</div>
-                <div style="min-width: 0;">
-                    <h5 class="member-name">{{ func.nome }}</h5>
+    <div class="col-md-6 col-xl-4 member-col mb-4">
+        <!-- h-auto e align-self-start impedem que os cards estiquem para acompanhar o maior da linha -->
+        <div class="member-card h-auto align-self-start">
+            <!-- Cabeçalho com alinhamento fixo ao topo -->
+            <div class="member-head d-flex align-items-start gap-3">
+                <div class="avatar-lg flex-shrink-0" data-seed="{{ func.nome }}">{{ func.iniciais }}</div>
+                <div style="min-width: 0; flex: 1;">
+                    <h5 class="member-name text-truncate mb-1" title="{{ func.nome }}">{{ func.nome }}</h5>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="member-role">{{ func.cargo|default:"Membro GTE" }}</span>
+                        <span class="member-role text-truncate" style="max-width: 200px;" title="{{ func.cargo|default:'Membro GTE' }}">
+                            {{ func.cargo|default:"Membro GTE" }}
+                        </span>
                         <span class="turno-pill turno-{{ func.get_turno_display|slugify }}">{{ func.get_turno_display }}</span>
                     </div>
                 </div>
             </div>
 
-            <div class="member-body">
-                <div class="section-label">O que faz no setor</div>
+            <div class="member-body mt-3">
+                <div class="section-label mb-2">O que faz no setor</div>
                 {% if func.lista_atribuicoes %}
-                    <div class="tag-list">
+                    <!-- Layout alterado para coluna flexível forçando 1 atribuição por linha -->
+                    <div class="tag-list d-flex flex-column gap-2 mt-2 w-100">
                         {% for item in func.lista_atribuicoes %}
-                            <span class="tag"><i class="bi bi-check2-circle"></i>{{ item }}</span>
+                            <span class="tag w-100 d-flex align-items-center text-wrap text-start m-0">
+                                <i class="bi bi-check2-circle me-2 flex-shrink-0"></i>
+                                <span>{{ item }}</span>
+                            </span>
                         {% endfor %}
                     </div>
                 {% else %}
-                    <div class="empty-tags"><i class="bi bi-inbox"></i> Nenhuma atribuição cadastrada</div>
+                    <div class="empty-tags mt-2"><i class="bi bi-inbox me-1"></i> Nenhuma atribuição cadastrada</div>
                 {% endif %}
             </div>
 
             {% if e_admin %}
-            <div class="member-foot">
+            <div class="member-foot mt-3 pt-2 border-top">
                 <a href="{% url 'editar_atribuicao' func.pk %}" class="btn-edit">
                     <i class="bi bi-pencil-square"></i> Editar atribuição
                 </a>

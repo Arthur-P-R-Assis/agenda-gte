@@ -1,5 +1,19 @@
 from django.urls import path
 from . import views
+from .views import agenda_views, reuniao_views
+from .views.admin_views import (
+    atribuicoes_equipe,
+    editar_atribuicao,
+    painel_admin,
+    adicionar_funcionario,
+    editar_funcionario,
+    excluir_funcionario,
+    adicionar_tipo_atividade,
+    editar_tipo_atividade,
+    excluir_tipo_atividade,
+    importar_calendario_texto,
+    gerenciar_atribuicoes,
+)
 
 urlpatterns = [
     # Autenticação
@@ -10,24 +24,35 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("", views.agenda_dia, name="agenda_dia"),
     path("mes/", views.calendario_mes, name="calendario_mes"),
+    path("relatorio-mes/", agenda_views.gerar_relatorio_mes, name="gerar_relatorio_mes"),
+
+    # Sala de Reunião
+    path("sala-reuniao/", reuniao_views.sala_reuniao, name="sala_reuniao"),
+    path("sala-reuniao/salvar/", reuniao_views.salvar_reserva_sala, name="salvar_reserva_sala"),
+    path("sala-reuniao/<int:pk>/excluir/", reuniao_views.excluir_reserva_sala, name="excluir_reserva_sala"),
 
     # Atribuições da Equipe
-    path("atribuicoes/", views.atribuicoes_equipe, name="atribuicoes_equipe"),
-    path("atribuicoes/<int:pk>/editar/", views.editar_atribuicao, name="editar_atribuicao"),
+    path("atribuicoes/", atribuicoes_equipe, name="atribuicoes_equipe"),
+    path("atribuicoes/<int:pk>/editar/", editar_atribuicao, name="editar_atribuicao"),
+    path("painel/atribuicoes/gerenciar/", gerenciar_atribuicoes, name="gerenciar_atribuicoes"),
 
     # Painel do Administrador
-    path("painel-admin/", views.painel_admin, name="painel_admin"),
-    path("painel-admin/funcionario/adicionar/", views.adicionar_funcionario, name="adicionar_funcionario"),
-    path("painel-admin/funcionario/<int:pk>/editar/", views.editar_funcionario, name="editar_funcionario"),
-    path("painel-admin/funcionario/<int:pk>/excluir/", views.excluir_funcionario, name="excluir_funcionario"),
+    path("painel-admin/", painel_admin, name="painel_admin"),
+    path("painel-admin/funcionario/adicionar/", adicionar_funcionario, name="adicionar_funcionario"),
+    path("painel-admin/funcionario/<int:pk>/editar/", editar_funcionario, name="editar_funcionario"),
+    path("painel-admin/funcionario/<int:pk>/excluir/", excluir_funcionario, name="excluir_funcionario"),
+
     # Tipos de Atividade
-    path("painel-admin/tipo-atividade/adicionar/", views.adicionar_tipo_atividade, name="adicionar_tipo_atividade"),
-    path("painel-admin/tipo-atividade/<int:pk>/editar/", views.editar_tipo_atividade, name="editar_tipo_atividade"),
-    path("painel-admin/tipo-atividade/<int:pk>/excluir/", views.excluir_tipo_atividade, name="excluir_tipo_atividade"),
+    path("painel-admin/tipo-atividade/adicionar/", adicionar_tipo_atividade, name="adicionar_tipo_atividade"),
+    path("painel-admin/tipo-atividade/<int:pk>/editar/", editar_tipo_atividade, name="editar_tipo_atividade"),
+    path("painel-admin/tipo-atividade/<int:pk>/excluir/", excluir_tipo_atividade, name="excluir_tipo_atividade"),
     
     # Atividades e Observações
     path("atividade/adicionar/", views.adicionar_atividade, name="adicionar_atividade"),
     path("atividade/<int:pk>/editar/", views.editar_atividade, name="editar_atividade"),
     path("atividade/<int:pk>/excluir/", views.excluir_atividade, name="excluir_atividade"),
     path("observacao/<str:data>/", views.editar_observacao, name="editar_observacao"),
+
+    # Importação do Calendário Escolar via Texto Inteligente (IA)
+    path("admin-painel/importar-calendario-texto/", importar_calendario_texto, name="importar_calendario_texto"),
 ]

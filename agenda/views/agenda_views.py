@@ -26,19 +26,26 @@ def agenda_dia(request):
         .select_related("funcionario", "tipo")
         .annotate(
             ordem_exibicao=Case(
-                When(tipo__nome__icontains='Férias', then=Value(3)),
-                When(tipo__nome__icontains='Abono', then=Value(2)),
-                default=Value(1),
+                When(funcionario__isnull=True, then=Value(1)),
+                When(tipo__nome__icontains='Abono', then=Value(3)),
+                When(tipo__nome__icontains='Férias', then=Value(4)),
+                When(tipo__nome__icontains='Ferias', then=Value(4)),
+                default=Value(2),
                 output_field=IntegerField(),
             )
         )
         .order_by("ordem_exibicao", "tipo__nome", "funcionario__nome")
     )
 
-    atividades = [
-        a for a in atividades_todas
-        if not ("abono" in a.tipo.nome.lower() or "férias" in a.tipo.nome.lower() or "ferias" in a.tipo.nome.lower())
-    ]
+    atividades = []
+    eventos_especiais = []
+    
+    for a in atividades_todas:
+        nome_tipo = a.tipo.nome.lower()
+        if "abono" in nome_tipo or "férias" in nome_tipo or "ferias" in nome_tipo:
+            eventos_especiais.append(a)
+        else:
+            atividades.append(a)
 
     observacao = ObservacaoGeral.objects.filter(data=data).first()
     aniversariantes = Funcionario.objects.filter(
@@ -50,6 +57,7 @@ def agenda_dia(request):
     contexto = {
         "data": data,
         "atividades": atividades,
+        "eventos_especiais": eventos_especiais,
         "observacao": observacao,
         "aniversariantes": aniversariantes,
         "dia_anterior": data - timedelta(days=1),
@@ -85,13 +93,15 @@ def calendario_mes(request):
         .select_related("funcionario", "tipo")
         .annotate(
             ordem_exibicao=Case(
-                When(tipo__nome__icontains='Férias', then=Value(3)),
-                When(tipo__nome__icontains='Abono', then=Value(2)),
-                default=Value(1),
+                When(funcionario__isnull=True, then=Value(1)),
+                When(tipo__nome__icontains='Abono', then=Value(3)),
+                When(tipo__nome__icontains='Férias', then=Value(4)),
+                When(tipo__nome__icontains='Ferias', then=Value(4)),
+                default=Value(2),
                 output_field=IntegerField(),
             )
         )
-        .order_by("data_inicio", "ordem_exibicao", "tipo__nome", "funcionario__nome")
+        .order_by("ordem_exibicao", "tipo__nome", "funcionario__nome")
     )
 
     aniversariantes_mes = Funcionario.objects.filter(
@@ -112,6 +122,15 @@ def calendario_mes(request):
         while dia <= fim:
             atividades_por_dia.setdefault(dia, []).append(atividade)
             dia += timedelta(days=1)
+
+    for dia in atividades_por_dia:
+        atividades_por_dia[dia].sort(
+            key=lambda a: (
+                a.ordem_exibicao,
+                a.tipo.nome,
+                a.funcionario.nome if a.funcionario else ''
+            )
+        )
 
     primeiro_dia_semana = (primeiro_dia.weekday() + 1) % 7
     dias = []
@@ -157,18 +176,31 @@ def dashboard(request):
         .order_by("funcionario__nome")
     )
 
-    atividades_hoje = [
+    atividades_hoje_lista = [
         a for a in atividades_hoje_todas
         if not ("abono" in a.tipo.nome.lower() or "férias" in a.tipo.nome.lower() or "ferias" in a.tipo.nome.lower())
     ]
 
+    atividades_hoje_count = sum(
+        1 for a in atividades_hoje_todas
+        if a.funcionario_id is not None and not (
+            "abono" in a.tipo.nome.lower() or 
+            "férias" in a.tipo.nome.lower() or 
+            "ferias" in a.tipo.nome.lower()
+        )
+    )
+
+    # Próximas atividades futuras (apenas tarefas atreladas a um funcionário específico)
     proximas_todas = (
-        Atividade.objects.filter(data_inicio__gt=hoje)
+        Atividade.objects.filter(
+            data_inicio__gt=hoje,
+            funcionario__isnull=False
+        )
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "funcionario__nome")
     )
 
-    proximas_atividades = []
+    proximas_atividades_lista = []
     lembretes = []
 
     for a in proximas_todas:
@@ -176,12 +208,18 @@ def dashboard(request):
         if "abono" in nome_tipo or "férias" in nome_tipo or "ferias" in nome_tipo:
             lembretes.append(a)
         else:
-            proximas_atividades.append(a)
+            proximas_atividades_lista.append(a)
+
+    proximas_atividades_count = len(proximas_atividades_lista)
+    proximas_atividades_exibicao = proximas_atividades_lista[:5]
 
     observacao = ObservacaoGeral.objects.filter(data=hoje).first()
 
+    # Exclui Tecsystem e o registro genérico 'GTE' da listagem de situação da equipe
     funcionarios_gte = Funcionario.objects.filter(ativo=True).exclude(
         cargo__icontains="Tecsystem"
+    ).exclude(
+        nome__iexact="GTE"
     ).order_by("nome")
 
     situacao_funcionarios = []
@@ -230,8 +268,10 @@ def dashboard(request):
 
     contexto = {
         "hoje": hoje,
-        "atividades_hoje": atividades_hoje,
-        "proximas_atividades": proximas_atividades[:10],
+        "atividades_hoje": atividades_hoje_lista,
+        "atividades_hoje_count": atividades_hoje_count,
+        "proximas_atividades": proximas_atividades_exibicao,
+        "proximas_atividades_count": proximas_atividades_count,
         "lembretes": lembretes[:10],
         "observacao": observacao,
         "situacao_funcionarios": situacao_funcionarios,
@@ -240,3 +280,61 @@ def dashboard(request):
     }
 
     return render(request, "agenda/dashboard.html", contexto)
+
+import csv
+from django.http import HttpResponse
+
+@login_required(login_url="login")
+def gerar_relatorio_mes(request):
+    mes_str = request.GET.get("mes")
+    hoje = timezone.localdate()
+
+    if mes_str:
+        try:
+            ano, mes = map(int, mes_str.split("-"))
+            data_mes = date(ano, mes, 1)
+        except (ValueError, TypeError):
+            data_mes = hoje.replace(day=1)
+    else:
+        data_mes = hoje.replace(day=1)
+
+    primeiro_dia = data_mes
+    proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
+    ultimo_dia = proximo_mes - timedelta(days=1)
+
+    # Busca apenas atividades com funcionário vinculado (exclui globais/feriados)
+    atividades = (
+        Atividade.objects.filter(
+            funcionario__isnull=False,
+            data_inicio__lte=ultimo_dia
+        )
+        .filter(
+            Q(data_fim__isnull=True, data_inicio__gte=primeiro_dia) |
+            Q(data_fim__gte=primeiro_dia)
+        )
+        .exclude(tipo__nome__icontains="Abono")
+        .exclude(tipo__nome__icontains="Férias")
+        .exclude(tipo__nome__icontains="Ferias")
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "funcionario__nome")
+    )
+
+    # Configura a resposta HTTP para baixar arquivo CSV
+    nome_arquivo = f"relatorio_atividades_{data_mes.strftime('%Y_%m')}.csv"
+    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow(["Data Início", "Data Fim", "Funcionário", "Tipo de Atividade", "Local / Escola", "Descrição"])
+
+    for a in atividades:
+        writer.writerow([
+            a.data_inicio.strftime("%d/%m/%Y"),
+            a.data_fim.strftime("%d/%m/%Y") if a.data_fim else a.data_inicio.strftime("%d/%m/%Y"),
+            a.funcionario.nome if a.funcionario else "",
+            a.tipo.nome,
+            a.local or "",
+            a.descricao or ""
+        ])
+
+    return response

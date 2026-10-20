@@ -13,38 +13,66 @@
 
     .calendar-grid { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
     
-    .week-days { display: grid; grid-template-columns: repeat(7, 1fr); background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+    .week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
     .week-day { padding: 12px; text-align: center; font-size: 0.875rem; font-weight: 600; color: #4b5563; }
 
-    .month-days { display: grid; grid-template-columns: repeat(7, 1fr); }
-    .day-cell { min-height: 120px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 10px; background: #ffffff; position: relative; transition: background-color 0.15s; }
+    .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .day-cell { min-height: 120px; min-width: 0; overflow: hidden; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 10px; background: #ffffff; position: relative; transition: background-color 0.15s; }
     .day-cell:nth-child(7n) { border-right: none; }
     .day-cell:hover { background-color: #fafafa; }
     .day-cell.empty { background-color: #f9fafb; }
     
     .day-number { font-weight: 700; font-size: 0.875rem; color: #374151; margin-bottom: 8px; text-decoration: none; display: inline-block; }
-    .day-number:hover { color: #0f5132; }
+    .day-number:hover { color: #1e40af; }
 
-    .day-cell.today .day-number-badge { background-color: #0f5132; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+    /* Indicador do dia de hoje com Azul Institucional */
+    .day-cell.today .day-number-badge { background-color: #1e40af; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
 
-    /* Tag de Aniversário */
+    /* Tag de Aniversário - Amarelo Pastel Suave */
     .tag-aniversario {
-        background-color: #fef08a;
-        color: #854d0e;
-        border: 1px solid #fde047;
+        background-color: #fef9c3;
+        color: #111827;
+        border: 1px solid #fef08a;
         border-radius: 6px;
         padding: 4px 8px;
         font-size: 0.725rem;
-        font-weight: 600;
+        font-weight: 500;
         display: flex;
         align-items: center;
         gap: 6px;
-        margin-bottom: 6px;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        margin-bottom: 4px;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .tag-aniversario .txt {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        min-width: 0;
     }
 
-    .activity-badge { display: block; font-size: 0.725rem; padding: 4px 8px; margin-bottom: 4px; border-radius: 6px; text-decoration: none; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: white; }
-    .activity-badge:hover { opacity: 0.9; color: white; }
+    .activity-badge { display: block; font-size: 0.725rem; padding: 4px 8px; margin-bottom: 4px; border-radius: 6px; text-decoration: none; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; box-sizing: border-box; }
+    .activity-badge:hover { opacity: 0.9; }
+
+    .btn-relatorio {
+        background-color: #ffffff;
+        border: 1px solid #d1d5db;
+        color: #374151;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    .btn-relatorio:hover {
+        background-color: #f3f4f6;
+        color: #111827;
+        border-color: #9ca3af;
+    }
 </style>
 {% endblock %}
 
@@ -52,11 +80,17 @@
 <div class="page-header mb-4 d-flex justify-content-between align-items-center">
     <div>
         <h1 class="page-title" style="font-size: 2rem; font-weight: 700; color: #111827;">Calendário</h1>
-        <p class="text-muted mb-0">Uma visão completa dos compromissos, atividades e aniversários da equipe.</p>
+        <p class="text-muted mb-0">Uma visão completa dos compromissos, atividades, feriados e aniversários da equipe.</p>
     </div>
-    <a href="{% url 'adicionar_atividade' %}?next=/mes/?mes={{ data_mes|date:'Y-m' }}" class="btn-primary-gte">
-        <i class="bi bi-plus-lg"></i> Nova atividade
-    </a>
+    <div class="d-flex align-items-center gap-2">
+        <!-- Botão para Baixar Relatório do Mês (Sem Globais, Férias e Abonos) -->
+        <a href="{% url 'gerar_relatorio_mes' %}?mes={{ data_mes|date:'Y-m' }}" class="btn-relatorio" title="Baixar relatório de atividades deste mês em CSV">
+            <i class="bi bi-file-earmark-arrow-down fs-6"></i> Baixar Relatório
+        </a>
+        <a href="{% url 'adicionar_atividade' %}?next=/mes/?mes={{ data_mes|date:'Y-m' }}" class="btn-primary-gte">
+            <i class="bi bi-plus-lg"></i> Nova atividade
+        </a>
+    </div>
 </div>
 
 <div class="calendar-header">
@@ -91,14 +125,24 @@
                         <!-- Tags de Aniversário -->
                         {% for aniversariante in dia.aniversariantes %}
                             <div class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}">
-                                <span>🎂</span> {{ aniversariante.primeiro_nome }}
+                                <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
                             </div>
                         {% endfor %}
 
-                        <!-- Atividades do Dia (Redireciona para a tela do dia) -->
+                        <!-- Atividades e Feriados do Dia -->
                         {% for atividade in dia.atividades %}
-                            <a href="/?data={{ dia.data|date:'Y-m-d' }}" class="activity-badge" style="background-color: {{ atividade.tipo.cor }}" title="{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}">
-                                {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
+                            <a href="/?data={{ dia.data|date:'Y-m-d' }}" 
+                               class="activity-badge" 
+                               style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};" 
+                               title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}">
+                                
+                                {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
+                                    {# Exibe exclusivamente Nome - Tipo Tag para colaboradores #}
+                                    {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
+                                {% else %}
+                                    {# Evento Global / Institucional: exibe ícone de estrela e a descrição do evento #}
+                                    ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
+                                {% endif %}
                             </a>
                         {% endfor %}
                     </div>
