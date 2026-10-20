@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_time
 
 from agenda.models import ReservaSala
 from agenda.utils import e_administrador
@@ -26,7 +27,6 @@ def sala_reuniao(request):
     proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
     ultimo_dia = proximo_mes - timedelta(days=1)
 
-    # REMOVIDO: .select_related("solicitante") pois agora é CharField
     reservas_mes = ReservaSala.objects.filter(
         data__range=(primeiro_dia, ultimo_dia)
     ).order_by("data", "hora_inicio")
@@ -53,7 +53,6 @@ def sala_reuniao(request):
     calendario = espacos_inicio + dias + [None] * espacos_fim
     semanas = [calendario[i:i + 7] for i in range(0, len(calendario), 7)]
 
-    # REMOVIDO: .select_related("solicitante")
     todas_reservas = ReservaSala.objects.all().order_by("-data", "-hora_inicio")
 
     contexto = {
@@ -76,28 +75,69 @@ def salvar_reserva_sala(request):
         reserva_id = request.POST.get("reserva_id")
         solicitante = request.POST.get("solicitante", "").strip()
         titulo = request.POST.get("titulo", "").strip()
-        data_reserva = request.POST.get("data")
-        hora_inicio = request.POST.get("hora_inicio")
-        hora_fim = request.POST.get("hora_fim")
+        data_str = request.POST.get("data")
+        hora_inicio_str = request.POST.get("hora_inicio")
+        hora_fim_str = request.POST.get("hora_fim")
         observacao = request.POST.get("observacao", "").strip()
 
+        # Validação de preenchimento dos campos obrigatórios
+        if not all([solicitante, titulo, data_str, hora_inicio_str, hora_fim_str]):
+            messages.error(request, "Por favor, preencha todos os campos obrigatórios do agendamento.")
+            return redirect("sala_reuniao")
+
+        # Conversão das strings para objetos date e time do Python
+        data_obj = parse_date(data_str)
+        hora_inicio_obj = parse_time(hora_inicio_str)
+        hora_fim_obj = parse_time(hora_fim_str)
+
+        if not data_obj or not hora_inicio_obj or not hora_fim_obj:
+            messages.error(request, "Formato de data ou hora inválido.")
+            return redirect("sala_reuniao")
+
+        # Validação sequencial dos horários
+        if hora_inicio_obj >= hora_fim_obj:
+            messages.error(request, "A hora de término deve ser posterior à hora de início.")
+            return redirect("sala_reuniao")
+
+        # Consulta ORM para detectar choque/sobreposição de horários no PostgreSQL
+        conflitos = ReservaSala.objects.filter(
+            data=data_obj,
+            hora_inicio__lt=hora_fim_obj,
+            hora_fim__gt=hora_inicio_obj
+        )
+
+        # Se for edição, desconsidera o próprio registro sendo editado
+        if reserva_id:
+            conflitos = conflitos.exclude(pk=reserva_id)
+
+        if conflitos.exists():
+            conflito_item = conflitos.first()
+            messages.error(
+                request,
+                f"Conflito de Horário! A Sala de Reunião já está reservada no dia "
+                f"{data_obj.strftime('%d/%m/%Y')} das {conflito_item.hora_inicio.strftime('%H:%M')} "
+                f"às {conflito_item.hora_fim.strftime('%H:%M')} por '{conflito_item.titulo}' ({conflito_item.solicitante})."
+            )
+            return redirect("sala_reuniao")
+
+        # Persistência no banco de dados
         if reserva_id:
             reserva = get_object_or_404(ReservaSala, pk=reserva_id)
             reserva.solicitante = solicitante
             reserva.titulo = titulo
-            reserva.data = data_reserva
-            reserva.hora_inicio = hora_inicio
-            reserva.hora_fim = hora_fim
+            reserva.data = data_obj
+            reserva.hora_inicio = hora_inicio_obj
+            reserva.hora_fim = hora_fim_obj
             reserva.observacao = observacao
             reserva.save()
-            messages.success(request, "Reserva atualizada com sucesso!")
+            messages.success(request, "Reserva da Sala de Reunião atualizada com sucesso!")
         else:
             ReservaSala.objects.create(
                 solicitante=solicitante,
                 titulo=titulo,
-                data=data_reserva,
-                hora_inicio=hora_inicio,
-                hora_fim=hora_fim,
+                data=data_obj,
+                hora_inicio=hora_inicio_obj,
+                hora_fim=hora_fim_obj,
                 observacao=observacao
             )
             messages.success(request, "Reunião agendada com sucesso!")

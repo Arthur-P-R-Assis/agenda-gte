@@ -3,6 +3,14 @@ cd "D:\programação\Calendário GTE"
 python manage.py runserver
 http://127.0.0.1:8000
 
+#### Atualizar o github ####
+git add .
+git commit -m "Ajustes no mapa de sala de reunião e calendário"
+git push
+
+#### Exportar BD ####
+python manage.py dumpdata --exclude contenttypes --exclude auth.Permission -o dados.json  
+
 python manage.py makemigrations; python manage.py migrate
 
 📅 Agenda GTE

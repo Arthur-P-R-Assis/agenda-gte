@@ -91,7 +91,24 @@
     </button>
 </div>
 
-<!-- Navegação por Abas (Estilo Painel Admin) -->
+<!-- Alerta estilizado para mensagens (Apenas este bloco ativo) -->
+{% if messages %}
+    <div class="mb-4">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+                {% if message.tags == 'error' %}
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                {% else %}
+                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                {% endif %}
+                <strong>{{ message }}</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Navegação por Abas -->
 <ul class="nav nav-tabs mb-4 border-bottom" id="reuniaoTabs" role="tablist">
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario-panel" type="button" role="tab">
