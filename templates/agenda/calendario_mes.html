@@ -44,6 +44,7 @@
         box-sizing: border-box;
         min-width: 0;
         max-width: 100%;
+        text-decoration: none;
     }
     .tag-aniversario .txt {
         overflow: hidden;
@@ -87,7 +88,7 @@
         <a href="{% url 'gerar_relatorio_mes' %}?mes={{ data_mes|date:'Y-m' }}" class="btn-relatorio" title="Baixar relatório de atividades deste mês em CSV">
             <i class="bi bi-file-earmark-arrow-down fs-6"></i> Baixar Relatório
         </a>
-        <a href="{% url 'adicionar_atividade' %}?next=/mes/?mes={{ data_mes|date:'Y-m' }}" class="btn-primary-gte">
+        <a href="{% url 'adicionar_atividade' %}?next=/" class="btn-primary-gte">
             <i class="bi bi-plus-lg"></i> Nova atividade
         </a>
     </div>
@@ -95,11 +96,11 @@
 
 <div class="calendar-header">
     <div class="d-flex align-items-center gap-2">
-        <a href="/mes/?mes={{ mes_anterior|date:'Y-m' }}" class="nav-btn"><i class="bi bi-chevron-left"></i></a>
+        <a href="/?mes={{ mes_anterior|date:'Y-m' }}" class="nav-btn"><i class="bi bi-chevron-left"></i></a>
         <h2 class="calendar-title px-2">{{ data_mes|date:"F \d\e Y"|title }}</h2>
-        <a href="/mes/?mes={{ mes_seguinte|date:'Y-m' }}" class="nav-btn"><i class="bi bi-chevron-right"></i></a>
+        <a href="/?mes={{ mes_seguinte|date:'Y-m' }}" class="nav-btn"><i class="bi bi-chevron-right"></i></a>
     </div>
-    <a href="/mes/" class="nav-btn">Mês atual</a>
+    <a href="/" class="nav-btn">Mês atual</a>
 </div>
 
 <div class="calendar-grid">
@@ -118,20 +119,21 @@
             {% for dia in semana %}
                 {% if dia %}
                     <div class="day-cell {% if dia.data == hoje %}today{% endif %}">
-                        <a href="/?data={{ dia.data|date:'Y-m-d' }}" class="day-number text-decoration-none">
+                        <!-- Redirecionamento corrigido para a Agenda do Dia -->
+                        <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="day-number text-decoration-none">
                             <span class="day-number-badge">{{ dia.numero }}</span>
                         </a>
 
                         <!-- Tags de Aniversário -->
                         {% for aniversariante in dia.aniversariantes %}
-                            <div class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}">
+                            <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}">
                                 <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
-                            </div>
+                            </a>
                         {% endfor %}
 
                         <!-- Atividades e Feriados do Dia -->
                         {% for atividade in dia.atividades %}
-                            <a href="/?data={{ dia.data|date:'Y-m-d' }}" 
+                            <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" 
                                class="activity-badge" 
                                style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};" 
                                title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}">

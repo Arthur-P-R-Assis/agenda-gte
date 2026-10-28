@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 from .views import agenda_views, reuniao_views
 from .views.admin_views import (
@@ -20,10 +21,13 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
 
-    # Visualizações Principais
+    # Rota Principal "/" abre o Calendário
+    path("", views.calendario_mes, name="calendario_mes"),
+    path("mes/", RedirectView.as_view(url="/", permanent=False)),
+    
+    # Demais visualizações
     path("dashboard/", views.dashboard, name="dashboard"),
-    path("", views.agenda_dia, name="agenda_dia"),
-    path("mes/", views.calendario_mes, name="calendario_mes"),
+    path("agenda-dia/", views.agenda_dia, name="agenda_dia"),
     path("relatorio-mes/", agenda_views.gerar_relatorio_mes, name="gerar_relatorio_mes"),
 
     # Sala de Reunião
