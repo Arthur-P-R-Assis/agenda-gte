@@ -280,7 +280,7 @@
                                 {{ request.user.first_name|default:request.user.username }}
                             </div>
                             <div class="text-muted text-truncate" style="font-size: 0.68rem; line-height: 1.2;">
-                                Administrador
+                                {% if request.user.is_staff or request.user.is_superuser %}Administrador{% else %}Equipe GTE{% endif %}
                             </div>
                         </div>
                     {% endif %}
