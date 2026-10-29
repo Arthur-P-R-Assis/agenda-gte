@@ -1,0 +1,1 @@
+web: gunicorn "Calendário GTE.wsgi:application" --log-file -

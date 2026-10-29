@@ -13,6 +13,8 @@ python manage.py dumpdata --exclude contenttypes --exclude auth.Permission -o da
 
 python manage.py makemigrations; python manage.py migrate
 
+postgresql://postgres:[YOUR-PASSWORD]@db.sgjalkygzscgzxhlrkkg.supabase.co:5432/postgres
+
 📅 Agenda GTE
 
 Sistema web desenvolvido sob medida em Django para o gerenciamento integrado de agendas, cronogramas de equipe, atribuições de funcionários, aniversários e auditoria de atividades para o ambiente educacional.
