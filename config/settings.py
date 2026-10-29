@@ -155,31 +155,42 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 # ==============================================================================
 # CONFIGURAÇÕES DO ACTIVE DIRECTORY (django-python3-ldap)
+# Condicionado para ligar apenas se ENABLE_LDAP for True ou se estiver explicitamente ativado
 # ==============================================================================
 
-LDAP_AUTH_URL = "ldap://172.21.0.12:389"
-LDAP_AUTH_ACTIVE_DIRECTORY_DOMAIN = "SERRA.LOCAL"
-LDAP_AUTH_FORMAT_USERNAME = "django_python3_ldap.utils.format_username_active_directory_principal"
+# No Render (fora da rede), defina ENABLE_LDAP=False nas variáveis de ambiente.
+# Na rede local, pode deixar True ou omitir (já que o padrão por defeito abaixo assume True se preferir, ou False para segurança).
+ENABLE_LDAP = os.getenv('ENABLE_LDAP', 'True').lower() in ('true', '1', 't')
 
-LDAP_AUTH_CONNECTION_USERNAME = os.getenv("LDAP_BIND_USER", "arthur.assis")
-LDAP_AUTH_CONNECTION_PASSWORD = os.getenv("LDAP_BIND_PASSWORD")
+if ENABLE_LDAP:
+    LDAP_AUTH_URL = os.getenv("LDAP_AUTH_URL", "ldap://172.21.0.12:389")
+    LDAP_AUTH_ACTIVE_DIRECTORY_DOMAIN = "SERRA.LOCAL"
+    LDAP_AUTH_FORMAT_USERNAME = "django_python3_ldap.utils.format_username_active_directory_principal"
 
-LDAP_AUTH_SEARCH_BASE = "OU=GTE,OU=SEDU,OU=PMS,DC=SERRA,DC=LOCAL"
-LDAP_AUTH_OBJECT_CLASS = "user"
+    LDAP_AUTH_CONNECTION_USERNAME = os.getenv("LDAP_BIND_USER", "arthur.assis")
+    LDAP_AUTH_CONNECTION_PASSWORD = os.getenv("LDAP_BIND_PASSWORD")
 
-LDAP_AUTH_USER_FIELDS = {
-    "username": "sAMAccountName",
-    "first_name": "givenName",
-    "last_name": "sn",
-    "email": "mail",
-}
+    LDAP_AUTH_SEARCH_BASE = "OU=GTE,OU=SEDU,OU=PMS,DC=SERRA,DC=LOCAL"
+    LDAP_AUTH_OBJECT_CLASS = "user"
 
-LDAP_AUTH_USER_LOOKUP_FIELDS = ("username",)
+    LDAP_AUTH_USER_FIELDS = {
+        "username": "sAMAccountName",
+        "first_name": "givenName",
+        "last_name": "sn",
+        "email": "mail",
+    }
 
-AUTHENTICATION_BACKENDS = (
-    'django_python3_ldap.auth.LDAPBackend',
-    'django.contrib.auth.backends.ModelBackend',
-)
+    LDAP_AUTH_USER_LOOKUP_FIELDS = ("username",)
+
+    AUTHENTICATION_BACKENDS = (
+        'django_python3_ldap.auth.LDAPBackend',
+        'django.contrib.auth.backends.ModelBackend',
+    )
+else:
+    # Fora da rede / No Render: usa apenas a autenticação nativa do banco de dados do Django
+    AUTHENTICATION_BACKENDS = (
+        'django.contrib.auth.backends.ModelBackend',
+    )
 
 LOGGING = {
     "version": 1,
