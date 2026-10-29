@@ -5,7 +5,7 @@ from collections import Counter
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from django.db.models import Q, Case, When, Value, IntegerField
+from django.db.models import Q, Case, When, Value, IntegerField, Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -34,9 +34,6 @@ def atribuicoes_equipe(request):
         ).distinct()
 
     # Ordenação Global Unificada:
-    # Ordena puramente pelo acumulado de caracteres de todas as tags do funcionário.
-    # Sem tuplas ou prioridade secundária: quem tem menos texto/tamanho geral fica no topo,
-    # quem tem mais texto vai ficando gradativamente para o final da página.
     funcionarios = sorted(
         list(funcionarios_qs),
         key=lambda f: sum(len(tag) for tag in f.lista_atribuicoes)
@@ -84,7 +81,6 @@ def editar_atribuicao(request, pk):
         )
         return redirect("atribuicoes_equipe")
 
-    # Busca todas as atribuições já cadastradas no banco para as sugestões
     todas_atribuicoes = Atribuicao.objects.values_list("nome", flat=True).order_by("nome")
 
     contexto = {
@@ -133,28 +129,38 @@ def gerenciar_atribuicoes(request):
 
 @user_passes_test(e_administrador, login_url="login")
 def painel_admin(request):
-    logs = LogSistema.objects.select_related("usuario").all()[:100]
+    # Tudo é materializado em lista (list) para evitar consultas repetidas
+    # durante a renderização do template (importante com banco remoto, como o Neon).
+    logs = list(
+        LogSistema.objects.select_related("usuario").order_by("-id")[:50]
+    )
 
-    # Ordena colocando o GTE sempre no topo (prioridade = 0) e os demais em ordem alfabética
-    funcionarios = Funcionario.objects.all().annotate(
-        prioridade=Case(
-            When(nome__iexact="GTE", then=Value(0)),
-            default=Value(1),
-            output_field=IntegerField(),
-        )
-    ).order_by("prioridade", "nome")
+    # GTE sempre no topo (prioridade = 0); os demais em ordem alfabética
+    funcionarios = list(
+        Funcionario.objects.annotate(
+            prioridade=Case(
+                When(nome__iexact="GTE", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        ).order_by("prioridade", "nome")
+    )
 
-    tipos_atividades = TipoAtividade.objects.all().order_by("nome")
-    todas_atribuicoes = Atribuicao.objects.all().order_by("nome")
+    tipos_atividades = list(TipoAtividade.objects.order_by("nome"))
+
+    # Contagem de funcionários por atribuição em UMA única consulta
+    todas_atribuicoes = list(
+        Atribuicao.objects.annotate(qtd_funcionarios=Count("funcionarios"))
+        .order_by("nome")
+    )
 
     contexto = {
         "logs": logs,
         "funcionarios": funcionarios,
         "tipos_atividades": tipos_atividades,
         "atribuicoes": todas_atribuicoes,
-        "total_logs": LogSistema.objects.count(),
-        "total_funcionarios": funcionarios.count(),
-        "total_atribuicoes": todas_atribuicoes.count(),
+        "total_funcionarios": len(funcionarios),
+        "total_atribuicoes": len(todas_atribuicoes),
         "pagina_atual": "painel_admin",
     }
     return render(request, "agenda/painel/painel_admin.html", contexto)
@@ -317,7 +323,6 @@ def importar_calendario_texto(request):
             
         ano_letivo = int(ano)
 
-        # Apaga apenas os eventos globais gerados anteriormente para este ano
         Atividade.objects.filter(
             funcionario__isnull=True,
             data_inicio__year=ano_letivo,

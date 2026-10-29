@@ -69,7 +69,7 @@
         <div class="admin-card">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-bold mb-0">Atividades Recentes no Sistema</h5>
-                <span class="badge bg-light text-dark border">Últimos 100 registros</span>
+                <span class="badge bg-light text-dark border">Últimos 50 registros</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle log-table mb-0">
@@ -196,7 +196,7 @@
                             <td class="fw-bold text-dark">{{ atrib.nome }}</td>
                             <td class="text-center">
                                 <span class="badge bg-light text-primary border">
-                                    {{ atrib.funcionarios.count }} funcionário(s)
+                                    {{ atrib.qtd_funcionarios }} funcionário(s)
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
@@ -209,7 +209,7 @@
 
                                 <!-- Botão Excluir que abre o Modal Profissional -->
                                 <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2"
-                                        onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.funcionarios.count }}')"
+                                        onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.qtd_funcionarios }}')"
                                         title="Excluir do sistema">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -264,7 +264,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="3" class="text-center py-4 text-muted">Nenum tipo de atividade cadastrado ainda.</td>
+                            <td colspan="3" class="text-center py-4 text-muted">Nenhum tipo de atividade cadastrado ainda.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
