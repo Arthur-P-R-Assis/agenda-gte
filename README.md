@@ -13,9 +13,8 @@ python manage.py dumpdata --exclude contenttypes --exclude auth.Permission -o da
 
 python manage.py makemigrations; python manage.py migrate
 
-postgresql://postgres:[YOUR-PASSWORD]@db.sgjalkygzscgzxhlrkkg.supabase.co:5432/postgres
-
-senha : DdtH1mJbYHOan0m2
+postgresql://neondb_owner:npg_AFdV1OtSM2zp@ep-mute-firefly-b64443u0-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+Xhwif72nTl65OAGL
 
 📅 Agenda GTE
 
