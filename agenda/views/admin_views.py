@@ -5,7 +5,7 @@ from collections import Counter
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from django.db.models import Q, Case, When, Value, IntegerField, Count
+from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -19,12 +19,17 @@ from funcionarios.models import Funcionario, Atribuicao
 def atribuicoes_equipe(request):
     query = request.GET.get("q", "").strip()
 
-    # Exclui a empresa Tecsystem e o funcionário "GTE" da listagem
-    funcionarios_qs = Funcionario.objects.filter(ativo=True).exclude(
-        cargo__icontains="Tecsystem"
-    ).exclude(
-        nome__iexact="GTE"
-    ).prefetch_related("atribuicoes")
+    # Exclui a empresa Tecsystem e o funcionário "GTE" da listagem.
+    # O Prefetch carrega as atribuições de TODOS os funcionários em 1 única consulta
+    # (antes, cada funcionário disparava consultas próprias ao banco remoto).
+    funcionarios_qs = (
+        Funcionario.objects.filter(ativo=True)
+        .exclude(cargo__icontains="Tecsystem")
+        .exclude(nome__iexact="GTE")
+        .prefetch_related(
+            Prefetch("atribuicoes", queryset=Atribuicao.objects.order_by("nome"))
+        )
+    )
 
     if query:
         funcionarios_qs = funcionarios_qs.filter(
@@ -33,11 +38,14 @@ def atribuicoes_equipe(request):
             Q(atribuicoes__nome__icontains=query)
         ).distinct()
 
-    # Ordenação Global Unificada:
-    funcionarios = sorted(
-        list(funcionarios_qs),
-        key=lambda f: sum(len(tag) for tag in f.lista_atribuicoes)
-    )
+    funcionarios = list(funcionarios_qs)
+
+    # Calcula a lista de nomes UMA vez por funcionário, usando o prefetch (sem ir ao banco)
+    for f in funcionarios:
+        f.atribuicoes_nomes = [a.nome for a in f.atribuicoes.all()]
+
+    # Ordenação Global Unificada (menos texto primeiro)
+    funcionarios.sort(key=lambda f: sum(len(tag) for tag in f.atribuicoes_nomes))
 
     contexto = {
         "funcionarios": funcionarios,

@@ -19,10 +19,10 @@
 
             <div class="member-body mt-3">
                 <div class="section-label mb-2">O que faz no setor</div>
-                {% if func.lista_atribuicoes %}
+                {% if func.atribuicoes_nomes %}
                     <!-- Layout alterado para coluna flexível forçando 1 atribuição por linha -->
                     <div class="tag-list d-flex flex-column gap-2 mt-2 w-100">
-                        {% for item in func.lista_atribuicoes %}
+                        {% for item in func.atribuicoes_nomes %}
                             <span class="tag w-100 d-flex align-items-center text-wrap text-start m-0">
                                 <i class="bi bi-check2-circle me-2 flex-shrink-0"></i>
                                 <span>{{ item }}</span>
