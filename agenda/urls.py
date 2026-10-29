@@ -2,7 +2,6 @@ from django.urls import path
 from django.views.generic import RedirectView
 from . import views
 from .views import agenda_views, reuniao_views
-from agenda.views import register_view
 from .views.admin_views import (
     atribuicoes_equipe,
     editar_atribuicao,
@@ -61,5 +60,4 @@ urlpatterns = [
     # Importação do Calendário Escolar via Texto Inteligente (IA)
     path("admin-painel/importar-calendario-texto/", importar_calendario_texto, name="importar_calendario_texto"),
 
-    path('register/', register_view, name='register'),
 ]
