@@ -28,14 +28,16 @@
     .badge-count { background: #f3f4f6; color: #4b5563; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
     .link-action { color: #1e40af; text-decoration: none; font-size: 0.85rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
 
-    .activity-card, .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; text-decoration: none; color: inherit; }
+    .activity-card, .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; text-decoration: none; color: inherit; gap: 12px; }
     .activity-card:hover { border-color: #1e40af; }
     .reminder-card { border-left: 4px solid #8b5cf6; }
-    .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 6px 10px; min-width: 52px; font-weight: 700; font-size: 1.1rem; line-height: 1; margin-right: 12px; }
+    .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 6px 10px; min-width: 52px; font-weight: 700; font-size: 1.1rem; line-height: 1; margin-right: 12px; flex-shrink: 0; }
     .activity-date-badge span { display: block; font-size: 0.6rem; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
 
+    .date-pill-badge { white-space: nowrap; flex-shrink: 0; }
+
     .team-member-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-    .avatar { width: 32px; height: 32px; border-radius: 50%; background: #eff6ff; color: #1e40af; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.8rem; shrink: 0; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: #eff6ff; color: #1e40af; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.8rem; flex-shrink: 0; }
     .status-badge { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
     .status-livre { background: #e8f5e9; color: #0f5132; }
     .status-ocupado { background: #fef3c7; color: #b45309; }
@@ -114,7 +116,7 @@
 <!-- Layout com Reordenação Automática no Mobile -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
     
-    <!-- BLOCO 1: Agenda de Hoje (Ordem 1 no Mobile, Coluna Esquerda no Desktop) -->
+    <!-- BLOCO 1: Agenda de Hoje -->
     <div class="lg:col-span-8 lg:col-start-1 order-1">
         <div class="section-header">
             <h2 class="section-title">Agenda de hoje <span class="badge-count">{{ atividades_hoje|length }}</span></h2>
@@ -124,12 +126,12 @@
         {% if atividades_hoje %}
             {% for atividade in atividades_hoje %}
             <a href="/?data={{ hoje|date:'Y-m-d' }}" class="activity-card">
-                <div class="flex items-center">
+                <div class="flex items-center min-w-0">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
                         {{ atividade.data_inicio|date:"d" }}
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="font-semibold text-gray-900 text-sm">{{ atividade.tipo.nome }}</div>
                         <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
@@ -141,7 +143,7 @@
                         </div>
                     </div>
                 </div>
-                <i class="bi bi-chevron-right text-gray-400"></i>
+                <i class="bi bi-chevron-right text-gray-400 shrink-0 ms-2"></i>
             </a>
             {% endfor %}
         {% else %}
@@ -156,7 +158,7 @@
         {% endif %}
     </div>
 
-    <!-- BLOCO 2: Próximas Atividades (Ordem 2 no Mobile, Coluna Esquerda no Desktop) -->
+    <!-- BLOCO 2: Próximas Atividades -->
     <div class="lg:col-span-8 lg:col-start-1 order-2">
         <div class="section-header mt-2">
             <h2 class="section-title">Próximas atividades</h2>
@@ -166,12 +168,12 @@
         {% if proximas_atividades %}
             {% for atividade in proximas_atividades %}
             <a href="/?data={{ atividade.data_inicio|date:'Y-m-d' }}" class="activity-card">
-                <div class="flex items-center">
+                <div class="flex items-center min-w-0 me-2">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
                         {{ atividade.data_inicio|date:"d" }}
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="font-semibold text-gray-900 text-sm">{{ atividade.tipo.nome }}</div>
                         <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
@@ -183,7 +185,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+                <div class="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full date-pill-badge">
                     {{ atividade.data_inicio|date:"d M" }}
                 </div>
             </a>
@@ -193,7 +195,7 @@
         {% endif %}
     </div>
 
-    <!-- BLOCO 3: Situação da Equipe (Ordem 3 no Mobile, Coluna Direita no Desktop) -->
+    <!-- BLOCO 3: Situação da Equipe -->
     <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-4 order-3 lg:order-none">
         <div class="section-header">
             <h2 class="section-title">Situação da equipe</h2>
@@ -226,7 +228,7 @@
         </div>
     </div>
 
-    <!-- BLOCO 4: Lembretes (Ordem 4 no Mobile, Coluna Esquerda abaixo no Desktop) -->
+    <!-- BLOCO 4: Lembretes -->
     <div class="lg:col-span-8 lg:col-start-1 order-4">
         <div class="section-header mt-2">
             <h2 class="section-title">
@@ -239,14 +241,14 @@
         {% if lembretes %}
             {% for lembrete in lembretes %}
             <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card">
-                <div class="flex items-center">
-                    <div class="bg-purple-100 text-purple-900 text-center rounded-lg p-2 min-w-[52px] font-bold text-lg leading-none me-3">
+                <div class="flex items-center min-w-0 me-2">
+                    <div class="bg-purple-100 text-purple-900 text-center rounded-lg p-2 min-w-[52px] shrink-0 font-bold text-lg leading-none me-3" style="flex-shrink: 0;">
                         <span class="block text-[10px] uppercase font-semibold mb-0.5">{{ lembrete.data_inicio|date:"M" }}</span>
                         {{ lembrete.data_inicio|date:"d" }}
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="font-semibold text-purple-900 text-sm">{{ lembrete.tipo.nome }}</div>
-                        <div class="text-xs text-gray-500">
+                        <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             <i class="bi bi-person"></i> {{ lembrete.funcionario.nome }}
                             {% if lembrete.data_fim and lembrete.data_fim != lembrete.data_inicio %}
                                 &middot; <i class="bi bi-calendar-range"></i> Até {{ lembrete.data_fim|date:"d/m/Y" }}
@@ -254,7 +256,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="bg-purple-100 text-purple-900 text-xs font-semibold px-2.5 py-1 rounded-full">
+                <div class="bg-purple-100 text-purple-900 text-xs font-semibold px-2.5 py-1 rounded-full date-pill-badge">
                     {{ lembrete.data_inicio|date:"d M" }}
                 </div>
             </a>

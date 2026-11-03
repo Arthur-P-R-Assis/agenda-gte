@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Sem criar contas"
+git commit -m "Responsividade Mobile"
 git push
 
 #### Exportar BD ####
