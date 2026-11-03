@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Responsividade Mobile"
+git commit -m "X base bug"
 git push
 
 #### Exportar BD ####

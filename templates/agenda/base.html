@@ -98,7 +98,8 @@
 
     <!-- Sidebar (Drawer Responsivo) -->
     <nav id="sidebarNav" class="sidebar fixed inset-y-0 left-0 z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:static lg:z-auto h-full">
-        <div class="d-flex justify-content-end lg:hidden mb-2">
+        <!-- Botão de Fechar Exclusivo para Mobile -->
+        <div class="flex justify-end lg:hidden mb-2">
             <button onclick="toggleSidebar()" class="btn btn-sm text-secondary p-1">
                 <i class="bi bi-x-lg text-xl"></i>
             </button>
@@ -182,7 +183,6 @@
         <!-- Topbar Responsiva -->
         <div class="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 sm:px-8 py-3 flex items-center justify-between shadow-2xs">
             <div class="flex items-center gap-3">
-                <!-- Botão Hambúrguer Compacto com Traços Internos Largos e Encorpados -->
                 <button onclick="toggleSidebar()" 
                         class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg bg-white border border-gray-200 text-gray-700 hover:text-blue-700 hover:bg-blue-50 hover:border-blue-200 shadow-2xs active:scale-95 transition-all duration-200 focus:outline-hidden"
                         aria-label="Abrir Menu">
