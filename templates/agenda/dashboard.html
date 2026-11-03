@@ -5,137 +5,38 @@
 
 {% block extra_css %}
 <style>
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
-    .page-title { font-size: 2rem; font-weight: 700; color: #111827; margin-bottom: 8px; letter-spacing: -0.02em; }
-    .page-subtitle { color: #6b7280; font-size: 1rem; }
-    .date-caps { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; font-weight: 600; margin-bottom: 12px; }
+    .date-caps { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; font-weight: 600; margin-bottom: 8px; }
 
-    /* Stats Cards */
-    .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+    .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
     .stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #111827; font-weight: 600; font-size: 0.95rem; }
     .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
     .icon-blue { background: #eff6ff; color: #1e40af; }
     .icon-yellow { background: #fff8e1; color: #f57f17; }
-    .stat-value { font-size: 2.25rem; font-weight: 700; color: #111827; line-height: 1; margin-bottom: 12px; }
+    .stat-value { font-size: 2rem; font-weight: 700; color: #111827; line-height: 1; margin-bottom: 12px; }
     .stat-footer { font-size: 0.75rem; color: #6b7280; display: flex; align-items: center; gap: 6px; }
     .dot { width: 6px; height: 6px; border-radius: 50%; }
     .dot-blue { background-color: #1e40af; }
     .dot-green { background-color: #10b981; }
     .dot-gray { background-color: #9ca3af; }
 
-    /* Observação no topo */
     .obs-stat-card { background: #fffbeb; border: 1px solid #fde68a; }
     .obs-text-clamp { font-size: 0.875rem; color: #4b5563; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .obs-add { color: #d97706; text-decoration: none; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-    .obs-add:hover { text-decoration: underline; }
-    .obs-date { color: #d97706; font-size: 0.75rem; font-weight: 600; }
 
-    /* Sections */
-    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .section-title { font-size: 1.125rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; margin: 0; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .section-title { font-size: 1.1rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; margin: 0; }
     .badge-count { background: #f3f4f6; color: #4b5563; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
-    .link-action { color: #1e40af; text-decoration: none; font-size: 0.875rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
-    .link-action:hover { text-decoration: underline; }
+    .link-action { color: #1e40af; text-decoration: none; font-size: 0.85rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
 
-    /* Empty State */
-    .empty-state { text-align: center; padding: 50px 20px; border: 1px dashed #e5e7eb; border-radius: 12px; background: #fff; }
-    .empty-icon { font-size: 2rem; color: #9ca3af; margin-bottom: 16px; display: flex; justify-content: center; }
-    .empty-icon i { background: #f3f4f6; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-    .empty-title { font-weight: 600; color: #111827; margin-bottom: 8px; font-size: 1.1rem; }
-    .empty-subtitle { color: #6b7280; font-size: 0.875rem; margin-bottom: 20px; }
-
-    /* Cards de Atividade Padrão */
-    .activity-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; transition: border-color 0.2s; text-decoration: none; color: inherit; }
+    .activity-card, .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; text-decoration: none; color: inherit; }
     .activity-card:hover { border-color: #1e40af; }
-    .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 8px 12px; min-width: 60px; font-weight: 700; font-size: 1.25rem; line-height: 1; margin-right: 16px; }
-    .activity-date-badge span { display: block; font-size: 0.65rem; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
-    .activity-title { font-weight: 600; color: #111827; margin-bottom: 4px; }
-    .activity-meta { font-size: 0.8rem; color: #6b7280; display: flex; align-items: center; gap: 6px; }
-    .activity-tag { background: #eff6ff; color: #1e40af; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 16px; }
+    .reminder-card { border-left: 4px solid #8b5cf6; }
+    .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 6px 10px; min-width: 52px; font-weight: 700; font-size: 1.1rem; line-height: 1; margin-right: 12px; }
+    .activity-date-badge span { display: block; font-size: 0.6rem; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
 
-    /* Cards de Lembrete (Abono e Férias) */
-    .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #8b5cf6; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; transition: border-color 0.2s; text-decoration: none; color: inherit; }
-    .reminder-card:hover { border-color: #8b5cf6; }
-    .reminder-date-badge { background: #f3e8ff; color: #6b21a8; text-align: center; border-radius: 8px; padding: 8px 12px; min-width: 60px; font-weight: 700; font-size: 1.25rem; line-height: 1; margin-right: 16px; }
-    .reminder-date-badge span { display: block; font-size: 0.65rem; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
-    .reminder-tag { background: #f3e8ff; color: #6b21a8; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 16px; }
-
-    /* Container com rolagem para Situação da equipe */
-    .team-scroll-container {
-        max-height: 480px;
-        overflow-y: auto;
-        padding-right: 4px;
-    }
-    .team-scroll-container::-webkit-scrollbar {
-        width: 5px;
-    }
-    .team-scroll-container::-webkit-scrollbar-thumb {
-        background-color: #d1d5db;
-        border-radius: 10px;
-    }
-
-    /* Cards compactos para a equipe */
-    .team-member-card {
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        padding: 10px 12px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 8px;
-        gap: 8px;
-    }
-    .member-info {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-width: 0;
-    }
-    .avatar {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: #eff6ff;
-        color: #1e40af;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 600;
-        font-size: 0.8rem;
-        flex-shrink: 0;
-    }
-    .member-text {
-        min-width: 0;
-    }
-    .member-name {
-        font-weight: 600;
-        color: #111827;
-        font-size: 0.825rem;
-        margin-bottom: 1px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .member-role {
-        font-size: 0.7rem;
-        color: #6b7280;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .status-badge {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        padding: 4px 8px;
-        border-radius: 12px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-    /* Verde preservado para o status Livre */
+    .team-member-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: #eff6ff; color: #1e40af; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.8rem; shrink: 0; }
+    .status-badge { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
     .status-livre { background: #e8f5e9; color: #0f5132; }
     .status-ocupado { background: #fef3c7; color: #b45309; }
     .status-ausencia { background: #f3e8ff; color: #6b21a8; }
@@ -146,20 +47,19 @@
 {% block content %}
 <div class="date-caps">{{ hoje|date:"l, d \d\e F" }}</div>
 
-<div class="page-header">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
     <div>
-        <h1 class="page-title">Tudo pronto para um novo dia.</h1>
-        <p class="page-subtitle">Acompanhe a agenda e mantenha sua equipe conectada.</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Tudo pronto para um novo dia.</h1>
+        <p class="text-gray-500 text-sm mb-0">Acompanhe a agenda e mantenha sua equipe conectada.</p>
     </div>
-    <a href="{% url 'adicionar_atividade' %}?data={{ hoje|date:'Y-m-d' }}" class="btn-primary-gte">
+    <a href="{% url 'adicionar_atividade' %}?data={{ hoje|date:'Y-m-d' }}" class="btn-primary-gte text-sm">
         <i class="bi bi-plus-lg"></i> Nova atividade
     </a>
 </div>
 
 <!-- Indicadores do Topo -->
-<div class="row g-4 mb-5">
-    <!-- Card 1: Atividades hoje -->
-    <div class="col-md-4">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div>
         <div class="stat-card">
             <div>
                 <div class="stat-header">
@@ -170,17 +70,12 @@
             </div>
             <div class="stat-footer">
                 <div class="dot {% if atividades_hoje_count %}dot-blue{% else %}dot-gray{% endif %}"></div>
-                {% if atividades_hoje_count %}
-                    {{ atividades_hoje_count }} atividade(s) em andamento
-                {% else %}
-                    Nenhuma atividade em andamento
-                {% endif %}
+                {% if atividades_hoje_count %}{{ atividades_hoje_count }} atividade(s) em andamento{% else %}Nenhuma atividade em andamento{% endif %}
             </div>
         </div>
     </div>
 
-    <!-- Card 2: Próximas atividades -->
-    <div class="col-md-4">
+    <div>
         <div class="stat-card">
             <div>
                 <div class="stat-header">
@@ -191,17 +86,12 @@
             </div>
             <div class="stat-footer">
                 <div class="dot {% if proximas_atividades_count %}dot-green{% else %}dot-gray{% endif %}"></div>
-                {% if proximas_atividades_count %}
-                    Programadas para os próximos dias
-                {% else %}
-                    Nenhuma atividade futura programada
-                {% endif %}
+                {% if proximas_atividades_count %}Programadas para os próximos dias{% else %}Nenhuma atividade futura{% endif %}
             </div>
         </div>
     </div>
 
-    <!-- Card 3: Observação do dia -->
-    <div class="col-md-4">
+    <div>
         <div class="stat-card obs-stat-card">
             <div>
                 <div class="stat-header">
@@ -211,25 +101,21 @@
                     </a>
                 </div>
                 <div class="obs-text-clamp">
-                    {% if observacao %}
-                        {{ observacao.texto }}
-                    {% else %}
-                        <span class="text-muted">Nenhuma observação registrada para este dia.</span>
-                    {% endif %}
+                    {% if observacao %}{{ observacao.texto }}{% else %}<span class="text-muted">Nenhuma observação registrada.</span>{% endif %}
                 </div>
             </div>
             <div class="stat-footer mt-3">
-                <span class="obs-date"><i class="bi bi-calendar3"></i> {{ hoje|date:"d \d\e F" }}</span>
+                <span class="text-amber-700 font-semibold text-xs"><i class="bi bi-calendar3"></i> {{ hoje|date:"d \d\e F" }}</span>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row g-5">
-    <!-- Coluna Esquerda -->
-    <div class="col-lg-8">
-        
-        <!-- Agenda de Hoje -->
+<!-- Layout com Reordenação Automática no Mobile -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    
+    <!-- BLOCO 1: Agenda de Hoje (Ordem 1 no Mobile, Coluna Esquerda no Desktop) -->
+    <div class="lg:col-span-8 lg:col-start-1 order-1">
         <div class="section-header">
             <h2 class="section-title">Agenda de hoje <span class="badge-count">{{ atividades_hoje|length }}</span></h2>
             <a href="/?data={{ hoje|date:'Y-m-d' }}" class="link-action">Ver agenda <i class="bi bi-arrow-right"></i></a>
@@ -238,14 +124,14 @@
         {% if atividades_hoje %}
             {% for atividade in atividades_hoje %}
             <a href="/?data={{ hoje|date:'Y-m-d' }}" class="activity-card">
-                <div class="d-flex align-items-center">
+                <div class="flex items-center">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
                         {{ atividade.data_inicio|date:"d" }}
                     </div>
                     <div>
-                        <div class="activity-title">{{ atividade.tipo.nome }}</div>
-                        <div class="activity-meta">
+                        <div class="font-semibold text-gray-900 text-sm">{{ atividade.tipo.nome }}</div>
+                        <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
                                 <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
                             {% else %}
@@ -255,37 +141,39 @@
                         </div>
                     </div>
                 </div>
-                <i class="bi bi-chevron-right text-muted"></i>
+                <i class="bi bi-chevron-right text-gray-400"></i>
             </a>
             {% endfor %}
         {% else %}
-            <div class="empty-state mb-5">
-                <div class="empty-icon"><i class="bi bi-calendar2-x"></i></div>
-                <div class="empty-title">Nenhuma atividade para este dia</div>
-                <div class="empty-subtitle">Um dia livre para planejar os próximos passos da equipe.</div>
-                <a href="{% url 'adicionar_atividade' %}?data={{ hoje|date:'Y-m-d' }}" class="btn btn-outline-secondary rounded-pill fw-medium px-4">
+            <div class="text-center py-8 px-4 border border-dashed border-gray-200 rounded-xl bg-white mb-6">
+                <div class="text-gray-400 text-3xl mb-2"><i class="bi bi-calendar2-x"></i></div>
+                <div class="font-semibold text-gray-900 mb-1">Nenhuma atividade para este dia</div>
+                <div class="text-gray-500 text-xs mb-3">Um dia livre para planejar os próximos passos da equipe.</div>
+                <a href="{% url 'adicionar_atividade' %}?data={{ hoje|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm rounded-pill font-medium">
                     <i class="bi bi-plus-lg"></i> Adicionar atividade
                 </a>
             </div>
         {% endif %}
+    </div>
 
-        <!-- Próximas Atividades -->
-        <div class="section-header mt-5">
+    <!-- BLOCO 2: Próximas Atividades (Ordem 2 no Mobile, Coluna Esquerda no Desktop) -->
+    <div class="lg:col-span-8 lg:col-start-1 order-2">
+        <div class="section-header mt-2">
             <h2 class="section-title">Próximas atividades</h2>
-            <a href="/mes/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
+            <a href="/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
         </div>
 
         {% if proximas_atividades %}
             {% for atividade in proximas_atividades %}
             <a href="/?data={{ atividade.data_inicio|date:'Y-m-d' }}" class="activity-card">
-                <div class="d-flex align-items-center">
+                <div class="flex items-center">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
                         {{ atividade.data_inicio|date:"d" }}
                     </div>
                     <div>
-                        <div class="activity-title">{{ atividade.tipo.nome }}</div>
-                        <div class="activity-meta">
+                        <div class="font-semibold text-gray-900 text-sm">{{ atividade.tipo.nome }}</div>
+                        <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             {% if atividade.funcionario and atividade.funcionario.nome|lower != 'gte' %}
                                 <i class="bi bi-person"></i> {{ atividade.funcionario.nome }}
                             {% else %}
@@ -295,74 +183,37 @@
                         </div>
                     </div>
                 </div>
-                <div class="activity-tag">
+                <div class="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full">
                     {{ atividade.data_inicio|date:"d M" }}
                 </div>
             </a>
             {% endfor %}
         {% else %}
-            <p class="text-muted small mb-4">Nenhuma próxima atividade cadastrada.</p>
+            <p class="text-gray-500 text-xs mb-4">Nenhuma próxima atividade cadastrada.</p>
         {% endif %}
-
-        <!-- Seção: Lembretes -->
-        <div class="section-header mt-5">
-            <h2 class="section-title">
-                <i class="bi bi-bell me-1" style="color: #6b21a8;"></i> Lembretes 
-                <span class="badge-count" style="background: #f3e8ff; color: #6b21a8;">{{ lembretes|length }}</span>
-            </h2>
-            <a href="/mes/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
-        </div>
-
-        {% if lembretes %}
-            {% for lembrete in lembretes %}
-            <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card">
-                <div class="d-flex align-items-center">
-                    <div class="reminder-date-badge">
-                        <span>{{ lembrete.data_inicio|date:"M" }}</span>
-                        {{ lembrete.data_inicio|date:"d" }}
-                    </div>
-                    <div>
-                        <div class="activity-title" style="color: #581c87;">{{ lembrete.tipo.nome }}</div>
-                        <div class="activity-meta">
-                            <i class="bi bi-person"></i> {{ lembrete.funcionario.nome }}
-                            {% if lembrete.data_fim and lembrete.data_fim != lembrete.data_inicio %}
-                                &middot; <i class="bi bi-calendar-range"></i> Até {{ lembrete.data_fim|date:"d/m/Y" }}
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                <div class="reminder-tag">
-                    {{ lembrete.data_inicio|date:"d M" }}
-                </div>
-            </a>
-            {% endfor %}
-        {% else %}
-            <p class="text-muted small">Nenhum abono ou férias agendado para os próximos dias.</p>
-        {% endif %}
-
     </div>
 
-    <!-- Coluna Direita -->
-    <div class="col-lg-4">
+    <!-- BLOCO 3: Situação da Equipe (Ordem 3 no Mobile, Coluna Direita no Desktop) -->
+    <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-4 order-3 lg:order-none">
         <div class="section-header">
             <h2 class="section-title">Situação da equipe</h2>
-            <span class="text-muted" style="font-size: 0.75rem;">{{ situacao_funcionarios|length }} membro(s)</span>
+            <span class="text-gray-500 text-xs">{{ situacao_funcionarios|length }} membro(s)</span>
         </div>
 
-        <div class="team-scroll-container">
+        <div class="max-h-[520px] overflow-y-auto pr-1">
             {% for item in situacao_funcionarios %}
             <div class="team-member-card">
-                <div class="member-info">
+                <div class="flex items-center gap-2 min-w-0">
                     <div class="avatar">{{ item.funcionario.primeiro_nome|make_list|first }}</div>
-                    <div class="member-text">
-                        <div class="member-name" title="{{ item.funcionario.nome }}">{{ item.funcionario.nome }}</div>
-                        <div class="member-role">Equipe GTE &middot; {{ item.funcionario.get_turno_display }}</div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-gray-900 text-xs truncate" title="{{ item.funcionario.nome }}">{{ item.funcionario.nome }}</div>
+                        <div class="text-gray-500 text-[10px] truncate">Equipe GTE &middot; {{ item.funcionario.get_turno_display }}</div>
                     </div>
                 </div>
                 {% if item.situacao == 'ausencia' %}
-                    <div class="status-badge status-ausencia"><div class="dot dot-gray" style="background-color: #6b21a8;"></div> {{ item.texto_situacao }}</div>
+                    <div class="status-badge status-ausencia"><div class="dot" style="background-color: #6b21a8;"></div> {{ item.texto_situacao }}</div>
                 {% elif item.situacao == 'ocupado' %}
-                    <div class="status-badge status-ocupado"><div class="dot dot-gray" style="background-color: #b45309;"></div> {{ item.texto_situacao }}</div>
+                    <div class="status-badge status-ocupado"><div class="dot" style="background-color: #b45309;"></div> {{ item.texto_situacao }}</div>
                 {% elif item.situacao == 'fora' %}
                     <div class="status-badge status-fora"><div class="dot dot-gray"></div> {{ item.texto_situacao }}</div>
                 {% else %}
@@ -370,9 +221,48 @@
                 {% endif %}
             </div>
             {% empty %}
-                <p class="text-muted">Nenhum funcionário cadastrado.</p>
+                <p class="text-gray-500 text-xs">Nenhum funcionário cadastrado.</p>
             {% endfor %}
         </div>
     </div>
+
+    <!-- BLOCO 4: Lembretes (Ordem 4 no Mobile, Coluna Esquerda abaixo no Desktop) -->
+    <div class="lg:col-span-8 lg:col-start-1 order-4">
+        <div class="section-header mt-2">
+            <h2 class="section-title">
+                <i class="bi bi-bell me-1" style="color: #6b21a8;"></i> Lembretes 
+                <span class="badge-count" style="background: #f3e8ff; color: #6b21a8;">{{ lembretes|length }}</span>
+            </h2>
+            <a href="/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        {% if lembretes %}
+            {% for lembrete in lembretes %}
+            <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card">
+                <div class="flex items-center">
+                    <div class="bg-purple-100 text-purple-900 text-center rounded-lg p-2 min-w-[52px] font-bold text-lg leading-none me-3">
+                        <span class="block text-[10px] uppercase font-semibold mb-0.5">{{ lembrete.data_inicio|date:"M" }}</span>
+                        {{ lembrete.data_inicio|date:"d" }}
+                    </div>
+                    <div>
+                        <div class="font-semibold text-purple-900 text-sm">{{ lembrete.tipo.nome }}</div>
+                        <div class="text-xs text-gray-500">
+                            <i class="bi bi-person"></i> {{ lembrete.funcionario.nome }}
+                            {% if lembrete.data_fim and lembrete.data_fim != lembrete.data_inicio %}
+                                &middot; <i class="bi bi-calendar-range"></i> Até {{ lembrete.data_fim|date:"d/m/Y" }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-purple-100 text-purple-900 text-xs font-semibold px-2.5 py-1 rounded-full">
+                    {{ lembrete.data_inicio|date:"d M" }}
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <p class="text-gray-500 text-xs">Nenhum abono ou férias agendado para os próximos dias.</p>
+        {% endif %}
+    </div>
+
 </div>
 {% endblock %}

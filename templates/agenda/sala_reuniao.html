@@ -5,97 +5,169 @@
 
 {% block extra_css %}
 <style>
-    .nav-tabs .nav-link {
-        color: #4b5563;
-        font-weight: 600;
-        border: none;
-        padding: 10px 18px;
-        border-radius: 8px 8px 0 0;
+    /* Trava a rolagem vertical das abas */
+    .sala-tabs {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
     }
-    .nav-tabs .nav-link.active {
-        color: #1e40af;
-        background-color: #ffffff;
-        border-bottom: 3px solid #1e40af;
-    }
+
+    .nav-tabs .nav-link { color: #4b5563; font-weight: 600; border: none; padding: 10px 16px; border-radius: 8px 8px 0 0; white-space: nowrap; }
+    .nav-tabs .nav-link.active { color: #1e40af; background-color: #ffffff; border-bottom: 3px solid #1e40af; }
     .calendar-grid { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
     .week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
-    .week-day { padding: 12px; text-align: center; font-size: 0.875rem; font-weight: 600; color: #4b5563; }
+    .week-day { padding: 10px; text-align: center; font-size: 0.85rem; font-weight: 600; color: #4b5563; }
     .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .day-cell { min-height: 120px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 10px; background: #ffffff; }
+    .day-cell { min-height: 110px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 8px; background: #ffffff; transition: all 0.15s ease; }
     .day-cell:nth-child(7n) { border-right: none; }
-    .day-cell.today .day-number-badge { background-color: #1e40af; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+    
+    /* Destaque para o dia selecionado pelo usuário */
+    .day-cell.dia-selecionado {
+        background-color: #eff6ff !important;
+        box-shadow: inset 0 0 0 2px #1e40af !important;
+    }
+    .day-cell.dia-selecionado .day-number-badge {
+        background-color: #1e40af !important;
+        color: #ffffff !important;
+        border-radius: 50%;
+    }
+
+    .day-cell.today .day-number-badge { background-color: #1e40af; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+    
     .reuniao-badge {
-        background-color: #eff6ff;
-        color: #1e40af;
-        border: 1px solid #bfdbfe;
-        border-radius: 6px;
-        padding: 4px 6px;
-        font-size: 0.725rem;
-        font-weight: 600;
-        margin-bottom: 4px;
-        display: block;
-        text-decoration: none;
-        transition: all 0.15s ease;
+        background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
+        border-radius: 6px; padding: 4px 6px; font-size: 0.725rem; font-weight: 600;
+        margin-bottom: 4px; display: block; text-decoration: none; transition: all 0.15s ease;
     }
-    .reuniao-badge:hover {
-        background-color: #dbeafe;
-    }
+    .reuniao-badge:hover { background-color: #dbeafe; }
 
-    /* Limita o menu suspenso do Bootstrap a ~5 itens visíveis (160px) com rolagem */
-    .dropdown-time-menu {
-        max-height: 165px;
-        overflow-y: auto;
-        width: 100%;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    }
+    .dropdown-time-menu { max-height: 165px; overflow-y: auto; width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+    .btn-dropdown-select { background-color: #ffffff; border: 1px solid #dee2e6; color: #212529; text-align: left; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.375rem 0.75rem; font-size: 0.9rem; border-radius: 0.375rem; }
 
-    .dropdown-time-menu .dropdown-item {
-        padding: 6px 14px;
-        font-size: 0.875rem;
-    }
+    .only-xs { display: none; }
+    .mobile-agenda { display: none; }
 
-    .dropdown-time-menu .dropdown-item:hover {
-        background-color: #eff6ff;
-        color: #1e40af;
-    }
+    /* =========================================================
+       MOBILE (< 640px)
+       ========================================================= */
+    @media (max-width: 639.98px) {
+        .only-xs { display: inline !important; }
+        .hide-xs { display: none !important; }
 
-    .btn-dropdown-select {
-        background-color: #ffffff;
-        border: 1px solid #dee2e6;
-        color: #212529;
-        text-align: left;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        padding: 0.375rem 0.75rem;
-        font-size: 0.9rem;
-        border-radius: 0.375rem;
-    }
-    .btn-dropdown-select:focus {
-        border-color: #86b7fe;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        .sala-head { gap: 12px !important; margin-bottom: 16px !important; }
+        .sala-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
+        .sala-head p { font-size: 0.85rem; }
+        .sala-head > button {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; min-height: 44px; border-radius: 10px;
+        }
+
+        .sala-tabs .nav-tabs { width: 100%; }
+        .sala-tabs .nav-item { flex: 1 1 0; }
+        .sala-tabs .nav-link { width: 100%; text-align: center; padding: 10px 8px; font-size: 0.88rem; }
+
+        .sala-mes { margin-bottom: 12px !important; }
+        .sala-mes h4 { font-size: 1rem; padding: 0 6px !important; }
+        .sala-mes .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 36px; min-width: 36px; padding: 0 10px; border-radius: 10px; font-size: 0.8rem;
+        }
+
+        .cal-min { min-width: 0 !important; }
+        .week-day { padding: 9px 0; font-size: 0.7rem; letter-spacing: 0.02em; }
+        .day-cell {
+            min-height: 54px; padding: 6px 2px 5px; cursor: pointer;
+            display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px;
+        }
+        .day-cell > div:first-child { flex: 0 0 100%; display: flex; justify-content: center; margin: 0 !important; }
+        .day-number-badge { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; }
+        
+        /* Pontinhos indicadores de reunião na célula */
+        .reuniao-badge {
+            flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; overflow: hidden;
+            border: 0; border-radius: 50%; background-color: #1e40af; font-size: 0; line-height: 0;
+            pointer-events: none;
+        }
+        .reuniao-badge > i { display: none; }
+
+        /* Lista de reuniões do dia selecionado no mobile */
+        .mobile-agenda { display: block; margin-top: 18px; }
+        .mobile-agenda-title { font-size: 0.95rem; font-weight: 700; color: #111827; margin: 0 0 12px; }
+        .agenda-item {
+            display: flex; align-items: center; gap: 12px; background: #ffffff;
+            border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 8px;
+            cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .agenda-item:active { background: #f3f4f6; }
+        .agenda-hora {
+            flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; line-height: 1.25;
+            padding-right: 12px; border-right: 3px solid #1e40af; font-size: 0.85rem; font-weight: 700; color: #1e40af;
+        }
+        .agenda-hora span { font-size: 0.7rem; font-weight: 500; color: #6b7280; }
+        .agenda-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+        .agenda-info strong { font-size: 0.88rem; color: #111827; }
+        .agenda-info span { font-size: 0.78rem; color: #6b7280; }
+        .agenda-item > i { color: #9ca3af; font-size: 0.8rem; }
+
+        .gestao-box { padding: 14px !important; border-radius: 14px; }
+        .table-mobile { min-width: 0 !important; display: block; width: 100%; margin-bottom: 0; }
+        .table-mobile > thead { display: none; }
+        .table-mobile > tbody { display: block; }
+        .table-mobile > tbody > tr {
+            display: block; background: #f9fafb; border: 1px solid #eef0f3;
+            border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+        }
+        .table-mobile > tbody > tr:last-child { margin-bottom: 0; }
+        .table-mobile > tbody > tr > td {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 7px 0; border: 0; background: transparent !important; box-shadow: none !important;
+            text-align: right; font-size: 0.85rem; word-break: break-word;
+        }
+        .table-mobile > tbody > tr > td::before {
+            content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
+            font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280;
+        }
+        .table-mobile > tbody > tr > td:not([data-label])::before { display: none; }
+        .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
+        .table-mobile > tbody > tr.empty-row > td { justify-content: center; text-align: center; }
+
+        .tbl-reservas > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-reservas > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-reservas > tbody > tr > td:nth-child(1),
+        .tbl-reservas > tbody > tr > td:nth-child(2) {
+            grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(1) { grid-column: 1; justify-content: flex-start; text-align: left; font-size: 0.95rem; font-weight: 600; color: #111827; }
+        .tbl-reservas > tbody > tr > td:nth-child(2) { grid-column: 2; justify-content: flex-end; }
+        .tbl-reservas > tbody > tr > td.td-acoes {
+            justify-content: flex-end; margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
+        }
+        .tbl-reservas .td-acoes form { margin: 0; }
+        .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+
+        #modalNovaReserva .modal-footer { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+        #modalNovaReserva .modal-footer > div { width: 100%; margin: 0; }
+        #modalNovaReserva .modal-footer > div.flex .btn { flex: 1 1 0; }
+        #btnExcluirReserva { width: 100%; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="page-header mb-4 d-flex justify-content-between align-items-center">
+<div class="sala-head flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
     <div>
-        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; color: #111827;">Sala de Reunião</h1>
-        <p class="text-muted mb-0">Agendamento e controle de uso da Sala de Reuniões GTE.</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Sala de Reunião</h1>
+        <p class="text-gray-500 text-sm mb-0">Agendamento e controle de uso da Sala de Reuniões GTE.</p>
     </div>
-    <button type="button" class="btn-primary-gte" data-bs-toggle="modal" data-bs-target="#modalNovaReserva">
+    <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalNovaReserva">
         <i class="bi bi-plus-lg"></i> Nova Reunião
     </button>
 </div>
 
-<!-- Alerta estilizado para mensagens do Django -->
 {% if messages %}
     <div class="mb-4">
         {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-xs" role="alert">
                 {% if message.tags == 'error' %}
                     <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
                 {% else %}
@@ -108,61 +180,100 @@
     </div>
 {% endif %}
 
-<!-- Navegação por Abas -->
-<ul class="nav nav-tabs mb-4 border-bottom" id="reuniaoTabs" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario-panel" type="button" role="tab">
-            <i class="bi bi-calendar3 me-1"></i> Calendário de Reuniões
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="gestao-tab" data-bs-toggle="tab" data-bs-target="#gestao-panel" type="button" role="tab">
-            <i class="bi bi-sliders me-1"></i> Administrar Agendamentos
-        </button>
-    </li>
-</ul>
+<!-- Navegação de Abas -->
+<div class="sala-tabs overflow-x-auto overflow-y-hidden mb-4 border-b">
+    <ul class="nav nav-tabs flex-nowrap mb-0 border-0" id="reuniaoTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario-panel" type="button" role="tab">
+                <i class="bi bi-calendar3 me-1"></i> Calendário<span class="hide-xs">&nbsp;de Reuniões</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="gestao-tab" data-bs-toggle="tab" data-bs-target="#gestao-panel" type="button" role="tab">
+                <i class="bi bi-sliders me-1"></i> Administrar<span class="hide-xs">&nbsp;Agendamentos</span>
+            </button>
+        </li>
+    </ul>
+</div>
 
 <div class="tab-content" id="reuniaoTabsContent">
     <!-- ABA 1: CALENDÁRIO -->
     <div class="tab-pane fade show active" id="calendario-panel" role="tabpanel">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="d-flex align-items-center gap-2">
+        <div class="sala-mes flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
                 <a href="?mes={{ mes_anterior|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
-                <h4 class="fw-bold mb-0 px-2">{{ data_mes|date:"F \d\e Y"|title }}</h4>
+                <h4 class="font-bold mb-0 px-2 text-base sm:text-lg">{{ data_mes|date:"F \d\e Y"|title }}</h4>
                 <a href="?mes={{ mes_seguinte|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
             </div>
-            <a href="{% url 'sala_reuniao' %}" class="btn btn-sm btn-outline-secondary">Mês Atual</a>
+            <a href="{% url 'sala_reuniao' %}" class="btn btn-sm btn-outline-secondary"><span class="hide-xs">Mês Atual</span><span class="only-xs">Hoje</span></a>
         </div>
 
-        <div class="calendar-grid">
-            <div class="week-days">
-                <div class="week-day">Dom</div>
-                <div class="week-day">Seg</div>
-                <div class="week-day">Ter</div>
-                <div class="week-day">Qua</div>
-                <div class="week-day">Qui</div>
-                <div class="week-day">Sex</div>
-                <div class="week-day">Sáb</div>
-            </div>
+        <div class="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
+            <div class="cal-min min-w-[650px]">
+                <div class="calendar-grid border-0">
+                    <div class="week-days">
+                        <div class="week-day">Dom</div>
+                        <div class="week-day">Seg</div>
+                        <div class="week-day">Ter</div>
+                        <div class="week-day">Qua</div>
+                        <div class="week-day">Qui</div>
+                        <div class="week-day">Sex</div>
+                        <div class="week-day">Sáb</div>
+                    </div>
 
-            <div class="month-days">
+                    <div class="month-days">
+                        {% for semana in semanas %}
+                            {% for dia in semana %}
+                                {% if dia %}
+                                    <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
+                                         data-date="{{ dia.data|date:'Y-m-d' }}"
+                                         data-date-formatted="{{ dia.data|date:'D, d/m' }}"
+                                         onclick="selecionarDiaMobile('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
+                                        <div class="font-bold text-xs mb-1">
+                                            <span class="day-number-badge">{{ dia.numero }}</span>
+                                        </div>
+                                        {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
+                                            <div class="reuniao-badge cursor-pointer"
+                                                 onclick="event.stopPropagation(); editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')"
+                                                 title="Clique para editar: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
+                                                <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <div class="day-cell bg-light opacity-50"></div>
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de reuniões do dia selecionado (somente mobile) -->
+        <div class="mobile-agenda">
+            <h6 class="mobile-agenda-title" id="titulo-agenda-mobile">Selecione um dia</h6>
+            <div class="agenda-lista">
                 {% for semana in semanas %}
                     {% for dia in semana %}
                         {% if dia %}
-                            <div class="day-cell {% if dia.data == hoje %}today{% endif %}">
-                                <div class="fw-bold fs-7 mb-1">
-                                    <span class="day-number-badge">{{ dia.numero }}</span>
-                                </div>
-                                {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
-                                    <div class="reuniao-badge" style="cursor: pointer;"
-                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')"
-                                         title="Clique para editar/excluir: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
-                                        <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
+                            <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
+                                {% if dia.reservas %}
+                                    {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
+                                    <div class="agenda-item" role="button" tabindex="0"
+                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')">
+                                        <div class="agenda-hora">{{ reserva.hora_inicio|time:"H:i" }}<span>{{ reserva.hora_fim|time:"H:i" }}</span></div>
+                                        <div class="agenda-info"><strong>{{ reserva.titulo }}</strong><span>{{ reserva.solicitante }}</span></div>
+                                        <i class="bi bi-chevron-right"></i>
                                     </div>
-                                {% endfor %}
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="p-3 text-center text-muted bg-white border rounded-xl text-xs">
+                                        <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
+                                        Nenhuma reunião agendada para este dia.
+                                    </div>
+                                {% endif %}
                             </div>
-                        {% else %}
-                            <div class="day-cell bg-light opacity-50"></div>
                         {% endif %}
                     {% endfor %}
                 {% endfor %}
@@ -172,10 +283,10 @@
 
     <!-- ABA 2: ADMINISTRAR -->
     <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
-        <div class="bg-white border rounded-3 p-3 shadow-sm">
-            <h5 class="fw-bold mb-3">Histórico e Gestão de Agendamentos</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
+        <div class="gestao-box bg-white border rounded-xl p-4 shadow-xs">
+            <h5 class="font-bold mb-3 text-base">Histórico e Gestão de Agendamentos</h5>
+            <div class="overflow-x-auto">
+                <table class="table table-hover align-middle min-w-[600px] table-mobile tbl-reservas">
                     <thead class="table-light">
                         <tr>
                             <th>Data</th>
@@ -190,9 +301,9 @@
                         <tr>
                             <td>{{ item.data|date:"d/m/Y" }}</td>
                             <td><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
-                            <td class="fw-bold">{{ item.titulo }}</td>
-                            <td>{{ item.solicitante }}</td>
-                            <td>
+                            <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
+                            <td data-label="Solicitante">{{ item.solicitante }}</td>
+                            <td class="td-acoes">
                                 <form method="POST" action="{% url 'excluir_reserva_sala' item.pk %}" onsubmit="return confirm('Deseja cancelar esta reserva?');">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -202,7 +313,7 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr>
+                        <tr class="empty-row">
                             <td colspan="5" class="text-center py-4 text-muted">Nenhum agendamento cadastrado.</td>
                         </tr>
                         {% endfor %}
@@ -213,44 +324,39 @@
     </div>
 </div>
 
-<!-- Modal para Novo Agendamento / Edição -->
+<!-- Modal Agendamento -->
 <div class="modal fade" id="modalNovaReserva" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="{% url 'salvar_reserva_sala' %}" id="formReserva">
                 {% csrf_token %}
-                
-                <!-- ID para edição (vazio ao criar novo) -->
                 <input type="hidden" name="reserva_id" id="input_reserva_id" value="">
-                
-                <!-- Inputs Escondidos que enviam os horários no formulário -->
                 <input type="hidden" name="hora_inicio" id="input_hora_inicio" required>
                 <input type="hidden" name="hora_fim" id="input_hora_fim" required>
 
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="modalTitulo">Agendar Sala de Reunião</h5>
+                    <h5 class="modal-title font-bold text-base" id="modalTitulo">Agendar Sala de Reunião</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Setor</label>
+                        <label class="form-label font-semibold text-xs">Setor</label>
                         <input type="text" name="titulo" id="input_titulo" class="form-control" placeholder="Ex: GTE, Recursos Humanos, Gabinete..." required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Solicitante</label>
+                        <label class="form-label font-semibold text-xs">Solicitante</label>
                         <input type="text" name="solicitante" id="input_solicitante" class="form-control" placeholder="Ex: João Silva, Maria Souza..." required>
                     </div>
 
                     <div class="row">
                         <div class="col-md-12 mb-3">
-                            <label class="form-label fw-semibold">Data</label>
+                            <label class="form-label font-semibold text-xs">Data</label>
                             <input type="date" name="data" id="input_data" class="form-control" value="{{ hoje|date:'Y-m-d' }}" required>
                         </div>
                         
-                        <!-- Dropdown Bootstrap: Hora Início -->
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Hora Início</label>
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-semibold text-xs">Hora Início</label>
                             <div class="dropdown">
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraInicio" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraInicio" class="text-muted">Selecione...</span>
@@ -283,9 +389,8 @@
                             </div>
                         </div>
 
-                        <!-- Dropdown Bootstrap: Hora Fim -->
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Hora Fim</label>
+                        <div class="col-6 mb-3">
+                            <label class="form-label font-semibold text-xs">Hora Fim</label>
                             <div class="dropdown">
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraFim" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraFim" class="text-muted">Selecione...</span>
@@ -321,24 +426,23 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Observações (opcional)</label>
+                        <label class="form-label font-semibold text-xs">Observações (opcional)</label>
                         <textarea name="observacao" id="input_observacao" class="form-control" rows="2" placeholder="Ex: Necessário projetor e café"></textarea>
                     </div>
                 </div>
-                <div class="modal-footer d-flex justify-content-between">
+                <div class="modal-footer flex justify-between">
                     <div>
                         <button type="button" class="btn btn-outline-danger d-none" id="btnExcluirReserva" onclick="confirmarExclusao()">
                             <i class="bi bi-trash me-1"></i> Excluir
                         </button>
                     </div>
-                    <div>
-                        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancelar</button>
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-primary" id="btnSalvarModal">Salvar Agendamento</button>
                     </div>
                 </div>
             </form>
 
-            <!-- Form invisível para submeter a exclusão -->
             <form id="formExcluirReserva" method="POST" action="" style="display:none;">
                 {% csrf_token %}
             </form>
@@ -411,5 +515,47 @@
             formExcluir.submit();
         }
     }
+
+    /* Alternância dinâmica por dia no Mobile */
+    function selecionarDiaMobile(dateStr, dateFormatted, elemento) {
+        document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
+        
+        if (elemento) {
+            elemento.classList.add('dia-selecionado');
+        } else {
+            const el = document.querySelector(`.day-cell[data-date="${dateStr}"]`);
+            if (el) el.classList.add('dia-selecionado');
+        }
+
+        const titulo = document.getElementById('titulo-agenda-mobile');
+        if (titulo) {
+            titulo.innerText = 'Reuniões - ' + dateFormatted;
+        }
+
+        document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
+        const contAlvo = document.getElementById('agenda-dia-' + dateStr);
+        if (contAlvo) {
+            contAlvo.style.display = 'block';
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const hojeStr = "{{ hoje|date:'Y-m-d' }}";
+        const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
+        
+        // Se estivermos visualizando o mês atual (que contém a data de HOJE):
+        if (celulaHoje) {
+            const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
+            selecionarDiaMobile(hojeStr, dataFormatted, celulaHoje);
+        } else {
+            // Em qualquer outro mês: não marca nada e aguarda o clique do usuário
+            document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
+            document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
+            const titulo = document.getElementById('titulo-agenda-mobile');
+            if (titulo) {
+                titulo.innerText = 'Selecione um dia no calendário';
+            }
+        }
+    });
 </script>
 {% endblock %}

@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Ajustes no mapa de sala de reunião e calendário"
+git commit -m "Sem criar contas"
 git push
 
 #### Exportar BD ####

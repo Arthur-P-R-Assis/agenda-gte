@@ -5,74 +5,190 @@
 
 {% block extra_css %}
 <style>
-    .admin-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+    .admin-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
     .badge-criacao { background: #d1fae5; color: #065f46; }
     .badge-edicao { background: #dbeafe; color: #1e40af; }
     .badge-exclusao { background: #fee2e2; color: #991b1b; }
     .badge-auth { background: #f3f4f6; color: #374151; }
-    .log-table { font-size: 0.85rem; }
+    .log-table { font-size: 0.85rem; min-width: 650px; }
     .prompt-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; }
     
-    /* Trava a largura máxima do cargo para não estourar a linha */
-    .cargo-col {
-        max-width: 220px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+    .cargo-col { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .nav-tabs .nav-link { white-space: nowrap; }
+
+    /* =========================================================
+       MOBILE (< 640px, mesmo breakpoint "sm" do Tailwind)
+       Nada aqui afeta o desktop.
+       ========================================================= */
+    @media (max-width: 639.98px) {
+        .hide-xs { display: none !important; }
+
+        /* ---- Cabeçalho da página ---- */
+        .admin-page-head { gap: 14px !important; margin-bottom: 16px !important; }
+        .admin-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
+        .admin-page-head p { font-size: 0.85rem; }
+        .admin-page-head > a {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; min-height: 44px; border-radius: 10px;
+        }
+
+        /* ---- Abas: rolagem lateral suave, sem barra visível ---- */
+        .admin-tabs-scroll {
+            scrollbar-width: none; -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+            margin-bottom: 14px !important;
+        }
+        .admin-tabs-scroll::-webkit-scrollbar { display: none; }
+        .admin-tabs-scroll .nav-link { padding: 0.6rem 0.85rem; font-size: 0.85rem; scroll-snap-align: center; }
+
+        /* ---- Cards e cabeçalhos internos ---- */
+        .admin-card { padding: 14px; border-radius: 14px; }
+        .admin-head { gap: 10px; flex-wrap: nowrap; }
+        .admin-head.admin-head-wrap { flex-wrap: wrap; }
+        .admin-head h5 { font-size: 0.98rem !important; line-height: 1.3; min-width: 0; }
+        .admin-head > .btn {
+            flex-shrink: 0; white-space: nowrap; min-height: 36px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        }
+        .admin-head > .badge { font-weight: 500; font-size: 0.7rem; }
+
+        /* ---- Tabelas viram lista de cartões ---- */
+        .table-mobile { min-width: 0 !important; display: block; width: 100%; }
+        .table-mobile > thead { display: none; }
+        .table-mobile > tbody { display: block; }
+        .table-mobile > tbody > tr {
+            display: block; background: #f9fafb; border: 1px solid #eef0f3;
+            border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+        }
+        .table-mobile > tbody > tr:last-child { margin-bottom: 0; }
+        .table-mobile > tbody > tr > td {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 7px 0; border: 0; background: transparent !important; box-shadow: none !important;
+            text-align: right; font-size: 0.85rem; word-break: break-word; max-width: none;
+        }
+        .table-mobile > tbody > tr > td::before {
+            content: attr(data-label);
+            flex: 0 0 auto; padding-top: 2px; text-align: left;
+            font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em;
+            text-transform: uppercase; color: #6b7280;
+        }
+        .table-mobile > tbody > tr > td:not([data-label])::before { display: none; }
+        .table-mobile > tbody > tr > td:first-child {
+            justify-content: flex-start; text-align: left; font-size: 0.95rem; color: #111827;
+        }
+        .table-mobile > tbody > tr > td.cargo-col {
+            max-width: none !important; white-space: normal; overflow: visible; text-overflow: clip;
+        }
+        .table-mobile > tbody > tr > td.text-end {
+            justify-content: flex-end; gap: 8px;
+            margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
+        }
+        .table-mobile .btn-sm {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; padding: 0 !important; margin: 0 !important; border-radius: 10px;
+        }
+        .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
+        .table-mobile > tbody > tr.empty-row > td { justify-content: center; text-align: center; border-top: 0; }
+
+        /* Logs: data + ação no topo, restante embaixo */
+        .tbl-logs > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-logs > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-logs > tbody > tr > td:nth-child(1),
+        .tbl-logs > tbody > tr > td:nth-child(3) {
+            grid-row: 1; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb; align-items: center;
+        }
+        .tbl-logs > tbody > tr > td:nth-child(1) { grid-column: 1; font-size: 0.8rem; }
+        .tbl-logs > tbody > tr > td:nth-child(3) { grid-column: 2; justify-content: flex-end; }
+        .tbl-logs > tbody > tr > td:nth-child(5) { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+
+        /* Funcionários: nome + status no topo */
+        .tbl-func > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+        .tbl-func > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-func > tbody > tr > td:nth-child(1),
+        .tbl-func > tbody > tr > td:nth-child(5) {
+            grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
+        }
+        .tbl-func > tbody > tr > td:nth-child(1) { grid-column: 1; }
+        .tbl-func > tbody > tr > td:nth-child(5) { grid-column: 2; justify-content: flex-end; }
+
+        /* Atribuições: nome em cima; contador e ações na mesma linha */
+        .tbl-atrib > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-atrib > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-atrib > tbody > tr > td:nth-child(1) { grid-row: 1; }
+        .tbl-atrib > tbody > tr > td:nth-child(2) {
+            grid-column: 1; grid-row: 2; justify-content: flex-start; text-align: left;
+            margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
+        }
+        .tbl-atrib > tbody > tr > td:nth-child(3) { grid-column: 2; grid-row: 2; }
+
+        /* Tipos: a tag já mostra o nome, então fica só tag + ações */
+        .tbl-tipos > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-tipos > tbody > tr > td:nth-child(1) { display: none; }
+        .tbl-tipos > tbody > tr > td:nth-child(2) { grid-column: 1; justify-content: flex-start; text-align: left; }
+        .tbl-tipos > tbody > tr > td:nth-child(3) { grid-column: 2; margin-top: 0; padding-top: 7px; border-top: 0; }
+        .tbl-tipos > tbody > tr.empty-row { display: block; }
+
+        /* Calendário e modais */
+        #texto-prompt { word-break: break-word !important; max-height: 240px; overflow-y: auto; }
+        .modal-footer { flex-wrap: wrap; }
+        .modal-footer > .btn { flex: 1 1 auto; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="admin-page-head flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
     <div>
-        <h1 class="fw-bold mb-1" style="font-size: 1.75rem; color: #111827;">Painel de Controle Administrativo</h1>
-        <p class="text-muted mb-0">Gestão centralizada do sistema, configurações e log de auditoria de alterações.</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Painel de Controle Administrativo</h1>
+        <p class="text-gray-500 text-sm mb-0">Gestão centralizada do sistema e auditoria de alterações.</p>
     </div>
-    <a href="{% url 'adicionar_funcionario' %}" class="btn-primary-gte">
+    <a href="{% url 'adicionar_funcionario' %}" class="btn-primary-gte text-sm">
         <i class="bi bi-person-plus-fill"></i> Novo Funcionário
     </a>
 </div>
 
-<!-- Abas de Navegação Admin -->
-<ul class="nav nav-tabs mb-4" id="adminTab" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link active fw-semibold text-dark" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button" role="tab">
-            <i class="bi bi-journal-text me-1"></i> Histórico (Logs)
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold text-dark" id="funcionarios-tab" data-bs-toggle="tab" data-bs-target="#funcionarios" type="button" role="tab">
-            <i class="bi bi-people me-1"></i> Funcionários ({{ total_funcionarios }})
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold text-dark" id="atribuicoes-tab" data-bs-toggle="tab" data-bs-target="#atribuicoes" type="button" role="tab">
-            <i class="bi bi-list-check me-1"></i> Atribuições Globais ({{ total_atribuicoes }})
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold text-dark" id="tipos-tab" data-bs-toggle="tab" data-bs-target="#tipos" type="button" role="tab">
-            <i class="bi bi-tags me-1"></i> Tipos de Atividade
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link fw-semibold text-dark" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario" type="button" role="tab">
-            <i class="bi bi-file-earmark-pdf me-1"></i> Calendário Escolar
-        </button>
-    </li>
-</ul>
+<!-- Abas Responsivas com Scroll Horizontal -->
+<div class="admin-tabs-scroll overflow-x-auto mb-4 border-b">
+    <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="adminTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active font-semibold text-dark" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button" role="tab">
+                <i class="bi bi-journal-text me-1"></i> Histórico (Logs)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link font-semibold text-dark" id="funcionarios-tab" data-bs-toggle="tab" data-bs-target="#funcionarios" type="button" role="tab">
+                <i class="bi bi-people me-1"></i> Funcionários ({{ total_funcionarios }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link font-semibold text-dark" id="atribuicoes-tab" data-bs-toggle="tab" data-bs-target="#atribuicoes" type="button" role="tab">
+                <i class="bi bi-list-check me-1"></i> Atribuições Globais ({{ total_atribuicoes }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link font-semibold text-dark" id="tipos-tab" data-bs-toggle="tab" data-bs-target="#tipos" type="button" role="tab">
+                <i class="bi bi-tags me-1"></i> Tipos de Atividade
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link font-semibold text-dark" id="calendario-tab" data-bs-toggle="tab" data-bs-target="#calendario" type="button" role="tab">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Calendário Escolar
+            </button>
+        </li>
+    </ul>
+</div>
 
 <div class="tab-content" id="adminTabContent">
-    <!-- ABA 1: LOGS DE AUDITORIA -->
+    <!-- ABA 1: LOGS -->
     <div class="tab-pane fade show active" id="logs" role="tabpanel">
         <div class="admin-card">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0">Atividades Recentes no Sistema</h5>
+            <div class="admin-head admin-head-wrap flex items-center justify-between mb-3">
+                <h5 class="font-bold mb-0 text-base">Atividades Recentes no Sistema</h5>
                 <span class="badge bg-light text-dark border">Últimos 50 registros</span>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle log-table mb-0">
+            <div class="overflow-x-auto">
+                <table class="table table-hover align-middle log-table mb-0 table-mobile tbl-logs">
                     <thead class="table-light">
                         <tr>
                             <th>Data / Hora</th>
@@ -86,31 +202,20 @@
                         {% for log in logs %}
                         <tr>
                             <td class="text-nowrap text-muted">{{ log.data_hora|date:"d/m/Y H:i:s" }}</td>
-                            <td class="fw-semibold text-dark">
-                                {% if log.usuario %}
-                                    {{ log.usuario.username }}
-                                {% else %}
-                                    <span class="text-muted">Sistema</span>
-                                {% endif %}
+                            <td class="fw-semibold text-dark" data-label="Usuário">
+                                {% if log.usuario %}{{ log.usuario.username }}{% else %}<span class="text-muted">Sistema</span>{% endif %}
                             </td>
                             <td>
-                                {% if log.acao == 'CRIACAO' %}
-                                    <span class="badge badge-criacao">Criação</span>
-                                {% elif log.acao == 'EDICAO' %}
-                                    <span class="badge badge-edicao">Edição</span>
-                                {% elif log.acao == 'EXCLUSAO' %}
-                                    <span class="badge badge-exclusao">Exclusão</span>
-                                {% else %}
-                                    <span class="badge badge-auth">Autenticação</span>
-                                {% endif %}
+                                {% if log.acao == 'CRIACAO' %}<span class="badge badge-criacao">Criação</span>
+                                {% elif log.acao == 'EDICAO' %}<span class="badge badge-edicao">Edição</span>
+                                {% elif log.acao == 'EXCLUSAO' %}<span class="badge badge-exclusao">Exclusão</span>
+                                {% else %}<span class="badge badge-auth">Autenticação</span>{% endif %}
                             </td>
-                            <td><span class="fw-medium text-secondary">{{ log.modelo }}</span></td>
-                            <td>{{ log.descricao }}</td>
+                            <td data-label="Item"><span class="fw-medium text-secondary">{{ log.modelo }}</span></td>
+                            <td data-label="Descrição">{{ log.descricao }}</td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">Nenhum log registrado ainda.</td>
-                        </tr>
+                        <tr class="empty-row"><td colspan="5" class="text-center py-4 text-muted">Nenhum log registrado ainda.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -118,11 +223,11 @@
         </div>
     </div>
 
-    <!-- ABA 2: GESTÃO DE FUNCIONÁRIOS -->
+    <!-- ABA 2: FUNCIONÁRIOS -->
     <div class="tab-pane fade" id="funcionarios" role="tabpanel">
         <div class="admin-card">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div class="overflow-x-auto">
+                <table class="table table-hover align-middle mb-0 min-w-[600px] table-mobile tbl-func">
                     <thead class="table-light">
                         <tr>
                             <th>Nome</th>
@@ -137,29 +242,20 @@
                         {% for func in funcionarios %}
                         <tr>
                             <td class="fw-bold text-dark">{{ func.nome }}</td>
-                            <td class="text-muted cargo-col" title="{{ func.cargo|default:'—' }}">{{ func.cargo|default:"—" }}</td>
-                            <td><span class="badge bg-light text-dark border">{{ func.get_turno_display }}</span></td>
-                            <td>{{ func.aniversario_formatado }}</td>
+                            <td class="text-muted cargo-col" data-label="Cargo" title="{{ func.cargo|default:'—' }}">{{ func.cargo|default:"—" }}</td>
+                            <td data-label="Turno"><span class="badge bg-light text-dark border">{{ func.get_turno_display }}</span></td>
+                            <td data-label="Aniversário">{{ func.aniversario_formatado }}</td>
                             <td>
-                                {% if func.ativo %}
-                                    <span class="badge bg-success-subtle text-success">Ativo</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">Inativo</span>
-                                {% endif %}
+                                {% if func.ativo %}<span class="badge bg-success-subtle text-success">Ativo</span>
+                                {% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}
                             </td>
                             <td class="text-end">
-                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
+                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">Nenhum funcionário cadastrado.</td>
-                        </tr>
+                        <tr class="empty-row"><td colspan="6" class="text-center py-4 text-muted">Nenhum funcionário cadastrado.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -167,22 +263,22 @@
         </div>
     </div>
 
-    <!-- ABA 3: GESTÃO DE ATRIBUIÇÕES GLOBAIS -->
+    <!-- ABA 3: ATRIBUIÇÕES GLOBAIS -->
     <div class="tab-pane fade" id="atribuicoes" role="tabpanel">
         <div class="admin-card">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0">Atribuições Cadastradas no Sistema</h5>
+            <div class="admin-head flex items-center justify-between mb-3">
+                <h5 class="font-bold mb-0 text-base">Atribuições Cadastradas</h5>
                 <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalCriarAtribuicao">
-                    <i class="bi bi-plus-lg"></i> Nova Atribuição
+                    <i class="bi bi-plus-lg"></i> Nova<span class="hide-xs">&nbsp;Atribuição</span>
                 </button>
             </div>
             
-            <p class="text-muted small">
-                <i class="bi bi-info-circle me-1"></i> Ao editar o nome de uma atribuição aqui, ela será atualizada automaticamente na ficha de todos os servidores vinculados.
+            <p class="text-gray-500 text-xs mb-3">
+                <i class="bi bi-info-circle me-1"></i> Ao editar o nome de uma atribuição aqui, ela será atualizada em todos os servidores.
             </p>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div class="overflow-x-auto">
+                <table class="table table-hover align-middle mb-0 min-w-[500px] table-mobile tbl-atrib">
                     <thead class="table-light">
                         <tr>
                             <th>Nome da Atribuição</th>
@@ -200,25 +296,18 @@
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
-                                <!-- Botão Editar -->
                                 <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2 me-1" 
-                                        onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')"
-                                        title="Editar nome globalmente">
+                                        onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-
-                                <!-- Botão Excluir que abre o Modal Profissional -->
                                 <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2"
-                                        onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.qtd_funcionarios }}')"
-                                        title="Excluir do sistema">
+                                        onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.qtd_funcionarios }}')" title="Excluir">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="3" class="text-center py-4 text-muted">Nenhuma atribuição cadastrada.</td>
-                        </tr>
+                        <tr class="empty-row"><td colspan="3" class="text-center py-4 text-muted">Nenhuma atribuição cadastrada.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -226,17 +315,17 @@
         </div>
     </div>
 
-    <!-- ABA 4: GESTÃO DE TIPOS DE ATIVIDADE -->
+    <!-- ABA 4: TIPOS DE ATIVIDADE -->
     <div class="tab-pane fade" id="tipos" role="tabpanel">
         <div class="admin-card">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0">Tipos de Atividades Cadastrados</h5>
+            <div class="admin-head flex items-center justify-between mb-3">
+                <h5 class="font-bold mb-0 text-base">Tipos de Atividades Cadastrados</h5>
                 <a href="{% url 'adicionar_tipo_atividade' %}" class="btn btn-sm btn-success">
-                    <i class="bi bi-plus-lg"></i> Novo Tipo
+                    <i class="bi bi-plus-lg"></i> Novo<span class="hide-xs">&nbsp;Tipo</span>
                 </a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div class="overflow-x-auto">
+                <table class="table table-hover align-middle mb-0 min-w-[450px] table-mobile tbl-tipos">
                     <thead class="table-light">
                         <tr>
                             <th>Nome da Atividade</th>
@@ -254,18 +343,12 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
+                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="3" class="text-center py-4 text-muted">Nenhum tipo de atividade cadastrado ainda.</td>
-                        </tr>
+                        <tr class="empty-row"><td colspan="3" class="text-center py-4 text-muted">Nenhum tipo de atividade cadastrado ainda.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -273,26 +356,26 @@
         </div>
     </div>
 
-    <!-- ABA 5: CALENDÁRIO ESCOLAR (IA / TEXTO) -->
+    <!-- ABA 5: CALENDÁRIO ESCOLAR -->
     <div class="tab-pane fade" id="calendario" role="tabpanel">
         <div class="admin-card">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="fw-bold mb-0">
+            <div class="flex items-center justify-between mb-2">
+                <h5 class="font-bold mb-0 text-base">
                     <i class="bi bi-robot text-success me-2"></i> Importar Calendário Escolar via IA
                 </h5>
             </div>
-            <p class="text-muted small mb-4">Envie o PDF do calendário para a IA junto com o prompt abaixo, copie o resultado estruturado e cole no campo de importação.</p>
+            <p class="text-gray-500 text-xs mb-4">Envie o PDF do calendário para a IA junto com o prompt abaixo, copie o resultado e cole abaixo.</p>
 
             <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-center bg-light px-3 py-2 border rounded-top">
-                    <span class="small fw-semibold text-secondary">
-                        <i class="bi bi-terminal me-1"></i> Prompt Recomendado para a IA (Copie e envie com o PDF):
+                <div class="flex items-center justify-between bg-light px-3 py-2 border rounded-t-lg">
+                    <span class="text-xs font-semibold text-gray-600">
+                        <i class="bi bi-terminal me-1"></i> Prompt Recomendado:
                     </span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="copiarPrompt()">
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 text-xs" onclick="copiarPrompt()">
                         <i class="bi bi-clipboard me-1"></i> Copiar Prompt
                     </button>
                 </div>
-                <div class="prompt-box p-3 font-monospace text-dark bg-white border border-top-0 rounded-bottom" id="texto-prompt" style="white-space: pre-wrap; word-break: break-all;">Analise este PDF do Calendário Escolar e extraia todos os feriados, recessos, férias e eventos oficiais listados nos meses e na legenda.
+                <div class="prompt-box p-3 font-mono text-xs text-dark bg-white border border-t-0 rounded-b-lg" id="texto-prompt" style="white-space: pre-wrap; word-break: break-all;">Analise este PDF do Calendário Escolar e extraia todos os feriados, recessos, férias e eventos oficiais listados nos meses e na legenda.
 Forneça o resultado estritamente como uma lista em formato de texto limpo, uma linha por evento, seguindo exatamente este padrão:
 
 DATA_INICIO | DATA_FIM (opcional) | TIPO | DESCRIÇÃO
@@ -312,17 +395,17 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
 
             <form action="{% url 'importar_calendario_texto' %}" method="POST">
                 {% csrf_token %}
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label for="ano" class="form-label small fw-semibold">Ano Letivo</label>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div class="md:col-span-1">
+                        <label for="ano" class="form-label text-xs font-semibold">Ano Letivo</label>
                         <input type="number" class="form-control" id="ano" name="ano" value="2026" required>
                     </div>
-                    <div class="col-12">
-                        <label for="texto_calendario" class="form-label small fw-semibold">Cole o texto gerado pela IA aqui:</label>
-                        <textarea class="form-control font-monospace" id="texto_calendario" name="texto_calendario" rows="8" placeholder="Cole aqui o texto gerado..." required></textarea>
+                    <div class="md:col-span-4">
+                        <label for="texto_calendario" class="form-label text-xs font-semibold">Texto extraído da IA:</label>
+                        <textarea class="form-control font-mono" id="texto_calendario" name="texto_calendario" rows="6" placeholder="Cole aqui o texto gerado..." required></textarea>
                     </div>
-                    <div class="col-md-3">
-                        <button type="submit" class="btn btn-success w-100 fw-medium">
+                    <div class="md:col-span-1">
+                        <button type="submit" class="btn btn-success w-full font-medium text-sm">
                             <i class="bi bi-check2-all me-1"></i> Processar e Importar
                         </button>
                     </div>
@@ -332,8 +415,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
-<!-- Modal Criar Atribuição -->
-<!-- Modal Confirmar Exclusão de Atribuição -->
+<!-- Modais Administrativos -->
 <div class="modal fade" id="modalExcluirAtribuicao" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
         <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow">
@@ -342,39 +424,36 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             <input type="hidden" name="atribuicao_id" id="excluir_atribuicao_id">
             
             <div class="modal-body text-center p-4">
-                <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                <div class="rounded-circle bg-danger-subtle text-danger inline-flex items-center justify-center mb-3" style="width: 60px; height: 60px;">
                     <i class="bi bi-exclamation-triangle-fill fs-3"></i>
                 </div>
-                
-                <h5 class="fw-bold text-dark mb-2">Excluir Atribuição?</h5>
-                <p class="text-muted small mb-3">
-                    Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-dark"></strong>.
-                </p>
-                
-                <div class="alert alert-warning py-2 px-3 small border-0 text-start d-flex align-items-center mb-0">
+                <h5 class="font-bold text-dark mb-2">Excluir Atribuição?</h5>
+                <p class="text-muted text-xs mb-3">Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-dark"></strong>.</p>
+                <div class="alert alert-warning py-2 px-3 text-xs border-0 text-start flex items-center mb-0">
                     <i class="bi bi-info-circle-fill me-2 fs-5"></i>
-                    <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es) atualmente vinculado(s).</span>
+                    <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es).</span>
                 </div>
             </div>
 
-            <div class="modal-footer bg-light border-top-0 d-flex justify-content-center gap-2 py-3">
+            <div class="modal-footer bg-light border-top-0 justify-center gap-2 py-3">
                 <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-danger px-4 rounded-pill fw-medium">Sim, Excluir</button>
+                <button type="submit" class="btn btn-danger px-4 rounded-pill font-medium">Sim, Excluir</button>
             </div>
         </form>
     </div>
 </div>
+
 <div class="modal fade" id="modalCriarAtribuicao" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content">
             {% csrf_token %}
             <input type="hidden" name="acao" value="criar">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold">Nova Atribuição</h5>
+                <h5 class="modal-title font-bold text-base">Nova Atribuição</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <label class="form-label fw-semibold">Nome da Atribuição</label>
+                <label class="form-label font-semibold text-xs">Nome da Atribuição</label>
                 <input type="text" name="nome" class="form-control" placeholder="Ex: GLPI - acompanhamento" required>
             </div>
             <div class="modal-footer">
@@ -385,19 +464,18 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
-<!-- Modal Editar Atribuição -->
 <div class="modal fade" id="modalEditarAtribuicao" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content">
             {% csrf_token %}
             <input type="hidden" name="acao" value="editar">
             <input type="hidden" name="atribuicao_id" id="edit_atribuicao_id">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold">Editar Atribuição</h5>
+                <h5 class="modal-title font-bold text-base">Editar Atribuição</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <label class="form-label fw-semibold">Novo Nome da Atribuição</label>
+                <label class="form-label font-semibold text-xs">Novo Nome da Atribuição</label>
                 <input type="text" name="novo_nome" id="edit_atribuicao_nome" class="form-control" required>
             </div>
             <div class="modal-footer">
@@ -410,7 +488,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         let hash = window.location.hash;
@@ -427,6 +504,9 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             button.addEventListener('shown.bs.tab', function(event) {
                 let target = event.target.getAttribute('data-bs-target');
                 history.replaceState(null, null, target);
+                if (window.matchMedia('(max-width: 639.98px)').matches) {
+                    event.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+                }
             });
         });
     });
