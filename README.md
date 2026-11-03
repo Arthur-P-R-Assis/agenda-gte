@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "X base bug"
+git commit -m "Favicon"
 git push
 
 #### Exportar BD ####
