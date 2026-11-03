@@ -22,12 +22,9 @@
     .badge-tipo { padding: 3px 8px; border-radius: 16px; font-weight: 600; font-size: 0.725rem; display: inline-block; }
 
     /* =========================================================
-       MOBILE (< 640px, mesmo breakpoint "sm" do Tailwind)
-       Nada aqui afeta o desktop.
+       MOBILE (< 640px)
        ========================================================= */
     @media (max-width: 639.98px) {
-
-        /* ---- Cabeçalho: título em cima, navegação em linha embaixo ---- */
         .agenda-header {
             display: grid !important;
             grid-template-columns: repeat(3, 1fr);
@@ -63,33 +60,22 @@
             background: #eef2ff; border-color: #c7d2fe; color: #1e40af; font-weight: 600;
         }
 
-        /* ---- Cards mais compactos ---- */
-        .card-gte {
-            padding: 16px; margin-bottom: 14px; border-radius: 14px;
-        }
-        .card-title {
-            font-size: 0.98rem; margin-bottom: 12px; gap: 10px;
-        }
-        .card-title > span:first-child {
-            display: flex; align-items: center; min-width: 0; line-height: 1.25;
-        }
+        .card-gte { padding: 16px; margin-bottom: 14px; border-radius: 14px; }
+        .card-title { font-size: 0.98rem; margin-bottom: 12px; gap: 10px; }
+        .card-title > span:first-child { display: flex; align-items: center; min-width: 0; line-height: 1.25; }
         .card-title > a {
             flex-shrink: 0; white-space: nowrap;
             display: inline-flex; align-items: center; justify-content: center; gap: 4px;
             min-height: 34px;
         }
-        /* Texto longo do botão some no mobile ("Adicionar atividade" -> "Adicionar") */
         .hide-xs { display: none !important; }
 
-        /* Estados vazios sem espaço sobrando */
         .empty-state { padding: 2px 0 6px !important; }
         .empty-state p { font-size: 0.8rem; line-height: 1.4; }
 
         .obs-box { padding: 12px; font-size: 0.875rem; }
-
         .birthday-banner { padding: 12px 14px; gap: 12px; margin-bottom: 14px; border-radius: 14px; }
 
-        /* ---- Tabelas viram lista de cartões ---- */
         .table-gte { min-width: 0; display: block; }
         .table-gte thead { display: none; }
         .table-gte tbody { display: block; }
@@ -110,13 +96,11 @@
             font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em;
             text-transform: uppercase; color: #6b7280;
         }
-        /* Funcionário funciona como título do cartão */
         .table-gte td[data-label="Funcionário"] {
             justify-content: flex-start; font-size: 0.95rem; color: #111827;
             padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
         }
         .table-gte td[data-label="Funcionário"]::before { display: none; }
-        /* Ações alinhadas à direita, separadas por uma linha suave */
         .table-gte td:not([data-label]) {
             justify-content: flex-end; gap: 8px;
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
@@ -133,7 +117,8 @@
         <h1 class="agenda-titulo text-xl sm:text-2xl font-bold text-gray-900 m-0">{{ data|date:"l, d \d\e F \d\e Y"|title }}</h1>
         <a href="?data={{ dia_seguinte|date:'Y-m-d' }}" class="agenda-proximo btn btn-outline-secondary btn-sm">Próximo <i class="bi bi-chevron-right"></i></a>
     </div>
-    <a href="/?data={% now 'Y-m-d' %}" class="agenda-hoje btn btn-outline-secondary btn-sm text-center">Hoje</a>
+    <!-- Botão "Hoje" direcionando corretamente para a Agenda do Dia atual -->
+    <a href="{% url 'agenda_dia' %}?data={% now 'Y-m-d' %}" class="agenda-hoje btn btn-outline-secondary btn-sm text-center">Hoje</a>
 </div>
 
 {% if aniversariantes %}

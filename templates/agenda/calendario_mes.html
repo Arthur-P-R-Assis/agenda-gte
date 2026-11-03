@@ -24,17 +24,6 @@
     .day-cell:nth-child(7n) { border-right: none; }
     .day-cell:hover { background-color: #fafafa; }
     .day-cell.empty { background-color: #f9fafb; }
-    
-    /* Destaque para o dia selecionado pelo usuário */
-    .day-cell.dia-selecionado {
-        background-color: #eff6ff !important;
-        box-shadow: inset 0 0 0 2px #1e40af !important;
-    }
-    .day-cell.dia-selecionado .day-number-badge {
-        background-color: #1e40af !important;
-        color: #ffffff !important;
-        border-radius: 50%;
-    }
 
     .day-number { font-weight: 700; font-size: 0.875rem; color: #374151; margin-bottom: 6px; text-decoration: none; display: inline-block; }
     .day-number:hover { color: #1e40af; }
@@ -61,7 +50,7 @@
     .mobile-agenda { display: none; }
 
     /* =========================================================
-       MOBILE (< 640px)
+       MOBILE (< 640px): Apenas aqui existe a marcação/lista
        ========================================================= */
     @media (max-width: 639.98px) {
         .only-xs { display: inline !important; }
@@ -90,7 +79,6 @@
         .calendar-grid { border-radius: 14px; }
         .week-day { padding: 9px 0; font-size: 0.7rem; letter-spacing: 0.02em; }
         
-        /* Célula virando botão no Mobile */
         .day-cell {
             min-height: 56px; padding: 6px 2px 5px; cursor: pointer;
             display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 3px;
@@ -98,7 +86,17 @@
         .day-number { display: flex; justify-content: center; flex: 0 0 100%; margin: 0 0 2px; pointer-events: none; }
         .day-number-badge { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
 
-        /* Pontinhos indicadores de evento na célula no mobile */
+        /* Destaque para o dia selecionado APENAS no Mobile */
+        .day-cell.dia-selecionado {
+            background-color: #eff6ff !important;
+            box-shadow: inset 0 0 0 2px #1e40af !important;
+        }
+        .day-cell.dia-selecionado .day-number-badge {
+            background-color: #1e40af !important;
+            color: #ffffff !important;
+            border-radius: 50%;
+        }
+
         .tag-aniversario {
             flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; border: 0;
             border-radius: 50%; background-color: #f59e0b; font-size: 0; line-height: 0;
@@ -111,7 +109,6 @@
             font-size: 0; line-height: 0; box-shadow: none; pointer-events: none;
         }
 
-        /* Lista de compromissos do dia selecionado (mobile) */
         .mobile-agenda { display: block; margin-top: 18px; }
         .mobile-agenda-title { font-size: 0.95rem; font-weight: 700; color: #111827; }
         
@@ -157,7 +154,7 @@
     <a href="/" class="nav-btn w-full sm:w-auto text-center"><span class="hide-xs">Mês atual</span><span class="only-xs">Hoje</span></a>
 </div>
 
-<!-- Calendar Container com scroll horizontal seguro no mobile -->
+<!-- Calendar Container -->
 <div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white">
     <div class="cal-min min-w-[700px]">
         <div class="calendar-grid border-0">
@@ -178,29 +175,31 @@
                             <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
                                  data-date="{{ dia.data|date:'Y-m-d' }}"
                                  data-date-formatted="{{ dia.data|date:'D, d/m' }}"
-                                 onclick="selecionarDiaMobile('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
+                                 onclick="tratarCliqueDia('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
                                 
-                                <div class="day-number text-decoration-none">
+                                <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="day-number text-decoration-none" onclick="event.stopPropagation();">
                                     <span class="day-number-badge">{{ dia.numero }}</span>
-                                </div>
+                                </a>
 
                                 {% for aniversariante in dia.aniversariantes %}
-                                    <div class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}">
+                                    <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
                                         <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
-                                    </div>
+                                    </a>
                                 {% endfor %}
 
                                 {% for atividade in dia.atividades %}
-                                    <div class="activity-badge" 
+                                    <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" 
+                                       class="activity-badge" 
                                        style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};" 
-                                       title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}">
+                                       title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}"
+                                       onclick="event.stopPropagation();">
                                         
                                         {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
                                             {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
                                         {% else %}
                                             ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
                                         {% endif %}
-                                    </div>
+                                    </a>
                                 {% endfor %}
                             </div>
                         {% else %}
@@ -228,7 +227,6 @@
                 {% if dia %}
                     <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
                         
-                        <!-- Aniversariantes do Dia -->
                         {% for niver in dia.aniversariantes %}
                             <div class="agenda-item border-amber-200 bg-amber-50/50">
                                 <div class="text-xl me-1">🎂</div>
@@ -239,7 +237,6 @@
                             </div>
                         {% endfor %}
 
-                        <!-- Atividades do Dia -->
                         {% if dia.atividades %}
                             {% for atividade in dia.atividades %}
                             <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="agenda-item text-decoration-none">
@@ -283,8 +280,14 @@
 
 {% block extra_js %}
 <script>
-    /* Alternância dinâmica por dia no Mobile */
-    function selecionarDiaMobile(dateStr, dateFormatted, elemento) {
+    function tratarCliqueDia(dateStr, dateFormatted, elemento) {
+        // No Desktop (>= 640px), redireciona direto para a página de Agenda do Dia
+        if (window.innerWidth >= 640) {
+            window.location.href = "{% url 'agenda_dia' %}?data=" + dateStr;
+            return;
+        }
+
+        // No Mobile (< 640px), executa a marcação e exibe os compromissos abaixo
         document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
         
         if (elemento) {
@@ -313,24 +316,25 @@
     }
 
     document.addEventListener("DOMContentLoaded", function() {
-        const hojeStr = "{{ hoje|date:'Y-m-d' }}";
-        const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
-        
-        // Se estivermos visualizando o mês atual (que contém a data de HOJE):
-        if (celulaHoje) {
-            const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
-            selecionarDiaMobile(hojeStr, dataFormatted, celulaHoje);
-        } else {
-            // Em qualquer outro mês: não marca nada e aguarda o clique do usuário
-            document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
-            document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
+        // Apenas roda o script de marcação inicial se for tela Mobile (< 640px)
+        if (window.innerWidth < 640) {
+            const hojeStr = "{{ hoje|date:'Y-m-d' }}";
+            const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
             
-            const titulo = document.getElementById('titulo-agenda-mobile');
-            if (titulo) {
-                titulo.innerText = 'Selecione um dia no calendário';
+            if (celulaHoje) {
+                const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
+                tratarCliqueDia(hojeStr, dataFormatted, celulaHoje);
+            } else {
+                document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
+                document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
+                
+                const titulo = document.getElementById('titulo-agenda-mobile');
+                if (titulo) {
+                    titulo.innerText = 'Selecione um dia no calendário';
+                }
+                const linkVer = document.getElementById('link-ver-agenda-dia');
+                if (linkVer) linkVer.style.display = 'none';
             }
-            const linkVer = document.getElementById('link-ver-agenda-dia');
-            if (linkVer) linkVer.style.display = 'none';
         }
     });
 </script>
