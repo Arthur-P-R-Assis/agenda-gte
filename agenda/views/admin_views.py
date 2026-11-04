@@ -1,10 +1,8 @@
-import unicodedata
-import re
-from datetime import datetime, date
-from collections import Counter
-
-from django.contrib.auth.decorators import login_required, user_passes_test
+import logging
+from datetime import datetime
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,14 +12,13 @@ from agenda.models import Atividade, TipoAtividade, LogSistema
 from agenda.utils import registrar_log, e_administrador
 from funcionarios.models import Funcionario, Atribuicao
 
+logger = logging.getLogger(__name__)
+
 
 @login_required(login_url="login")
 def atribuicoes_equipe(request):
     query = request.GET.get("q", "").strip()
 
-    # Exclui a empresa Tecsystem e o funcionário "GTE" da listagem.
-    # O Prefetch carrega as atribuições de TODOS os funcionários em 1 única consulta
-    # (antes, cada funcionário disparava consultas próprias ao banco remoto).
     funcionarios_qs = (
         Funcionario.objects.filter(ativo=True)
         .exclude(cargo__icontains="Tecsystem")
@@ -40,11 +37,9 @@ def atribuicoes_equipe(request):
 
     funcionarios = list(funcionarios_qs)
 
-    # Calcula a lista de nomes UMA vez por funcionário, usando o prefetch (sem ir ao banco)
     for f in funcionarios:
         f.atribuicoes_nomes = [a.nome for a in f.atribuicoes.all()]
 
-    # Ordenação Global Unificada (menos texto primeiro)
     funcionarios.sort(key=lambda f: sum(len(tag) for tag in f.atribuicoes_nomes))
 
     contexto = {
@@ -54,13 +49,14 @@ def atribuicoes_equipe(request):
         "e_admin": e_administrador(request.user),
     }
 
-    if request.headers.get('HX-Request'):
+    if request.headers.get("HX-Request"):
         return render(request, "agenda/partials/lista_atribuicoes.html", contexto)
 
     return render(request, "agenda/atribuicoes.html", contexto)
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def editar_atribuicao(request, pk):
     funcionario = get_object_or_404(Funcionario, pk=pk)
 
@@ -101,6 +97,7 @@ def editar_atribuicao(request, pk):
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def gerenciar_atribuicoes(request):
     """View para o Administrador criar, editar e excluir tags globais de Atribuição"""
     if request.method == "POST":
@@ -109,8 +106,10 @@ def gerenciar_atribuicoes(request):
         if acao == "criar":
             nome = request.POST.get("nome", "").strip()
             if nome:
-                Atribuicao.objects.get_or_create(nome=nome)
-                messages.success(request, f"Atribuição '{nome}' criada com sucesso!")
+                atrib, criada = Atribuicao.objects.get_or_create(nome=nome)
+                if criada:
+                    registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Atribuição Global", f"Criou a atribuição '{nome}'")
+                    messages.success(request, f"Atribuição '{nome}' criada com sucesso!")
                 
         elif acao == "editar":
             atribuicao_id = request.POST.get("atribuicao_id")
@@ -120,6 +119,7 @@ def gerenciar_atribuicoes(request):
                 nome_antigo = atrib.nome
                 atrib.nome = novo_nome
                 atrib.save()
+                registrar_log(request.user, LogSistema.ACTION_EDICAO, "Atribuição Global", f"Renomeou atribuição '{nome_antigo}' para '{novo_nome}'")
                 messages.success(request, f"Atribuição '{nome_antigo}' renomeada para '{novo_nome}' em todos os funcionários!")
 
         elif acao == "excluir":
@@ -128,22 +128,20 @@ def gerenciar_atribuicoes(request):
                 atrib = get_object_or_404(Atribuicao, pk=atribuicao_id)
                 nome = atrib.nome
                 atrib.delete()
+                registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Atribuição Global", f"Excluiu a atribuição '{nome}'")
                 messages.success(request, f"Atribuição '{nome}' excluída do sistema.")
 
-        return redirect(reverse('painel_admin') + '#atribuicoes')
+        return redirect(f"{reverse('painel_admin')}#atribuicoes")
 
-    return redirect('painel_admin')
+    return redirect("painel_admin")
 
 
 @user_passes_test(e_administrador, login_url="login")
 def painel_admin(request):
-    # Tudo é materializado em lista (list) para evitar consultas repetidas
-    # durante a renderização do template (importante com banco remoto, como o Neon).
     logs = list(
         LogSistema.objects.select_related("usuario").order_by("-id")[:50]
     )
 
-    # GTE sempre no topo (prioridade = 0); os demais em ordem alfabética
     funcionarios = list(
         Funcionario.objects.annotate(
             prioridade=Case(
@@ -156,7 +154,6 @@ def painel_admin(request):
 
     tipos_atividades = list(TipoAtividade.objects.order_by("nome"))
 
-    # Contagem de funcionários por atribuição em UMA única consulta
     todas_atribuicoes = list(
         Atribuicao.objects.annotate(qtd_funcionarios=Count("funcionarios"))
         .order_by("nome")
@@ -175,6 +172,7 @@ def painel_admin(request):
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def adicionar_funcionario(request):
     if request.method == "POST":
         nome = request.POST.get("nome", "").strip()
@@ -198,10 +196,11 @@ def adicionar_funcionario(request):
             objs = [Atribuicao.objects.get_or_create(nome=t)[0] for t in tags]
             func.atribuicoes.set(objs)
 
-        if hasattr(func, 'user') and func.user:
-            func.user.is_staff = is_admin
-            func.user.is_superuser = is_admin
-            func.user.save()
+        user_obj = getattr(func, "user", None)
+        if user_obj:
+            user_obj.is_staff = is_admin
+            user_obj.is_superuser = is_admin
+            user_obj.save()
 
         registrar_log(
             request.user,
@@ -209,12 +208,13 @@ def adicionar_funcionario(request):
             "Funcionário",
             f"Cadastrou o funcionário '{func.nome}' ({func.cargo})"
         )
-        return redirect(reverse('painel_admin') + '#funcionarios')
+        return redirect(f"{reverse('painel_admin')}#funcionarios")
 
     return render(request, "agenda/painel/funcionario_form.html", {"titulo": "Cadastrar Funcionário"})
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def editar_funcionario(request, pk):
     funcionario = get_object_or_404(Funcionario, pk=pk)
 
@@ -230,13 +230,13 @@ def editar_funcionario(request, pk):
         funcionario.ativo = request.POST.get("ativo") == "on"
 
         is_admin = request.POST.get("is_admin") == "on"
-
         funcionario.save()
 
-        if hasattr(funcionario, 'user') and funcionario.user:
-            funcionario.user.is_staff = is_admin
-            funcionario.user.is_superuser = is_admin
-            funcionario.user.save()
+        user_obj = getattr(funcionario, "user", None)
+        if user_obj:
+            user_obj.is_staff = is_admin
+            user_obj.is_superuser = is_admin
+            user_obj.save()
 
         registrar_log(
             request.user,
@@ -244,12 +244,13 @@ def editar_funcionario(request, pk):
             "Funcionário",
             f"Editou o cadastro do funcionário '{funcionario.nome}' (Admin: {is_admin})"
         )
-        return redirect(reverse('painel_admin') + '#funcionarios')
+        return redirect(f"{reverse('painel_admin')}#funcionarios")
 
     return render(request, "agenda/painel/funcionario_form.html", {"funcionario": funcionario, "titulo": "Editar Funcionário"})
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def excluir_funcionario(request, pk):
     funcionario = get_object_or_404(Funcionario, pk=pk)
     if request.method == "POST":
@@ -261,65 +262,70 @@ def excluir_funcionario(request, pk):
             "Funcionário",
             f"Excluiu o funcionário '{nome}' do sistema"
         )
-        return redirect(reverse('painel_admin') + '#funcionarios')
+        return redirect(f"{reverse('painel_admin')}#funcionarios")
 
     return render(request, "agenda/painel/funcionario_confirmar_exclusao.html", {"funcionario": funcionario})
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def adicionar_tipo_atividade(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         form = TipoAtividadeForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Tipo de atividade adicionado com sucesso!')
-            return redirect(reverse('painel_admin') + '#tipos')
+            tipo = form.save()
+            registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Tipo de Atividade", f"Criou o tipo '{tipo.nome}'")
+            messages.success(request, "Tipo de atividade adicionado com sucesso!")
+            return redirect(f"{reverse('painel_admin')}#tipos")
     else:
         form = TipoAtividadeForm()
     
     context = {
-        'form': form,
-        'titulo': 'Novo Tipo de Atividade'
+        "form": form,
+        "titulo": "Novo Tipo de Atividade"
     }
-    return render(request, 'agenda/painel/form_tipo_atividade.html', context)
+    return render(request, "agenda/painel/form_tipo_atividade.html", context)
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def editar_tipo_atividade(request, pk):
     tipo = get_object_or_404(TipoAtividade, pk=pk)
     
-    if request.method == 'POST':
+    if request.method == "POST":
         form = TipoAtividadeForm(request.POST, instance=tipo)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Tipo de atividade atualizado com sucesso!')
-            return redirect(reverse('painel_admin') + '#tipos')
+            registrar_log(request.user, LogSistema.ACTION_EDICAO, "Tipo de Atividade", f"Atualizou o tipo '{tipo.nome}'")
+            messages.success(request, "Tipo de atividade atualizado com sucesso!")
+            return redirect(f"{reverse('painel_admin')}#tipos")
     else:
         form = TipoAtividadeForm(instance=tipo)
         
     context = {
-        'form': form,
-        'titulo': 'Editar Tipo de Atividade'
+        "form": form,
+        "titulo": "Editar Tipo de Atividade"
     }
-    return render(request, 'agenda/painel/form_tipo_atividade.html', context)
+    return render(request, "agenda/painel/form_tipo_atividade.html", context)
 
 
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def excluir_tipo_atividade(request, pk):
     tipo = get_object_or_404(TipoAtividade, pk=pk)
     
-    if request.method == 'POST':
+    if request.method == "POST":
+        nome = tipo.nome
         tipo.delete()
-        messages.success(request, 'Tipo de atividade excluído com sucesso!')
-        return redirect(reverse('painel_admin') + '#tipos')
+        registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Tipo de Atividade", f"Excluiu o tipo '{nome}'")
+        messages.success(request, "Tipo de atividade excluído com sucesso!")
+        return redirect(f"{reverse('painel_admin')}#tipos")
         
-    return render(request, 'agenda/painel/confirmar_exclusao.html', {'item': tipo.nome})
+    return render(request, "agenda/painel/confirmar_exclusao.html", {"item": tipo.nome})
 
 
-# ---------------------------------------------------------------
-# Importação do Calendário Escolar via Texto Inteligente (IA)
-# ---------------------------------------------------------------
 @user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
 def importar_calendario_texto(request):
     if request.method == "POST":
         ano = request.POST.get("ano")
@@ -327,31 +333,35 @@ def importar_calendario_texto(request):
         
         if not ano or not texto_calendario:
             messages.error(request, "Preencha o ano e cole o texto gerado pela IA.")
-            return redirect(reverse('painel_admin') + '#calendario')
+            return redirect(f"{reverse('painel_admin')}#calendario")
             
-        ano_letivo = int(ano)
+        try:
+            ano_letivo = int(ano)
+        except ValueError:
+            messages.error(request, "O ano fornecido é inválido.")
+            return redirect(f"{reverse('painel_admin')}#calendario")
 
         Atividade.objects.filter(
             funcionario__isnull=True,
             data_inicio__year=ano_letivo,
-            tipo__nome__in=['Feriado', 'Férias/Recesso', 'Evento Escolar'],
+            tipo__nome__in=["Feriado", "Férias/Recesso", "Evento Escolar"],
         ).delete()
 
         tipos = {
-            'feriado': TipoAtividade.objects.get_or_create(nome='Feriado')[0],
-            'recesso': TipoAtividade.objects.get_or_create(nome='Férias/Recesso')[0],
-            'evento escolar': TipoAtividade.objects.get_or_create(nome='Evento Escolar')[0],
+            "feriado": TipoAtividade.objects.get_or_create(nome="Feriado")[0],
+            "recesso": TipoAtividade.objects.get_or_create(nome="Férias/Recesso")[0],
+            "evento escolar": TipoAtividade.objects.get_or_create(nome="Evento Escolar")[0],
         }
 
         contador_criados = 0
-        linhas = texto_calendario.split('\n')
+        linhas = texto_calendario.split("\n")
 
         for linha in linhas:
             linha = linha.strip()
-            if not linha or '|' not in linha:
+            if not linha or "|" not in linha:
                 continue
                 
-            partes = [p.strip() for p in linha.split('|')]
+            partes = [p.strip() for p in linha.split("|")]
             
             try:
                 if len(partes) == 3:
@@ -362,24 +372,22 @@ def importar_calendario_texto(request):
                 else:
                     continue
 
-                data_inicio = datetime.strptime(dt_ini_str, '%Y-%m-%d').date()
-                data_fim = datetime.strptime(dt_fim_str, '%Y-%m-%d').date() if dt_fim_str else None
+                data_inicio = datetime.strptime(dt_ini_str, "%Y-%m-%d").date()
+                data_fim = datetime.strptime(dt_fim_str, "%Y-%m-%d").date() if dt_fim_str else None
                 
-                tipo_obj = tipos.get(tipo_str.lower())
-                if not tipo_obj:
-                    tipo_obj = tipos['feriado']
+                tipo_obj = tipos.get(tipo_str.lower(), tipos["feriado"])
 
                 _, criado = Atividade.objects.get_or_create(
                     funcionario=None,
                     data_inicio=data_inicio,
                     tipo=tipo_obj,
                     descricao=descricao,
-                    defaults={'data_fim': data_fim},
+                    defaults={"data_fim": data_fim},
                 )
                 if criado:
                     contador_criados += 1
-            except Exception as e:
-                print(f"Erro ao processar linha '{linha}': {e}")
+            except Exception as exc:
+                logger.error("Erro ao processar linha do calendário '%s': %s", linha, exc)
                 continue
 
         registrar_log(
@@ -394,6 +402,6 @@ def importar_calendario_texto(request):
         else:
             messages.success(request, f"Calendário importado com sucesso! {contador_criados} eventos gerados na agenda.")
             
-        return redirect(reverse('painel_admin') + '#calendario')
+        return redirect(f"{reverse('painel_admin')}#calendario")
             
-    return redirect('painel_admin')
+    return redirect("painel_admin")

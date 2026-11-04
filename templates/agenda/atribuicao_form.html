@@ -6,10 +6,29 @@
 {% block extra_css %}
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
 <style>
+    .form-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 32px 40px;
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    }
+    .form-label {
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+        color: #374151;
+    }
+    .form-control {
+        font-size: 0.95rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.5rem;
+    }
     .ts-control {
-        padding: 8px 12px !important;
-        border-radius: 8px !important;
+        padding: 0.55rem 0.85rem !important;
+        border-radius: 0.5rem !important;
         min-height: 48px;
+        font-size: 0.95rem !important;
+        background-color: #fff !important;
     }
     .ts-control .item {
         background-color: #eff6ff !important;
@@ -27,15 +46,20 @@
 {% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-7">
-        <div class="bg-white border rounded-3 p-4 shadow-sm">
-            <h3 class="fw-bold mb-1">Atribuições: {{ funcionario.nome }}</h3>
-            <p class="text-muted mb-4">Adicione ou remova as responsabilidades do servidor.</p>
+<div class="row">
+    <div class="col-12">
+        <div class="form-card">
+            <!-- Cabeçalho padronizado com o formulário de atividades -->
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+                <div>
+                    <h2 class="fw-bold mb-1" style="font-size: 1.6rem; color: #111827;">Atribuições: {{ funcionario.nome }}</h2>
+                    <p class="text-muted mb-0">Adicione ou remova as responsabilidades do servidor.</p>
+                </div>
+            </div>
 
             <form method="post">
                 {% csrf_token %}
-                <div class="mb-3">
+                <div class="mb-4">
                     <label class="form-label fw-semibold">Cargo</label>
                     <input type="text" name="cargo" value="{{ funcionario.cargo|default:'' }}" class="form-control" required>
                 </div>
@@ -48,11 +72,14 @@
                     </small>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn-primary-gte">
-                        <i class="bi bi-check-lg"></i> Salvar Atribuições
+                <!-- Botões de Ação Padronizados (Salvar à esquerda do Cancelar, ambos alinhados à direita) -->
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <button type="submit" class="btn-primary-gte px-4 py-2">
+                        <i class="bi bi-check-lg me-1"></i> Salvar Atribuições
                     </button>
-                    <a href="{% url 'atribuicoes_equipe' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    <a href="{% url 'atribuicoes_equipe' %}" class="btn btn-outline-secondary px-4 py-2">
+                        Cancelar
+                    </a>
                 </div>
             </form>
         </div>
@@ -93,7 +120,6 @@
                 option_create: function() { return ''; }
             },
             onItemAdd: function() {
-                // Limpa o texto digitado na caixa de pesquisa após selecionar/adicionar uma tag
                 this.setTextboxValue('');
                 this.refreshOptions(false);
             }

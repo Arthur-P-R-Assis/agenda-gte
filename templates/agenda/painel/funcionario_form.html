@@ -6,41 +6,64 @@
 {% block extra_css %}
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
 <style>
-    .ts-control {
-        padding: 8px 12px !important;
-        border-radius: 8px !important;
+    .ts-dropdown .ts-dropdown-content {
+        max-height: 220px !important;
+        overflow-y: auto !important;
     }
-    .ts-control .item {
-        background-color: #e8f5e9 !important;
-        color: #0f5132 !important;
-        border: 1px solid #c8e6c9 !important;
-        border-radius: 6px !important;
-        padding: 4px 10px !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
+    .ts-control {
+        border-radius: 0.5rem !important;
+        padding: 0.55rem 0.85rem !important;
+        background-color: #fff !important;
+        font-size: 0.95rem !important;
+    }
+    .form-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 32px 40px;
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    }
+    .form-label {
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+        color: #374151;
+    }
+    .form-control, .form-select {
+        font-size: 0.95rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.5rem;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="bg-white border rounded-3 p-4 shadow-sm">
-            <h3 class="fw-bold mb-3">{{ titulo }}</h3>
+<div class="row">
+    <div class="col-12">
+        <div class="form-card">
+            <!-- Cabeçalho padronizado -->
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
+                <div>
+                    <h2 class="fw-bold mb-1" style="font-size: 1.6rem; color: #111827;">{{ titulo }}</h2>
+                    <p class="text-muted mb-0">Cadastre ou edite as informações do funcionário na Agenda GTE.</p>
+                </div>
+            </div>
 
             <form method="post">
                 {% csrf_token %}
-                <div class="mb-3">
+
+                <!-- Nome Completo -->
+                <div class="mb-4">
                     <label class="form-label fw-semibold">Nome Completo</label>
                     <input type="text" name="nome" value="{{ funcionario.nome|default:'' }}" class="form-control" required>
                 </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-3">
+                <!-- Cargo e Turno -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Cargo</label>
                         <input type="text" name="cargo" value="{{ funcionario.cargo|default:'' }}" class="form-control" placeholder="Ex: Assessor Técnico">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Turno</label>
                         <select name="turno" class="form-select">
                             <option value="matutino" {% if funcionario.turno == 'matutino' %}selected{% endif %}>Matutino</option>
@@ -50,12 +73,13 @@
                     </div>
                 </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-3">
+                <!-- Aniversário -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Dia Aniversário</label>
                         <input type="number" name="dia_aniversario" value="{{ funcionario.dia_aniversario|default:'' }}" min="1" max="31" class="form-control">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Mês Aniversário</label>
                         <select name="mes_aniversario" class="form-select">
                             <option value="">-- Selecione --</option>
@@ -76,7 +100,7 @@
                 </div>
 
                 <!-- Checkboxes de Status e Permissão -->
-                <div class="d-flex align-items-center gap-4 mb-4">
+                <div class="d-flex align-items-center gap-4 mb-4 pt-1">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="ativo" id="ativoCheck" {% if funcionario %}{% if funcionario.ativo %}checked{% endif %}{% else %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="ativoCheck">Cadastro Ativo</label>
@@ -88,9 +112,14 @@
                     </div>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn-primary-gte"><i class="bi bi-check-lg"></i> Salvar Funcionário</button>
-                    <a href="{% url 'painel_admin' %}#funcionarios" class="btn btn-outline-secondary">Cancelar</a>
+                <!-- Botões de Ação Padronizados (Salvar à esquerda do Cancelar, alinhados à direita) -->
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <button type="submit" class="btn-primary-gte px-4 py-2">
+                        <i class="bi bi-check-lg me-1"></i> Salvar Funcionário
+                    </button>
+                    <a href="{% url 'painel_admin' %}#funcionarios" class="btn btn-outline-secondary px-4 py-2">
+                        Cancelar
+                    </a>
                 </div>
             </form>
         </div>
@@ -102,13 +131,15 @@
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        new TomSelect("#input-atribuicoes", {
-            plugins: ['remove_button'],
-            delimiter: ',',
-            persist: false,
-            createOnBlur: true,
-            create: true
-        });
+        if (document.getElementById("input-atribuicoes")) {
+            new TomSelect("#input-atribuicoes", {
+                plugins: ['remove_button'],
+                delimiter: ',',
+                persist: false,
+                createOnBlur: true,
+                create: true
+            });
+        }
     });
 </script>
 {% endblock %}

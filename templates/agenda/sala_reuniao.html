@@ -82,7 +82,6 @@
         .day-cell > div:first-child { flex: 0 0 100%; display: flex; justify-content: center; margin: 0 !important; }
         .day-number-badge { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; }
         
-        /* Pontinhos indicadores de reunião na célula */
         .reuniao-badge {
             flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; overflow: hidden;
             border: 0; border-radius: 50%; background-color: #1e40af; font-size: 0; line-height: 0;
@@ -90,7 +89,6 @@
         }
         .reuniao-badge > i { display: none; }
 
-        /* Lista de reuniões do dia selecionado no mobile */
         .mobile-agenda { display: block; margin-top: 18px; }
         .mobile-agenda-title { font-size: 0.95rem; font-weight: 700; color: #111827; margin: 0 0 12px; }
         .agenda-item {
@@ -142,7 +140,6 @@
         .tbl-reservas > tbody > tr > td.td-acoes {
             justify-content: flex-end; margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
-        .tbl-reservas .td-acoes form { margin: 0; }
         .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
 
         #modalNovaReserva .modal-footer { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
@@ -304,12 +301,9 @@
                             <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
                             <td data-label="Solicitante">{{ item.solicitante }}</td>
                             <td class="td-acoes">
-                                <form method="POST" action="{% url 'excluir_reserva_sala' item.pk %}" onsubmit="return confirm('Deseja cancelar esta reserva?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-trash"></i> Cancelar
-                                    </button>
-                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
+                                    <i class="bi bi-trash"></i> Cancelar
+                                </button>
                             </td>
                         </tr>
                         {% empty %}
@@ -437,15 +431,43 @@
                         </button>
                     </div>
                     <div class="flex gap-2">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-primary" id="btnSalvarModal">Salvar Agendamento</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                     </div>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
 
-            <form id="formExcluirReserva" method="POST" action="" style="display:none;">
-                {% csrf_token %}
-            </form>
+<!-- Modal Próprio de Confirmação de Exclusão (Ampliado e Responsivo) -->
+<div class="modal fade" id="modalConfirmarExclusaoReserva" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px; width: 92%;">
+        <div class="modal-content border-0 shadow-lg rounded-xl">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title font-bold text-base text-gray-900">Cancelar Agendamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4 px-4">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-triangle fs-1"></i>
+                </div>
+                <p class="mb-1 font-semibold text-gray-800" style="font-size: 1.05rem;">Tem certeza que deseja cancelar esta reserva?</p>
+                <p class="text-muted text-xs mb-0" id="textoDetalhesExclusao">Esta ação não poderá ser desfeita.</p>
+            </div>
+            
+            <!-- Footer Responsivo: Lado a Lado no Desktop / Empilhado no Mobile -->
+            <div class="modal-footer border-0 d-flex flex-column flex-sm-row justify-content-center align-items-stretch align-items-sm-center gap-2 pt-0 pb-4 px-4">
+                <form id="formConfirmarExclusaoModal" method="POST" action="" class="w-100 w-sm-auto m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger w-100 px-4 py-2 font-medium">
+                        <i class="bi bi-trash me-1"></i> Sim, Cancelar
+                    </button>
+                </form>
+                <button type="button" class="btn btn-outline-secondary w-100 w-sm-auto px-4 py-2 font-medium" data-bs-dismiss="modal">
+                    Voltar
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -507,12 +529,33 @@
 
     document.getElementById('modalNovaReserva').addEventListener('hidden.bs.modal', resetarModal);
 
+    /* Modal de Confirmação Próprio de Exclusão */
+    function abrirModalConfirmarExclusao(id, titulo) {
+        const modalEdicaoEl = document.getElementById('modalNovaReserva');
+        const modalEdicao = bootstrap.Modal.getInstance(modalEdicaoEl);
+        if (modalEdicao) {
+            modalEdicao.hide();
+        }
+
+        const formExcluir = document.getElementById('formConfirmarExclusaoModal');
+        formExcluir.action = `/sala-reuniao/excluir/${id}/`;
+
+        const textoDetalhes = document.getElementById('textoDetalhesExclusao');
+        if (titulo) {
+            textoDetalhes.innerText = `Reserva do setor: "${titulo}". Esta ação não poderá ser desfeita.`;
+        } else {
+            textoDetalhes.innerText = 'Esta ação não poderá ser desfeita.';
+        }
+
+        const modalConfirmar = new bootstrap.Modal(document.getElementById('modalConfirmarExclusaoReserva'));
+        modalConfirmar.show();
+    }
+
     function confirmarExclusao() {
         const id = document.getElementById('input_reserva_id').value;
-        if (id && confirm('Deseja realmente excluir este agendamento?')) {
-            const formExcluir = document.getElementById('formExcluirReserva');
-            formExcluir.action = `/sala-reuniao/excluir/${id}/`;
-            formExcluir.submit();
+        const titulo = document.getElementById('input_titulo').value;
+        if (id) {
+            abrirModalConfirmarExclusao(id, titulo);
         }
     }
 
@@ -543,12 +586,10 @@
         const hojeStr = "{{ hoje|date:'Y-m-d' }}";
         const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
         
-        // Se estivermos visualizando o mês atual (que contém a data de HOJE):
         if (celulaHoje) {
             const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
             selecionarDiaMobile(hojeStr, dataFormatted, celulaHoje);
         } else {
-            // Em qualquer outro mês: não marca nada e aguarda o clique do usuário
             document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
             document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
             const titulo = document.getElementById('titulo-agenda-mobile');

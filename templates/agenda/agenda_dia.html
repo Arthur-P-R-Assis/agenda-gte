@@ -21,9 +21,6 @@
     
     .badge-tipo { padding: 3px 8px; border-radius: 16px; font-weight: 600; font-size: 0.725rem; display: inline-block; }
 
-    /* =========================================================
-       MOBILE (< 640px)
-       ========================================================= */
     @media (max-width: 639.98px) {
         .agenda-header {
             display: grid !important;
@@ -117,7 +114,6 @@
         <h1 class="agenda-titulo text-xl sm:text-2xl font-bold text-gray-900 m-0">{{ data|date:"l, d \d\e F \d\e Y"|title }}</h1>
         <a href="?data={{ dia_seguinte|date:'Y-m-d' }}" class="agenda-proximo btn btn-outline-secondary btn-sm">Próximo <i class="bi bi-chevron-right"></i></a>
     </div>
-    <!-- Botão "Hoje" direcionando corretamente para a Agenda do Dia atual -->
     <a href="{% url 'agenda_dia' %}?data={% now 'Y-m-d' %}" class="agenda-hoje btn btn-outline-secondary btn-sm text-center">Hoje</a>
 </div>
 
@@ -168,7 +164,7 @@
 <div class="card-gte">
     <div class="card-title">
         <span><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
-        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}" class="btn-primary-gte text-xs py-1.5 px-3">
+        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-xs py-1.5 px-3">
             <i class="bi bi-plus-lg"></i> Adicionar<span class="hide-xs">&nbsp;atividade</span>
         </a>
     </div>
@@ -210,8 +206,8 @@
                         <td data-label="Local">{{ atividade.local|default:"—" }}</td>
                         <td data-label="Descrição">{{ atividade.descricao|default:"—" }}</td>
                         <td class="text-end">
-                            <a href="{% url 'editar_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                            <a href="{% url 'excluir_atividade' atividade.pk %}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <a href="{% url 'editar_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'excluir_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
                         </td>
                     </tr>
                     {% endfor %}
@@ -265,8 +261,8 @@
                         </td>
                         <td data-label="Descrição">{{ evento.descricao|default:"—" }}</td>
                         <td class="text-end">
-                            <a href="{% url 'editar_atividade' evento.pk %}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                            <a href="{% url 'excluir_atividade' evento.pk %}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <a href="{% url 'editar_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'excluir_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
                         </td>
                     </tr>
                     {% endfor %}
