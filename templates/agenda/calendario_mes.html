@@ -10,12 +10,12 @@
         .calendar-header { flex-direction: row; justify-content: space-between; align-items: center; }
     }
     .calendar-title { font-size: 1.35rem; font-weight: 700; color: #111827; margin: 0; }
-    
+
     .nav-btn { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 14px; color: #374151; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; }
     .nav-btn:hover { background: #f3f4f6; color: #111827; }
 
     .calendar-grid { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
-    
+
     .week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
     .week-day { padding: 12px 8px; text-align: center; font-size: 0.875rem; font-weight: 600; color: #4b5563; }
 
@@ -42,12 +42,13 @@
 
     .btn-relatorio {
         background-color: #ffffff; border: 1px solid #d1d5db; color: #374151; font-weight: 600;
-        padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: all 0.2s ease;
+        padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: all 0.2s ease; cursor: pointer;
     }
     .btn-relatorio:hover { background-color: #f3f4f6; color: #111827; border-color: #9ca3af; }
 
     .only-xs { display: none; }
     .mobile-agenda { display: none; }
+    .print-header-title { display: none; }
 
     @media (max-width: 639.98px) {
         .only-xs { display: inline !important; }
@@ -57,11 +58,10 @@
         .cal-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .cal-page-head p { font-size: 0.85rem; }
         .cal-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .cal-actions > a {
+        .cal-actions > button, .cal-actions > a {
             display: flex; align-items: center; justify-content: center; gap: 6px;
             min-height: 42px; padding: 0 10px; border-radius: 10px; white-space: nowrap; font-size: 0.85rem;
         }
-
         .calendar-header {
             display: grid !important; grid-template-columns: 1fr auto auto auto;
             align-items: center; gap: 8px; margin-bottom: 14px;
@@ -75,7 +75,7 @@
         .cal-min { min-width: 0 !important; }
         .calendar-grid { border-radius: 14px; }
         .week-day { padding: 9px 0; font-size: 0.7rem; letter-spacing: 0.02em; }
-        
+
         .day-cell {
             min-height: 56px; padding: 6px 2px 5px; cursor: pointer;
             display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 3px;
@@ -105,9 +105,9 @@
             font-size: 0; line-height: 0; box-shadow: none; pointer-events: none;
         }
 
-        .mobile-agenda { display: block; margin-top: 18px; }
+        .mobile-agenda { display: block; margin-top: 18px; margin-bottom: 32px; }
         .mobile-agenda-title { font-size: 0.95rem; font-weight: 700; color: #111827; }
-        
+
         .agenda-item {
             display: flex; align-items: center; gap: 12px; background: #ffffff;
             border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 8px;
@@ -120,10 +120,173 @@
         .agenda-info span { font-size: 0.78rem; color: #6b7280; }
         .badge-tipo-small { padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 0.68rem; display: inline-block; }
     }
+
+    /* =========================================================
+       IMPRESSÃO — A4 paisagem, 1 página, calendário centralizado
+       e ocupando o máximo da folha.
+
+       - @page FORA do @media print (é o local válido pela spec).
+       - margin: 0 faz o navegador NÃO imprimir cabeçalho/rodapé
+         (data/hora, título da aba, URL e nº da página).
+       - A margem "visual" vem do padding do wrapper, igual nos
+         4 lados (simétrica).
+       ========================================================= */
+    @page {
+        size: A4 landscape;
+        margin: 0;
+    }
+    /* Seletores de página têm especificidade maior que "@page" puro:
+       vencem qualquer @page { margin: ... } definido no base.html. */
+    @page :first { size: A4 landscape; margin: 0; }
+    @page :left  { size: A4 landscape; margin: 0; }
+    @page :right { size: A4 landscape; margin: 0; }
+
+    @media print {
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            height: auto !important;
+        }
+
+        /* Esconde tudo e reativa só o bloco de impressão */
+        body * { visibility: hidden !important; }
+        .printable-calendar-wrapper,
+        .printable-calendar-wrapper * { visibility: visible !important; }
+
+        /* fixed + inset:0 = ocupa exatamente a folha, independente de
+           sidebar/containers/margens do layout base (era isso que
+           deslocava o calendário para a direita). */
+        .printable-calendar-wrapper {
+            position: fixed !important;
+            inset: 0 !important;
+            margin: 0 !important;
+            padding: 5mm 6mm !important;
+            box-sizing: border-box !important;
+            background: #ffffff !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            z-index: 99999 !important;
+        }
+
+        .print-header-title {
+            display: block !important;
+            flex: 0 0 auto !important;
+            text-align: center;
+            margin: 0 0 2mm !important;
+        }
+        .print-header-title h2 {
+            font-size: 1.35rem !important;
+            line-height: 1.2 !important;
+            font-weight: 800 !important;
+            color: #111827 !important;
+            margin: 0 !important;
+            text-transform: capitalize;
+        }
+
+        /* Caixa do calendário: ocupa todo o espaço restante */
+        .print-calendar-box {
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            border: 2px solid #111827 !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .cal-min {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+
+        .calendar-grid {
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
+        }
+
+        .week-days {
+            flex: 0 0 auto !important;
+            background-color: #f3f4f6 !important;
+            border-bottom: 2px solid #111827 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .week-day {
+            color: #111827 !important;
+            font-size: 0.85rem !important;
+            font-weight: 700 !important;
+            border-right: 1px solid #9ca3af !important;
+            padding: 4px 2px !important;
+            text-align: center !important;
+        }
+        .week-day:last-child { border-right: none !important; }
+
+        /* Linhas dividem igualmente a altura disponível (5 ou 6 semanas) */
+        .month-days {
+            flex: 1 1 0 !important;
+            min-height: 0 !important;
+            grid-auto-rows: minmax(0, 1fr) !important;
+        }
+
+        .day-cell {
+            min-height: 0 !important;
+            height: auto !important;
+            border-right: 1px solid #d1d5db !important;
+            border-bottom: 1px solid #d1d5db !important;
+            background-color: #ffffff !important;
+            padding: 3px 4px !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+        }
+        .day-cell:nth-child(7n) { border-right: none !important; }
+        .day-cell.empty { background-color: #ffffff !important; }
+
+        .day-number { margin-bottom: 2px !important; }
+        .day-number-badge {
+            color: #111827 !important;
+            background: transparent !important;
+            width: auto !important;
+            height: auto !important;
+            font-weight: 800 !important;
+            font-size: 0.85rem !important;
+        }
+
+        .tag-aniversario, .activity-badge {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            font-size: 0.65rem !important;
+            padding: 2px 4px !important;
+            border: 1px solid rgba(0, 0, 0, 0.15) !important;
+            box-shadow: none !important;
+            margin-bottom: 2px !important;
+            line-height: 1.1 !important;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
+{% url 'agenda_dia' as url_agenda_dia %}
+
 <!-- Page Header -->
 <div class="cal-page-head mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
     <div>
@@ -131,9 +294,12 @@
         <p class="text-sm text-gray-500 mb-0">Uma visão completa dos compromissos, atividades, feriados e aniversários da equipe.</p>
     </div>
     <div class="cal-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <a href="{% url 'gerar_relatorio_mes' %}?mes={{ data_mes|date:'Y-m' }}" class="btn-relatorio text-sm" title="Baixar relatório em CSV">
-            <i class="bi bi-file-earmark-arrow-down fs-6"></i> Baixar Relatório
-        </a>
+        <button type="button" id="btn-baixar-imagem" class="btn-relatorio text-sm" title="Baixar o calendário do mês como imagem (PNG)">
+            <i class="bi bi-image fs-6"></i> <span class="btn-label">Baixar imagem</span>
+        </button>
+        <button type="button" onclick="window.print()" class="btn-relatorio hide-xs text-sm" title="Imprimir calendário em folha A4 ou salvar PDF">
+            <i class="bi bi-printer fs-6"></i> Imprimir Calendário
+        </button>
         <a href="{% url 'adicionar_atividade' %}?next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm">
             <i class="bi bi-plus-lg"></i> Nova atividade
         </a>
@@ -150,59 +316,69 @@
     <a href="/" class="nav-btn w-full sm:w-auto text-center"><span class="hide-xs">Mês atual</span><span class="only-xs">Hoje</span></a>
 </div>
 
-<!-- Calendar Container -->
-<div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white">
-    <div class="cal-min min-w-[700px]">
-        <div class="calendar-grid border-0">
-            <div class="week-days">
-                <div class="week-day">Dom</div>
-                <div class="week-day">Seg</div>
-                <div class="week-day">Ter</div>
-                <div class="week-day">Qua</div>
-                <div class="week-day">Qui</div>
-                <div class="week-day">Sex</div>
-                <div class="week-day">Sáb</div>
-            </div>
+<!-- Wrapper isolado para a impressão -->
+<div class="printable-calendar-wrapper">
+    <!-- Título visível apenas no papel impresso -->
+    <div class="print-header-title">
+        <h2>Agenda GTE - {{ data_mes|date:"F Y"|title }}</h2>
+    </div>
 
-            <div class="month-days">
-                {% for semana in semanas %}
-                    {% for dia in semana %}
-                        {% if dia %}
-                            <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
-                                 data-date="{{ dia.data|date:'Y-m-d' }}"
-                                 data-date-formatted="{{ dia.data|date:'D, d/m' }}"
-                                 onclick="tratarCliqueDia('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
-                                
-                                <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="day-number text-decoration-none" onclick="event.stopPropagation();">
-                                    <span class="day-number-badge">{{ dia.numero }}</span>
-                                </a>
+    <!-- Calendar Container -->
+    <div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white print-calendar-box">
+        <div class="cal-min min-w-[700px]">
+            <div class="calendar-grid border-0">
+                <div class="week-days">
+                    <div class="week-day">Dom</div>
+                    <div class="week-day">Seg</div>
+                    <div class="week-day">Ter</div>
+                    <div class="week-day">Qua</div>
+                    <div class="week-day">Qui</div>
+                    <div class="week-day">Sex</div>
+                    <div class="week-day">Sáb</div>
+                </div>
 
-                                {% for aniversariante in dia.aniversariantes %}
-                                    <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
-                                        <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
+                <div class="month-days">
+                    {% for semana in semanas %}
+                        {% for dia in semana %}
+                            {% if dia %}
+                                {% with data_iso=dia.data|date:'Y-m-d' %}
+                                <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
+                                     data-date="{{ data_iso }}"
+                                     data-date-formatted="{{ dia.data|date:'D, d/m' }}"
+                                     onclick="tratarCliqueDia('{{ data_iso }}', '{{ dia.data|date:'D, d/m' }}', this)">
+
+                                    <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="day-number text-decoration-none" onclick="event.stopPropagation();">
+                                        <span class="day-number-badge">{{ dia.numero }}</span>
                                     </a>
-                                {% endfor %}
 
-                                {% for atividade in dia.atividades %}
-                                    <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" 
-                                       class="activity-badge" 
-                                       style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};" 
-                                       title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}"
-                                       onclick="event.stopPropagation();">
-                                        
-                                        {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
-                                            {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
-                                        {% else %}
-                                            ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
-                                        {% endif %}
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <div class="day-cell empty"></div>
-                        {% endif %}
+                                    {% for aniversariante in dia.aniversariantes %}
+                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
+                                            <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
+                                        </a>
+                                    {% endfor %}
+
+                                    {% for atividade in dia.atividades %}
+                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}"
+                                           class="activity-badge"
+                                           style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};"
+                                           title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}"
+                                           onclick="event.stopPropagation();">
+
+                                            {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
+                                                {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
+                                            {% else %}
+                                                ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
+                                            {% endif %}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                                {% endwith %}
+                            {% else %}
+                                <div class="day-cell empty"></div>
+                            {% endif %}
+                        {% endfor %}
                     {% endfor %}
-                {% endfor %}
+                </div>
             </div>
         </div>
     </div>
@@ -221,8 +397,9 @@
         {% for semana in semanas %}
             {% for dia in semana %}
                 {% if dia %}
-                    <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
-                        
+                    {% with data_iso=dia.data|date:'Y-m-d' %}
+                    <div class="agenda-dia-container" id="agenda-dia-{{ data_iso }}" style="display: none;">
+
                         {% for niver in dia.aniversariantes %}
                             <div class="agenda-item border-amber-200 bg-amber-50/50">
                                 <div class="text-xl me-1">🎂</div>
@@ -233,9 +410,8 @@
                             </div>
                         {% endfor %}
 
-                        {% if dia.atividades %}
-                            {% for atividade in dia.atividades %}
-                            <a href="{% url 'agenda_dia' %}?data={{ dia.data|date:'Y-m-d' }}" class="agenda-item text-decoration-none">
+                        {% for atividade in dia.atividades %}
+                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
                                 <div class="agenda-color-bar" style="background-color: {{ atividade.tipo.cor }};"></div>
                                 <div class="agenda-info">
                                     <div class="flex items-center gap-2 mb-0.5">
@@ -256,8 +432,7 @@
                                 </div>
                                 <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
                             </a>
-                            {% endfor %}
-                        {% endif %}
+                        {% endfor %}
 
                         {% if not dia.aniversariantes and not dia.atividades %}
                             <div class="p-4 text-center text-muted bg-white border rounded-xl text-xs">
@@ -267,6 +442,7 @@
                         {% endif %}
 
                     </div>
+                    {% endwith %}
                 {% endif %}
             {% endfor %}
         {% endfor %}
@@ -276,59 +452,150 @@
 
 {% block extra_js %}
 <script>
-    function tratarCliqueDia(dateStr, dateFormatted, elemento) {
-        if (window.innerWidth >= 640) {
-            window.location.href = "{% url 'agenda_dia' %}?data=" + dateStr;
-            return;
+    (function () {
+        const URL_AGENDA_DIA = "{% url 'agenda_dia' %}";
+        const BREAKPOINT_MOBILE = 640;
+
+        function limparSelecao() {
+            document.querySelectorAll('.day-cell.dia-selecionado').forEach(el => el.classList.remove('dia-selecionado'));
+            document.querySelectorAll('.agenda-dia-container').forEach(c => c.style.display = 'none');
         }
 
-        document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
-        
-        if (elemento) {
-            elemento.classList.add('dia-selecionado');
-        } else {
-            const el = document.querySelector(`.day-cell[data-date="${dateStr}"]`);
-            if (el) el.classList.add('dia-selecionado');
+        window.tratarCliqueDia = function (dateStr, dateFormatted, elemento) {
+            if (window.innerWidth >= BREAKPOINT_MOBILE) {
+                window.location.href = URL_AGENDA_DIA + "?data=" + dateStr;
+                return;
+            }
+
+            limparSelecao();
+
+            const celula = elemento || document.querySelector('.day-cell[data-date="' + dateStr + '"]');
+            if (celula) celula.classList.add('dia-selecionado');
+
+            const titulo = document.getElementById('titulo-agenda-mobile');
+            if (titulo) titulo.innerText = 'Compromissos - ' + dateFormatted;
+
+            const linkVer = document.getElementById('link-ver-agenda-dia');
+            if (linkVer) {
+                linkVer.href = URL_AGENDA_DIA + "?data=" + dateStr;
+                linkVer.style.display = 'inline-flex';
+            }
+
+            const contAlvo = document.getElementById('agenda-dia-' + dateStr);
+            if (contAlvo) contAlvo.style.display = 'block';
+        };
+
+        // ---------- Baixar calendário como imagem (PNG) ----------
+        const HTML2CANVAS_SRC = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+        const NOME_ARQUIVO = "agenda-gte-{{ data_mes|date:'Y-m' }}.png";
+        const LARGURA_EXPORT = 1400; // renderiza sempre no layout de desktop, mesmo no celular
+
+        function carregarHtml2Canvas() {
+            if (window.html2canvas) return Promise.resolve(window.html2canvas);
+            return new Promise(function (resolve, reject) {
+                const s = document.createElement('script');
+                s.src = HTML2CANVAS_SRC;
+                s.onload = function () { resolve(window.html2canvas); };
+                s.onerror = function () { reject(new Error('Não foi possível carregar o gerador de imagem.')); };
+                document.head.appendChild(s);
+            });
         }
 
-        const titulo = document.getElementById('titulo-agenda-mobile');
-        if (titulo) {
-            titulo.innerText = 'Compromissos - ' + dateFormatted;
+        function entregarImagem(blob) {
+            const arquivo = new File([blob], NOME_ARQUIVO, { type: 'image/png' });
+            const ehIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+            // iOS ignora o atributo "download": abre o menu de compartilhar (Salvar imagem)
+            if (ehIOS && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+                return navigator.share({ files: [arquivo] }).catch(function () {});
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = NOME_ARQUIVO;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
         }
 
-        const linkVer = document.getElementById('link-ver-agenda-dia');
-        if (linkVer) {
-            linkVer.href = "{% url 'agenda_dia' %}?data=" + dateStr;
-            linkVer.style.display = 'inline-flex';
+        async function baixarImagem(btn) {
+            const label = btn.querySelector('.btn-label');
+            const textoOriginal = label.textContent;
+            btn.disabled = true;
+            label.textContent = 'Gerando...';
+
+            try {
+                const html2canvas = await carregarHtml2Canvas();
+                const alvo = document.querySelector('.printable-calendar-wrapper');
+
+                const canvas = await html2canvas(alvo, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    windowWidth: LARGURA_EXPORT,   // força media queries de desktop no clone
+                    scrollX: 0,
+                    scrollY: -window.scrollY,
+                    onclone: function (doc) {
+                        const st = doc.createElement('style');
+                        st.textContent =
+                            '.printable-calendar-wrapper{padding:24px!important;background:#fff!important;box-sizing:border-box!important}' +
+                            '.print-header-title{display:block!important;text-align:center;margin:0 0 14px!important}' +
+                            '.print-header-title h2{font-size:2rem!important;font-weight:800!important;color:#111827!important;margin:0!important;text-transform:capitalize}' +
+                            '.print-calendar-box{border:2px solid #111827!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}' +
+                            '.cal-min{min-width:0!important}' +
+                            '.calendar-grid{border:none!important;border-radius:0!important}' +
+                            '.week-days{background:#f3f4f6!important;border-bottom:2px solid #111827!important}' +
+                            '.week-day{color:#111827!important}' +
+                            '.day-cell{min-height:130px!important}';
+                        doc.head.appendChild(st);
+                    }
+                });
+
+                const blob = await new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+                if (!blob) throw new Error('Falha ao gerar a imagem.');
+                await entregarImagem(blob);
+            } catch (err) {
+                console.error(err);
+                alert('Não foi possível gerar a imagem. Verifique sua conexão e tente novamente.');
+            } finally {
+                btn.disabled = false;
+                label.textContent = textoOriginal;
+            }
         }
 
-        document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
-        const contAlvo = document.getElementById('agenda-dia-' + dateStr);
-        if (contAlvo) {
-            contAlvo.style.display = 'block';
-        }
-    }
+        const btnImagem = document.getElementById('btn-baixar-imagem');
+        if (btnImagem) btnImagem.addEventListener('click', function () { baixarImagem(btnImagem); });
 
-    document.addEventListener("DOMContentLoaded", function() {
-        if (window.innerWidth < 640) {
+        // Reforço: esvazia o título da aba só durante a impressão, para que
+        // o navegador não escreva "Calendário - Agenda GTE" no cabeçalho.
+        let tituloOriginal = document.title;
+        window.addEventListener('beforeprint', function () {
+            tituloOriginal = document.title;
+            document.title = '\u00A0';
+        });
+        window.addEventListener('afterprint', function () {
+            document.title = tituloOriginal;
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            if (window.innerWidth >= BREAKPOINT_MOBILE) return;
+
             const hojeStr = "{{ hoje|date:'Y-m-d' }}";
-            const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
-            
+            const celulaHoje = document.querySelector('.day-cell[data-date="' + hojeStr + '"]');
+
             if (celulaHoje) {
-                const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
-                tratarCliqueDia(hojeStr, dataFormatted, celulaHoje);
+                window.tratarCliqueDia(hojeStr, celulaHoje.getAttribute('data-date-formatted'), celulaHoje);
             } else {
-                document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
-                document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
-                
+                limparSelecao();
                 const titulo = document.getElementById('titulo-agenda-mobile');
-                if (titulo) {
-                    titulo.innerText = 'Selecione um dia no calendário';
-                }
+                if (titulo) titulo.innerText = 'Selecione um dia no calendário';
                 const linkVer = document.getElementById('link-ver-agenda-dia');
                 if (linkVer) linkVer.style.display = 'none';
             }
-        }
-    });
+        });
+    })();
 </script>
 {% endblock %}
