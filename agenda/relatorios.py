@@ -131,9 +131,11 @@ def _aba_resumo(wb, linhas, ctx):
     n = len(linhas)
     ultima = n + 1
     _secao(ws, 12, "Indicadores gerais")
-    par(13, "Total de registros", f"=COUNTA(Detalhamento!G2:G{ultima})" if n else 0)
-    par(14, "Total de dias (corridos)", f"=SUM(Detalhamento!C2:C{ultima})" if n else 0)
-    par(15, "Total de dias úteis", f"=SUM(Detalhamento!D2:D{ultima})" if n else 0)
+    # Valores calculados em Python (e não fórmulas) para aparecerem também no
+    # Modo de Exibição Protegido do Excel e em pré-visualizações do celular.
+    par(13, "Total de registros", n)
+    par(14, "Total de dias (corridos)", sum(l["dias"] for l in linhas))
+    par(15, "Total de dias úteis", sum(l["uteis"] for l in linhas))
     servidores = {l["servidor"] for l in linhas if l["servidor"]}
     par(16, "Servidores envolvidos", len(servidores))
     for r in range(13, 17):
@@ -167,14 +169,14 @@ def _aba_resumo(wb, linhas, ctx):
 
     if por_tipo:
         ws.cell(row=linha, column=1, value="Total").font = _fonte(bold=True)
-        for col in (2, 3, 4):
-            letra = get_column_letter(col)
-            c = ws.cell(row=linha, column=col, value=f"=SUM({letra}20:{letra}{linha - 1})")
+        for col, chave in ((2, "reg"), (3, "dias"), (4, "uteis")):
+            c = ws.cell(row=linha, column=col, value=sum(t[chave] for t in por_tipo.values()))
             c.font = _fonte(bold=True)
             c.alignment = Alignment(horizontal="center")
         for col in range(1, 5):
             ws.cell(row=linha, column=col).border = Border(top=Side(style="medium", color=AZUL))
 
+    if len(por_tipo) >= 2:
         grafico = BarChart()
         grafico.type = "bar"
         grafico.title = "Dias por tipo de atividade"
@@ -185,7 +187,7 @@ def _aba_resumo(wb, linhas, ctx):
         grafico.height = max(6, 1.1 * len(por_tipo) + 3)
         grafico.width = 17
         ws.add_chart(grafico, f"A{linha + 2}")
-    else:
+    if not por_tipo:
         ws.merge_cells(start_row=20, start_column=1, end_row=20, end_column=4)
         c = ws.cell(row=20, column=1, value="Nenhuma atividade encontrada para os filtros selecionados.")
         c.font = _fonte(italic=True, color=CINZA_TEXTO)
@@ -298,8 +300,7 @@ def _aba_por_servidor(wb, linhas):
             c.number_format = '0;-0;"–"'
             c.alignment = Alignment(horizontal="center")
             c.font = _fonte()
-        ini, fim = get_column_letter(3), get_column_letter(col_total - 1)
-        c = ws.cell(row=r, column=col_total, value=f"=SUM({ini}{r}:{fim}{r})")
+        c = ws.cell(row=r, column=col_total, value=sum(matriz[nome].values()))
         c.font = _fonte(bold=True)
         c.alignment = Alignment(horizontal="center")
         for col in range(1, col_total + 1):
@@ -312,8 +313,11 @@ def _aba_por_servidor(wb, linhas):
     total = ultima + 1
     ws.cell(row=total, column=1, value="Total").font = _fonte(bold=True)
     for col in range(3, col_total + 1):
-        letra = get_column_letter(col)
-        c = ws.cell(row=total, column=col, value=f"=SUM({letra}2:{letra}{ultima})")
+        if col == col_total:
+            soma = sum(sum(m.values()) for m in matriz.values())
+        else:
+            soma = sum(m.get(tipos[col - 3], 0) for m in matriz.values())
+        c = ws.cell(row=total, column=col, value=soma)
         c.font = _fonte(bold=True)
         c.alignment = Alignment(horizontal="center")
     for col in range(1, col_total + 1):
@@ -342,6 +346,7 @@ def gerar_xlsx(linhas, ctx):
     _aba_resumo(wb, linhas, ctx)
     _aba_detalhamento(wb, linhas)
     _aba_por_servidor(wb, linhas)
+    wb.calculation.fullCalcOnLoad = True
     wb.properties.title = "Relatório de Atividades - Agenda GTE"
     wb.properties.creator = "Agenda GTE"
     buf = BytesIO()

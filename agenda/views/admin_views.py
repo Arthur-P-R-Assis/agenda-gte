@@ -224,6 +224,12 @@ def gerar_relatorio_excel(request):
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "tipo__nome", "funcionario__nome")
     )
+    # Marcar tudo equivale a "sem filtro" (assim tipos/servidores novos também entram)
+    if tipo_ids and len(set(tipo_ids)) >= TipoAtividade.objects.count():
+        tipo_ids = []
+    if func_ids and len(set(func_ids)) >= Funcionario.objects.count():
+        func_ids = []
+
     if tipo_ids:
         qs = qs.filter(tipo_id__in=tipo_ids)
     if escopo == "servidores":
