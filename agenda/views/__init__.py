@@ -1,6 +1,5 @@
 from .auth_views import login_view, logout_view
 from .agenda_views import agenda_dia, calendario_mes, dashboard
-from .auth_views import login_view, logout_view
 from .atividade_views import (
     adicionar_atividade,
     editar_atividade,
@@ -20,4 +19,5 @@ from .admin_views import (
     importar_calendario_texto,
     gerenciar_atribuicoes,
     gerar_relatorio_excel,
+    exportar_backup_json,
 )

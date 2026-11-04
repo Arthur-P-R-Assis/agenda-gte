@@ -1,7 +1,9 @@
 import logging
+from io import StringIO
 from datetime import date, datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
 from django.http import HttpResponse
@@ -16,6 +18,38 @@ from agenda.utils import registrar_log, e_administrador
 from funcionarios.models import Funcionario, Atribuicao
 
 logger = logging.getLogger(__name__)
+
+
+@user_passes_test(e_administrador, login_url="login")
+def exportar_backup_json(request):
+    """Gera um arquivo JSON contendo o backup das tabelas do sistema."""
+    out = StringIO()
+    
+    call_command(
+        'dumpdata',
+        'agenda',
+        'funcionarios',
+        'auth.user',
+        'auth.group',
+        stdout=out,
+        indent=2,
+        use_natural_foreign_keys=True,
+        use_natural_primary_keys=True
+    )
+
+    data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
+    nome_arquivo = f"backup_agenda_gte_{data_formatada}.json"
+
+    resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_CRIACAO,
+        "Backup",
+        "Efetuou o download do backup do banco de dados em JSON"
+    )
+    return resposta
 
 
 @login_required(login_url="login")
@@ -215,7 +249,6 @@ def gerar_relatorio_excel(request):
     tipo_ids = _ids(request, "tipos")
     func_ids = _ids(request, "funcionarios")
 
-    # Atividade que encosta no período (inclui as que começam antes ou terminam depois)
     qs = (
         Atividade.objects.filter(
             Q(data_fim__isnull=True, data_inicio__range=(inicio, fim))
@@ -224,7 +257,7 @@ def gerar_relatorio_excel(request):
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "tipo__nome", "funcionario__nome")
     )
-    # Marcar tudo equivale a "sem filtro" (assim tipos/servidores novos também entram)
+
     if tipo_ids and len(set(tipo_ids)) >= TipoAtividade.objects.count():
         tipo_ids = []
     if func_ids and len(set(func_ids)) >= Funcionario.objects.count():

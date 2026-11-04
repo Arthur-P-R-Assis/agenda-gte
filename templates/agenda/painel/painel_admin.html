@@ -17,7 +17,6 @@
 
     .nav-tabs .nav-link { white-space: nowrap; }
 
-    /* Contenção estrita para impedir scroll vertical na área das abas */
     .admin-tabs-scroll {
         overflow-x: auto !important;
         overflow-y: hidden !important;
@@ -28,13 +27,9 @@
     .admin-tabs-scroll::-webkit-scrollbar { display: none; }
     .admin-tabs-scroll .nav-link { padding: 0.6rem 0.85rem; font-size: 0.85rem; scroll-snap-align: center; }
 
-    /* =========================================================
-       MOBILE (< 640px, mesmo breakpoint "sm" do Tailwind)
-       ========================================================= */
     @media (max-width: 639.98px) {
         .hide-xs { display: none !important; }
 
-        /* ---- Cabeçalho da página ---- */
         .admin-page-head { gap: 14px !important; margin-bottom: 16px !important; }
         .admin-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .admin-page-head p { font-size: 0.85rem; }
@@ -44,7 +39,6 @@
             width: 100%; min-height: 44px; border-radius: 10px;
         }
 
-        /* ---- Cards e cabeçalhos internos ---- */
         .admin-card { padding: 14px; border-radius: 14px; }
         .admin-head { gap: 10px; flex-wrap: nowrap; }
         .admin-head.admin-head-wrap { flex-wrap: wrap; }
@@ -55,7 +49,6 @@
         }
         .admin-head > .badge { font-weight: 500; font-size: 0.7rem; }
 
-        /* ---- Tabelas viram lista de cartões ---- */
         .table-mobile { min-width: 0 !important; display: block; width: 100%; }
         .table-mobile > thead { display: none; }
         .table-mobile > tbody { display: block; }
@@ -93,7 +86,6 @@
         .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
         .table-mobile > tbody > tr.empty-row > td { justify-content: center; text-align: center; border-top: 0; }
 
-        /* Logs: data + ação no topo, restante embaixo */
         .tbl-logs > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
         .tbl-logs > tbody > tr > td { grid-column: 1 / -1; }
         .tbl-logs > tbody > tr > td:nth-child(1),
@@ -104,7 +96,6 @@
         .tbl-logs > tbody > tr > td:nth-child(3) { grid-column: 2; justify-content: flex-end; }
         .tbl-logs > tbody > tr > td:nth-child(5) { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 
-        /* Funcionários: nome + status no topo */
         .tbl-func > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
         .tbl-func > tbody > tr > td { grid-column: 1 / -1; }
         .tbl-func > tbody > tr > td:nth-child(1),
@@ -114,7 +105,6 @@
         .tbl-func > tbody > tr > td:nth-child(1) { grid-column: 1; }
         .tbl-func > tbody > tr > td:nth-child(5) { grid-column: 2; justify-content: flex-end; }
 
-        /* Atribuições: nome em cima; contador e ações na mesma linha */
         .tbl-atrib > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
         .tbl-atrib > tbody > tr > td { grid-column: 1 / -1; }
         .tbl-atrib > tbody > tr > td:nth-child(1) { grid-row: 1; }
@@ -124,20 +114,17 @@
         }
         .tbl-atrib > tbody > tr > td:nth-child(3) { grid-column: 2; grid-row: 2; }
 
-        /* Tipos: a tag já mostra o nome, então fica só tag + ações */
         .tbl-tipos > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
         .tbl-tipos > tbody > tr > td:nth-child(1) { display: none; }
         .tbl-tipos > tbody > tr > td:nth-child(2) { grid-column: 1; justify-content: flex-start; text-align: left; }
         .tbl-tipos > tbody > tr > td:nth-child(3) { grid-column: 2; margin-top: 0; padding-top: 7px; border-top: 0; }
         .tbl-tipos > tbody > tr.empty-row { display: block; }
 
-        /* Calendário e modais */
         #texto-prompt { word-break: break-word !important; max-height: 240px; overflow-y: auto; }
         .modal-footer { flex-wrap: wrap; }
         .modal-footer > .btn { flex: 1 1 auto; }
     }
 
-    /* ---- Modal de relatório ---- */
     .rel-section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b7280; margin-bottom: 8px; }
     .rel-chip { cursor: pointer; margin: 0 6px 8px 0; display: inline-block; }
     .rel-chip input { position: absolute; opacity: 0; pointer-events: none; }
@@ -161,12 +148,17 @@
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Painel de Controle Administrativo</h1>
         <p class="text-gray-500 text-sm mb-0">Gestão centralizada do sistema e auditoria de alterações.</p>
     </div>
-    <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalRelatorio">
-        <i class="bi bi-file-earmark-excel-fill"></i> Gerar Relatório
-    </button>
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <a href="{% url 'exportar_backup_json' %}" class="btn btn-outline-secondary text-sm font-semibold rounded-xl px-4 py-2.5 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-database-down"></i> Backup JSON
+        </a>
+        <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalRelatorio">
+            <i class="bi bi-file-earmark-excel-fill"></i> Gerar Relatório
+        </button>
+    </div>
 </div>
 
-<!-- Abas Responsivas com Scroll Horizontal (Sem barra vertical) -->
+<!-- Abas Responsivas com Scroll Horizontal -->
 <div class="admin-tabs-scroll overflow-x-auto overflow-y-hidden mb-4 border-b">
     <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="adminTab" role="tablist">
         <li class="nav-item" role="presentation">
@@ -447,24 +439,20 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             <input type="hidden" name="acao" value="excluir">
             <input type="hidden" name="atribuicao_id" id="excluir_atribuicao_id">
             
-            <!-- Ícone de Alerta -->
             <div class="mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
                 <i class="bi bi-trash3-fill text-3xl"></i>
             </div>
 
-            <!-- Título e Descrição -->
             <h3 class="text-xl font-bold text-gray-900 mb-2">Excluir Atribuição?</h3>
             <p class="text-sm text-gray-500 mb-4">
                 Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-gray-900"></strong>.
             </p>
 
-            <!-- Alerta de Servidores Vinculados -->
             <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3 text-left mb-6 text-xs sm:text-sm flex items-center gap-3">
                 <i class="bi bi-exclamation-triangle-fill text-amber-600 text-lg flex-shrink-0"></i>
                 <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es).</span>
             </div>
 
-            <!-- Botões de Ação: Vermelho à Esquerda, Cancelar à Direita -->
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
                     Sim, excluir
@@ -533,7 +521,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             </div>
 
             <div class="modal-body">
-                <!-- Período -->
                 <div class="mb-4">
                     <div class="rel-section-title">1. Período</div>
                     <div class="flex flex-wrap gap-2 mb-3">
@@ -555,7 +542,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     <div id="rel_erro" class="text-danger text-xs mt-2" style="display:none;"></div>
                 </div>
 
-                <!-- Tipos -->
                 <div class="mb-4">
                     <div class="flex items-center justify-between mb-1">
                         <div class="rel-section-title mb-0">2. Tipos de atividade (tags)</div>
@@ -568,7 +554,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                         {% for tipo in tipos_atividades %}
                         <label class="rel-chip">
                             <input type="checkbox" name="tipos" value="{{ tipo.pk }}" checked>
-                            <span style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' }};">{{ tipo.nome }}</span>
+                            <span style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' };">{{ tipo.nome }}</span>
                         </label>
                         {% empty %}
                         <span class="text-muted text-sm">Nenhum tipo cadastrado.</span>
@@ -576,7 +562,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     </div>
                 </div>
 
-                <!-- Abrangência -->
                 <div class="mb-4">
                     <div class="rel-section-title">3. Abrangência</div>
                     <div class="flex flex-col gap-1">
@@ -586,7 +571,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     </div>
                 </div>
 
-                <!-- Servidores -->
                 <div class="mb-1" id="rel_bloco_func">
                     <div class="flex items-center justify-between mb-1">
                         <div class="rel-section-title mb-0">4. Servidores <span class="text-muted normal-case font-normal" id="rel_func_contador"></span></div>
@@ -656,8 +640,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
         modal.show();
     }
 
-
-    // ---------- Relatório Excel ----------
     (function () {
         const form = document.getElementById('formRelatorio');
         if (!form) return;
@@ -694,7 +676,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
         form.querySelectorAll('input[name="funcionarios"]').forEach(c => c.addEventListener('change', atualizarContador));
         atualizarContador();
 
-        // Quando só eventos globais, o filtro por servidor não faz sentido
         const bloco = document.getElementById('rel_bloco_func');
         form.querySelectorAll('input[name="escopo"]').forEach(r => r.addEventListener('change', () => {
             const globais = form.querySelector('input[name="escopo"]:checked').value === 'globais';
