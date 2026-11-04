@@ -1,14 +1,17 @@
 import logging
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.urls import reverse
 
 from agenda.forms import TipoAtividadeForm
 from agenda.models import Atividade, TipoAtividade, LogSistema
+from agenda.relatorios import dias_uteis, gerar_xlsx
 from agenda.utils import registrar_log, e_administrador
 from funcionarios.models import Funcionario, Atribuicao
 
@@ -171,6 +174,109 @@ def painel_admin(request):
     return render(request, "agenda/painel/painel_admin.html", contexto)
 
 
+ESCOPOS_RELATORIO = {
+    "todos": "Servidores e eventos globais (feriados, recessos etc.)",
+    "servidores": "Somente atividades dos servidores",
+    "globais": "Somente eventos globais (feriados, recessos etc.)",
+}
+
+
+def _parse_data_iso(valor):
+    try:
+        return datetime.strptime(valor, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _ids(request, campo):
+    return [int(v) for v in request.GET.getlist(campo) if v.isdigit()]
+
+
+@user_passes_test(e_administrador, login_url="login")
+def gerar_relatorio_excel(request):
+    """Gera um relatório .xlsx filtrado por período, tipo(s), servidor(es) e abrangência."""
+    hoje = timezone.localdate()
+    inicio = _parse_data_iso(request.GET.get("data_inicio")) or hoje.replace(day=1)
+    fim = _parse_data_iso(request.GET.get("data_fim"))
+    if not fim:
+        prox = date(inicio.year + 1, 1, 1) if inicio.month == 12 else date(inicio.year, inicio.month + 1, 1)
+        fim = prox - timedelta(days=1)
+
+    if fim < inicio:
+        messages.error(request, "A data final não pode ser anterior à data inicial.")
+        return redirect("painel_admin")
+    if (fim - inicio).days > 1830:
+        messages.error(request, "O período máximo do relatório é de 5 anos.")
+        return redirect("painel_admin")
+
+    escopo = request.GET.get("escopo", "todos")
+    if escopo not in ESCOPOS_RELATORIO:
+        escopo = "todos"
+    tipo_ids = _ids(request, "tipos")
+    func_ids = _ids(request, "funcionarios")
+
+    # Atividade que encosta no período (inclui as que começam antes ou terminam depois)
+    qs = (
+        Atividade.objects.filter(
+            Q(data_fim__isnull=True, data_inicio__range=(inicio, fim))
+            | Q(data_fim__isnull=False, data_inicio__lte=fim, data_fim__gte=inicio)
+        )
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "tipo__nome", "funcionario__nome")
+    )
+    if tipo_ids:
+        qs = qs.filter(tipo_id__in=tipo_ids)
+    if escopo == "servidores":
+        qs = qs.filter(funcionario__isnull=False)
+    elif escopo == "globais":
+        qs = qs.filter(funcionario__isnull=True)
+    if func_ids and escopo != "globais":
+        filtro = Q(funcionario_id__in=func_ids)
+        if escopo == "todos":
+            filtro |= Q(funcionario__isnull=True)
+        qs = qs.filter(filtro)
+
+    linhas = []
+    for a in qs:
+        ini_ef = max(a.data_inicio, inicio)
+        fim_ef = min(a.data_fim or a.data_inicio, fim)
+        linhas.append({
+            "ini": a.data_inicio,
+            "fim": a.data_fim or a.data_inicio,
+            "dias": (fim_ef - ini_ef).days + 1,
+            "uteis": dias_uteis(ini_ef, fim_ef),
+            "servidor": a.funcionario.nome if a.funcionario else None,
+            "cargo": a.funcionario.cargo if a.funcionario else "",
+            "tipo": a.tipo.nome,
+            "cor": getattr(a.tipo, "cor", ""),
+            "cor_texto": getattr(a.tipo, "cor_texto", ""),
+            "local": a.local or "",
+            "descricao": a.descricao or "",
+        })
+
+    nomes_tipos = list(TipoAtividade.objects.filter(pk__in=tipo_ids).order_by("nome").values_list("nome", flat=True))
+    nomes_func = list(Funcionario.objects.filter(pk__in=func_ids).order_by("nome").values_list("nome", flat=True))
+    usuario = request.user
+    ctx = {
+        "inicio": inicio,
+        "fim": fim,
+        "tipos_txt": ", ".join(nomes_tipos) if tipo_ids else "Todos",
+        "servidores_txt": ", ".join(nomes_func) if func_ids else "Todos",
+        "escopo_txt": ESCOPOS_RELATORIO[escopo],
+        "gerado_em": timezone.localtime(),
+        "gerado_por": usuario.get_full_name() or usuario.get_username(),
+    }
+
+    conteudo = gerar_xlsx(linhas, ctx)
+    nome_arquivo = f"relatorio_agenda_gte_{inicio:%Y-%m-%d}_a_{fim:%Y-%m-%d}.xlsx"
+    resposta = HttpResponse(
+        conteudo,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+    return resposta
+
+
 @user_passes_test(e_administrador, login_url="login")
 @transaction.atomic
 def adicionar_funcionario(request):
@@ -262,6 +368,7 @@ def excluir_funcionario(request, pk):
             "Funcionário",
             f"Excluiu o funcionário '{nome}' do sistema"
         )
+        messages.success(request, f"Funcionário '{nome}' excluído com sucesso!")
         return redirect(f"{reverse('painel_admin')}#funcionarios")
 
     return render(request, "agenda/painel/funcionario_confirmar_exclusao.html", {"funcionario": funcionario})

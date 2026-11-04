@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Ajeitando forms parte 1"
+git commit -m "Imprimir calendario"
 git push
 
 #### Exportar BD ####

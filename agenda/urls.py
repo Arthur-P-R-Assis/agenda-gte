@@ -14,6 +14,7 @@ from .views.admin_views import (
     excluir_tipo_atividade,
     importar_calendario_texto,
     gerenciar_atribuicoes,
+    gerar_relatorio_excel,
 )
 
 urlpatterns = [
@@ -42,6 +43,7 @@ urlpatterns = [
 
     # Painel do Administrador
     path("painel-admin/", painel_admin, name="painel_admin"),
+    path("painel-admin/relatorio/", gerar_relatorio_excel, name="gerar_relatorio_excel"),
     path("painel-admin/funcionario/adicionar/", adicionar_funcionario, name="adicionar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/editar/", editar_funcionario, name="editar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/excluir/", excluir_funcionario, name="excluir_funcionario"),

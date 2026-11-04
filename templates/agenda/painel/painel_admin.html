@@ -38,7 +38,8 @@
         .admin-page-head { gap: 14px !important; margin-bottom: 16px !important; }
         .admin-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .admin-page-head p { font-size: 0.85rem; }
-        .admin-page-head > a {
+        .admin-page-head > a,
+        .admin-page-head > button {
             display: flex; align-items: center; justify-content: center; gap: 8px;
             width: 100%; min-height: 44px; border-radius: 10px;
         }
@@ -135,6 +136,22 @@
         .modal-footer { flex-wrap: wrap; }
         .modal-footer > .btn { flex: 1 1 auto; }
     }
+
+    /* ---- Modal de relatório ---- */
+    .rel-section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b7280; margin-bottom: 8px; }
+    .rel-chip { cursor: pointer; margin: 0 6px 8px 0; display: inline-block; }
+    .rel-chip input { position: absolute; opacity: 0; pointer-events: none; }
+    .rel-chip span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: .82rem; font-weight: 600; border: 2px solid transparent; opacity: .45; transition: all .15s; }
+    .rel-chip span::before { content: "\25CB"; font-size: .8rem; }
+    .rel-chip input:checked + span { opacity: 1; border-color: rgba(17,24,39,.35); }
+    .rel-chip input:checked + span::before { content: "\2714"; }
+    .rel-chip input:focus-visible + span { outline: 2px solid #1e3a8a; outline-offset: 2px; }
+    .rel-preset { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 600; color: #374151; }
+    .rel-preset:hover { background: #f3f4f6; }
+    .rel-func-list { max-height: 190px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 12px; background: #f9fafb; }
+    .rel-func-list label { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: .86rem; cursor: pointer; }
+    .rel-link { background: none; border: 0; padding: 0; font-size: .75rem; font-weight: 600; color: #1e3a8a; }
+    .rel-link:hover { text-decoration: underline; }
 </style>
 {% endblock %}
 
@@ -144,9 +161,9 @@
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Painel de Controle Administrativo</h1>
         <p class="text-gray-500 text-sm mb-0">Gestão centralizada do sistema e auditoria de alterações.</p>
     </div>
-    <a href="{% url 'adicionar_funcionario' %}" class="btn-primary-gte text-sm">
-        <i class="bi bi-person-plus-fill"></i> Novo Funcionário
-    </a>
+    <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalRelatorio">
+        <i class="bi bi-file-earmark-excel-fill"></i> Gerar Relatório
+    </button>
 </div>
 
 <!-- Abas Responsivas com Scroll Horizontal (Sem barra vertical) -->
@@ -424,27 +441,37 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
 
 <!-- Modais Administrativos -->
 <div class="modal fade" id="modalExcluirAtribuicao" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
-        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
             {% csrf_token %}
             <input type="hidden" name="acao" value="excluir">
             <input type="hidden" name="atribuicao_id" id="excluir_atribuicao_id">
             
-            <div class="modal-body text-center p-4">
-                <div class="rounded-circle bg-danger-subtle text-danger inline-flex items-center justify-center mb-3" style="width: 60px; height: 60px;">
-                    <i class="bi bi-exclamation-triangle-fill fs-3"></i>
-                </div>
-                <h5 class="font-bold text-dark mb-2">Excluir Atribuição?</h5>
-                <p class="text-muted text-xs mb-3">Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-dark"></strong>.</p>
-                <div class="alert alert-warning py-2 px-3 text-xs border-0 text-start flex items-center mb-0">
-                    <i class="bi bi-info-circle-fill me-2 fs-5"></i>
-                    <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es).</span>
-                </div>
+            <!-- Ícone de Alerta -->
+            <div class="mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
+                <i class="bi bi-trash3-fill text-3xl"></i>
             </div>
 
-            <div class="modal-footer bg-light border-top-0 justify-center gap-2 py-3">
-                <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-danger px-4 rounded-pill font-medium">Sim, Excluir</button>
+            <!-- Título e Descrição -->
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Excluir Atribuição?</h3>
+            <p class="text-sm text-gray-500 mb-4">
+                Você está prestes a excluir a atribuição <strong id="excluir_atribuicao_nome" class="text-gray-900"></strong>.
+            </p>
+
+            <!-- Alerta de Servidores Vinculados -->
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3 text-left mb-6 text-xs sm:text-sm flex items-center gap-3">
+                <i class="bi bi-exclamation-triangle-fill text-amber-600 text-lg flex-shrink-0"></i>
+                <span>Ela será removida de <strong id="excluir_atribuicao_qtd"></strong> servidor(es).</span>
+            </div>
+
+            <!-- Botões de Ação: Vermelho à Esquerda, Cancelar à Direita -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">
+                    Sim, excluir
+                </button>
+                <button type="button" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition text-center" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
             </div>
         </form>
     </div>
@@ -492,6 +519,101 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
         </form>
     </div>
 </div>
+
+<!-- Modal: Gerar Relatório (Excel) -->
+<div class="modal fade" id="modalRelatorio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <form action="{% url 'gerar_relatorio_excel' %}" method="GET" id="formRelatorio" class="modal-content border-0 shadow-lg rounded-2xl">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title font-bold text-base mb-0"><i class="bi bi-file-earmark-excel-fill text-success me-2"></i>Gerar Relatório em Excel</h5>
+                    <small class="text-muted">Escolha o que entra no relatório. O arquivo baixa na hora.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Período -->
+                <div class="mb-4">
+                    <div class="rel-section-title">1. Período</div>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="rel-preset" data-preset="mes">Este mês</button>
+                        <button type="button" class="rel-preset" data-preset="mes_passado">Mês passado</button>
+                        <button type="button" class="rel-preset" data-preset="proximo_mes">Próximo mês</button>
+                        <button type="button" class="rel-preset" data-preset="ano">Este ano</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="rel_data_inicio" class="form-label text-xs font-semibold">De</label>
+                            <input type="date" class="form-control" id="rel_data_inicio" name="data_inicio" required>
+                        </div>
+                        <div>
+                            <label for="rel_data_fim" class="form-label text-xs font-semibold">Até</label>
+                            <input type="date" class="form-control" id="rel_data_fim" name="data_fim" required>
+                        </div>
+                    </div>
+                    <div id="rel_erro" class="text-danger text-xs mt-2" style="display:none;"></div>
+                </div>
+
+                <!-- Tipos -->
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="rel-section-title mb-0">2. Tipos de atividade (tags)</div>
+                        <div class="flex gap-3">
+                            <button type="button" class="rel-link" data-marcar="tipos" data-valor="1">Marcar todos</button>
+                            <button type="button" class="rel-link" data-marcar="tipos" data-valor="0">Limpar</button>
+                        </div>
+                    </div>
+                    <div id="rel_tipos">
+                        {% for tipo in tipos_atividades %}
+                        <label class="rel-chip">
+                            <input type="checkbox" name="tipos" value="{{ tipo.pk }}" checked>
+                            <span style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' }};">{{ tipo.nome }}</span>
+                        </label>
+                        {% empty %}
+                        <span class="text-muted text-sm">Nenhum tipo cadastrado.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Abrangência -->
+                <div class="mb-4">
+                    <div class="rel-section-title">3. Abrangência</div>
+                    <div class="flex flex-col gap-1">
+                        <label class="flex items-center gap-2 text-sm"><input type="radio" name="escopo" value="todos" checked> Servidores + eventos globais (feriados, recessos)</label>
+                        <label class="flex items-center gap-2 text-sm"><input type="radio" name="escopo" value="servidores"> Somente atividades dos servidores (férias, abonos, visitas…)</label>
+                        <label class="flex items-center gap-2 text-sm"><input type="radio" name="escopo" value="globais"> Somente eventos globais (feriados, recessos, eventos escolares)</label>
+                    </div>
+                </div>
+
+                <!-- Servidores -->
+                <div class="mb-1" id="rel_bloco_func">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="rel-section-title mb-0">4. Servidores <span class="text-muted normal-case font-normal" id="rel_func_contador"></span></div>
+                        <div class="flex gap-3">
+                            <button type="button" class="rel-link" data-marcar="funcionarios" data-valor="1">Todos</button>
+                            <button type="button" class="rel-link" data-marcar="funcionarios" data-valor="0">Nenhum</button>
+                        </div>
+                    </div>
+                    <div class="rel-func-list" id="rel_funcs">
+                        {% for func in funcionarios %}
+                        <label>
+                            <input type="checkbox" name="funcionarios" value="{{ func.pk }}" checked>
+                            <span>{{ func.nome }}{% if func.cargo %} <span class="text-muted">· {{ func.cargo }}</span>{% endif %}{% if not func.ativo %} <span class="badge bg-secondary">Inativo</span>{% endif %}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <small class="text-muted">Se nenhum servidor estiver marcado, o filtro por servidor é ignorado (entram todos).</small>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn-primary-gte text-sm"><i class="bi bi-download me-1"></i> Baixar Excel</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -533,6 +655,67 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
         var modal = new bootstrap.Modal(document.getElementById('modalExcluirAtribuicao'));
         modal.show();
     }
+
+
+    // ---------- Relatório Excel ----------
+    (function () {
+        const form = document.getElementById('formRelatorio');
+        if (!form) return;
+        const ini = document.getElementById('rel_data_inicio');
+        const fim = document.getElementById('rel_data_fim');
+        const erro = document.getElementById('rel_erro');
+        const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+        function aplicarPreset(p) {
+            const h = new Date(), a = h.getFullYear(), m = h.getMonth();
+            const faixas = {
+                mes: [new Date(a, m, 1), new Date(a, m + 1, 0)],
+                mes_passado: [new Date(a, m - 1, 1), new Date(a, m, 0)],
+                proximo_mes: [new Date(a, m + 1, 1), new Date(a, m + 2, 0)],
+                ano: [new Date(a, 0, 1), new Date(a, 11, 31)],
+            };
+            const f = faixas[p];
+            if (f) { ini.value = iso(f[0]); fim.value = iso(f[1]); erro.style.display = 'none'; }
+        }
+        aplicarPreset('mes');
+        form.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => aplicarPreset(b.dataset.preset)));
+
+        form.querySelectorAll('[data-marcar]').forEach(b => b.addEventListener('click', () => {
+            form.querySelectorAll('input[name="' + b.dataset.marcar + '"]').forEach(c => c.checked = b.dataset.valor === '1');
+            atualizarContador();
+        }));
+
+        const contador = document.getElementById('rel_func_contador');
+        function atualizarContador() {
+            const todos = form.querySelectorAll('input[name="funcionarios"]');
+            const marcados = form.querySelectorAll('input[name="funcionarios"]:checked');
+            contador.textContent = '(' + marcados.length + ' de ' + todos.length + ')';
+        }
+        form.querySelectorAll('input[name="funcionarios"]').forEach(c => c.addEventListener('change', atualizarContador));
+        atualizarContador();
+
+        // Quando só eventos globais, o filtro por servidor não faz sentido
+        const bloco = document.getElementById('rel_bloco_func');
+        form.querySelectorAll('input[name="escopo"]').forEach(r => r.addEventListener('change', () => {
+            const globais = form.querySelector('input[name="escopo"]:checked').value === 'globais';
+            bloco.style.opacity = globais ? '.4' : '1';
+            bloco.style.pointerEvents = globais ? 'none' : 'auto';
+        }));
+
+        form.addEventListener('submit', function (e) {
+            erro.style.display = 'none';
+            if (!ini.value || !fim.value) {
+                e.preventDefault(); erro.textContent = 'Informe a data inicial e a final.'; erro.style.display = 'block'; return;
+            }
+            if (fim.value < ini.value) {
+                e.preventDefault(); erro.textContent = 'A data final não pode ser anterior à inicial.'; erro.style.display = 'block'; return;
+            }
+            if (!form.querySelector('input[name="tipos"]:checked') && form.querySelectorAll('input[name="tipos"]').length) {
+                e.preventDefault(); erro.textContent = 'Marque pelo menos um tipo de atividade.'; erro.style.display = 'block'; return;
+            }
+            setTimeout(() => bootstrap.Modal.getInstance(document.getElementById('modalRelatorio')).hide(), 400);
+        });
+    })();
 
     function copiarPrompt() {
         const texto = document.getElementById('texto-prompt').innerText;

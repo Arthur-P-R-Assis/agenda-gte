@@ -17,5 +17,7 @@ from .admin_views import (
     adicionar_tipo_atividade,
     editar_tipo_atividade,
     excluir_tipo_atividade,
-    importar_calendario_texto
+    importar_calendario_texto,
+    gerenciar_atribuicoes,
+    gerar_relatorio_excel,
 )
