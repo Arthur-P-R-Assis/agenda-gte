@@ -1,11 +1,19 @@
+import csv
 from datetime import date, timedelta
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Case, When, Value, IntegerField
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 from agenda.models import Atividade, ObservacaoGeral
 from funcionarios.models import Funcionario
+
+# Função auxiliar para identificar tipos de afastamentos/lembretes
+def e_evento_especial(nome_tipo):
+    nome = nome_tipo.lower()
+    return any(k in nome for k in ["abono", "férias", "ferias", "tre"])
+
 
 @login_required(login_url="login")
 def agenda_dia(request):
@@ -30,6 +38,7 @@ def agenda_dia(request):
                 When(tipo__nome__icontains='Abono', then=Value(3)),
                 When(tipo__nome__icontains='Férias', then=Value(4)),
                 When(tipo__nome__icontains='Ferias', then=Value(4)),
+                When(tipo__nome__icontains='TRE', then=Value(5)),
                 default=Value(2),
                 output_field=IntegerField(),
             )
@@ -41,8 +50,7 @@ def agenda_dia(request):
     eventos_especiais = []
     
     for a in atividades_todas:
-        nome_tipo = a.tipo.nome.lower()
-        if "abono" in nome_tipo or "férias" in nome_tipo or "ferias" in nome_tipo:
+        if e_evento_especial(a.tipo.nome):
             eventos_especiais.append(a)
         else:
             atividades.append(a)
@@ -97,6 +105,7 @@ def calendario_mes(request):
                 When(tipo__nome__icontains='Abono', then=Value(3)),
                 When(tipo__nome__icontains='Férias', then=Value(4)),
                 When(tipo__nome__icontains='Ferias', then=Value(4)),
+                When(tipo__nome__icontains='TRE', then=Value(5)),
                 default=Value(2),
                 output_field=IntegerField(),
             )
@@ -178,16 +187,12 @@ def dashboard(request):
 
     atividades_hoje_lista = [
         a for a in atividades_hoje_todas
-        if not ("abono" in a.tipo.nome.lower() or "férias" in a.tipo.nome.lower() or "ferias" in a.tipo.nome.lower())
+        if not e_evento_especial(a.tipo.nome)
     ]
 
     atividades_hoje_count = sum(
         1 for a in atividades_hoje_todas
-        if a.funcionario_id is not None and not (
-            "abono" in a.tipo.nome.lower() or 
-            "férias" in a.tipo.nome.lower() or 
-            "ferias" in a.tipo.nome.lower()
-        )
+        if a.funcionario_id is not None and not e_evento_especial(a.tipo.nome)
     )
 
     # Próximas atividades futuras (apenas tarefas atreladas a um funcionário específico)
@@ -204,8 +209,7 @@ def dashboard(request):
     lembretes = []
 
     for a in proximas_todas:
-        nome_tipo = a.tipo.nome.lower()
-        if "abono" in nome_tipo or "férias" in nome_tipo or "ferias" in nome_tipo:
+        if e_evento_especial(a.tipo.nome):
             lembretes.append(a)
         else:
             proximas_atividades_lista.append(a)
@@ -228,7 +232,7 @@ def dashboard(request):
         atividades_func = [a for a in atividades_hoje_todas if a.funcionario_id == funcionario.id]
 
         ausencia = next(
-            (a for a in atividades_func if "abono" in a.tipo.nome.lower() or "férias" in a.tipo.nome.lower() or "ferias" in a.tipo.nome.lower()),
+            (a for a in atividades_func if e_evento_especial(a.tipo.nome)),
             None
         )
 
@@ -281,8 +285,6 @@ def dashboard(request):
 
     return render(request, "agenda/dashboard.html", contexto)
 
-import csv
-from django.http import HttpResponse
 
 @login_required(login_url="login")
 def gerar_relatorio_mes(request):
@@ -302,7 +304,6 @@ def gerar_relatorio_mes(request):
     proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
     ultimo_dia = proximo_mes - timedelta(days=1)
 
-    # Busca apenas atividades com funcionário vinculado (exclui globais/feriados)
     atividades = (
         Atividade.objects.filter(
             funcionario__isnull=False,
@@ -315,11 +316,11 @@ def gerar_relatorio_mes(request):
         .exclude(tipo__nome__icontains="Abono")
         .exclude(tipo__nome__icontains="Férias")
         .exclude(tipo__nome__icontains="Ferias")
+        .exclude(tipo__nome__icontains="TRE")
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "funcionario__nome")
     )
 
-    # Configura a resposta HTTP para baixar arquivo CSV
     nome_arquivo = f"relatorio_atividades_{data_mes.strftime('%Y_%m')}.csv"
     response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
     response["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
