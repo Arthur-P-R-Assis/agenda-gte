@@ -542,6 +542,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     <div id="rel_erro" class="text-danger text-xs mt-2" style="display:none;"></div>
                 </div>
 
+                <!-- Tipos -->
                 <div class="mb-4">
                     <div class="flex items-center justify-between mb-1">
                         <div class="rel-section-title mb-0">2. Tipos de atividade (tags)</div>
@@ -554,7 +555,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                         {% for tipo in tipos_atividades %}
                         <label class="rel-chip">
                             <input type="checkbox" name="tipos" value="{{ tipo.pk }}" checked>
-                            <span style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' };">{{ tipo.nome }}</span>
+                            <span style="background-color: {{ tipo.cor }}; color: {{ tipo.cor_texto|default:'#111827' }};">{{ tipo.nome }}</span>
                         </label>
                         {% empty %}
                         <span class="text-muted text-sm">Nenhum tipo cadastrado.</span>
