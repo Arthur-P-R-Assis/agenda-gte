@@ -19,6 +19,8 @@ load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-chave-temporaria-local')
+if not os.getenv('SECRET_KEY') and not DEBUG:
+    raise ValueError("A variável de ambiente SECRET_KEY é obrigatória em produção!")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
@@ -53,6 +55,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',  # Compressão de payload para acelerar a web
     'whitenoise.middleware.WhiteNoiseMiddleware',  # Serve arquivos estáticos em produção
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
@@ -83,9 +86,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-# Database Configuration
-# Suporta conexão via DATABASE_URL (Render/Neon) e fallback para banco de dados local (.env)
-
+# Database Configuration (Neon / Pooler / Local)
 DATABASE_URL_ENV = os.getenv('DATABASE_URL')
 
 if DATABASE_URL_ENV:
@@ -93,9 +94,15 @@ if DATABASE_URL_ENV:
         'default': dj_database_url.config(
             default=DATABASE_URL_ENV,
             conn_max_age=600,
-            ssl_require=True
+            conn_health_checks=True,
+            ssl_require=True,
         )
     }
+    DATABASES['default'].setdefault('OPTIONS', {})['connect_timeout'] = 10
+    
+    # Remove a opção customizada do Django para evitar erro no psycopg2 e aplica o comportamento seguro
+    options = DATABASES['default'].get('OPTIONS', {})
+    options.pop('DISABLE_SERVER_SIDE_CURSORS', None)
 else:
     DATABASES = {
         'default': {
@@ -107,6 +114,27 @@ else:
             'PORT': os.getenv('DB_PORT', '5432'),
         }
     }
+
+
+# Otimização de Sessão e Cache
+REDIS_URL = os.getenv("REDIS_URL")
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
+    }
+    SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"  # Zero consultas ao banco para sessão
+
+
+# Segurança e Proxy (Render)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [f"https://{h.lstrip('.')}" for h in ALLOWED_HOSTS if "." in h]
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
 
 # Password validation
@@ -155,12 +183,10 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 # ==============================================================================
 # CONFIGURAÇÕES DO ACTIVE DIRECTORY (django-python3-ldap)
-# Condicionado para ligar apenas se ENABLE_LDAP for True ou se estiver explicitamente ativado
 # ==============================================================================
 
-# No Render (fora da rede), defina ENABLE_LDAP=False nas variáveis de ambiente.
-# Na rede local, pode deixar True ou omitir (já que o padrão por defeito abaixo assume True se preferir, ou False para segurança).
-ENABLE_LDAP = os.getenv('ENABLE_LDAP', 'True').lower() in ('true', '1', 't')
+# Padrão alterado para False para evitar timeout de rede fora do ambiente corporativo (ex: Render)
+ENABLE_LDAP = os.getenv('ENABLE_LDAP', 'False').lower() in ('true', '1', 't')
 
 if ENABLE_LDAP:
     LDAP_AUTH_URL = os.getenv("LDAP_AUTH_URL", "ldap://172.21.0.12:389")
@@ -187,7 +213,7 @@ if ENABLE_LDAP:
         'django.contrib.auth.backends.ModelBackend',
     )
 else:
-    # Fora da rede / No Render: usa apenas a autenticação nativa do banco de dados do Django
+    # Usa apenas a autenticação nativa do banco de dados do Django
     AUTHENTICATION_BACKENDS = (
         'django.contrib.auth.backends.ModelBackend',
     )
@@ -197,14 +223,14 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {
         "console": {
-            "level": "DEBUG",
+            "level": "INFO",  # Reduzido de DEBUG para INFO para limpar poluição no console
             "class": "logging.StreamHandler",
         },
     },
     "loggers": {
         "django_python3_ldap": {
             "handlers": ["console"],
-            "level": "DEBUG",
+            "level": "INFO",
         },
     },
 }

@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Backup Acertado"
+git commit -m "Backup Total"
 git push
 
 #### Exportar BD ####
@@ -15,6 +15,12 @@ python manage.py makemigrations; python manage.py migrate
 
 postgresql://neondb_owner:npg_AFdV1OtSM2zp@ep-mute-firefly-b64443u0-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 
+pg_dump -Fc -v -d postgresql://neondb_owner:npg_AFdV1OtSM2zp@ep-mute-firefly-b64443u0-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require | pg_restore -v --no-owner -d postgresql://neondb_owner:npg_xS1lrU0wDcfK@ep-divine-lake-bfcxrdvl-pooler.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+
+python manage.py migrate
+
+python manage.py loaddata dados_migracao.json
 
 📅 Agenda GTE
 
