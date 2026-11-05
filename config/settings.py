@@ -99,10 +99,11 @@ if DATABASE_URL_ENV:
         )
     }
     DATABASES['default'].setdefault('OPTIONS', {})['connect_timeout'] = 10
-    
-    # Remove a opção customizada do Django para evitar erro no psycopg2 e aplica o comportamento seguro
-    options = DATABASES['default'].get('OPTIONS', {})
-    options.pop('DISABLE_SERVER_SIDE_CURSORS', None)
+
+    # Necessário com o pooler do Neon (pgbouncer em modo transaction):
+    # cursores no servidor (usados por .iterator() / dumpdata) não funcionam nesse modo.
+    # Atenção: essa chave fica no nível de DATABASES['default'], NÃO dentro de OPTIONS.
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 else:
     DATABASES = {
         'default': {

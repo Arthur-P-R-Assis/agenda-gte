@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Backup Total"
+git commit -m "Acertando o backup"
 git push
 
 #### Exportar BD ####

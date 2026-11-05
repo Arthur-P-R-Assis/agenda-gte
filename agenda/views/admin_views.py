@@ -1,12 +1,13 @@
 import logging
-from io import StringIO
+import os
+import tempfile
 from datetime import date, datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.urls import reverse
@@ -22,9 +23,14 @@ logger = logging.getLogger(__name__)
 
 @user_passes_test(e_administrador, login_url="login")
 def exportar_backup_json(request):
-    """Gera um arquivo JSON contendo o backup completo das tabelas do sistema."""
-    out = StringIO()
-    
+    """Gera um arquivo JSON com o backup completo das tabelas do sistema.
+
+    O dump é gravado direto em disco (sem indent) e devolvido via FileResponse,
+    evitando carregar o JSON inteiro na memória (limite de 512 MB no Render).
+    """
+    fd, caminho = tempfile.mkstemp(suffix=".json")
+    os.close(fd)
+
     try:
         # Exporta os dados das aplicações do projeto e usuários
         call_command(
@@ -34,16 +40,15 @@ def exportar_backup_json(request):
             'auth.user',
             'auth.group',
             exclude=['contenttypes', 'auth.permission', 'admin.logentry', 'sessions'],
-            stdout=out,
-            indent=2,
+            output=caminho,
             use_natural_foreign_keys=True,
         )
 
+        arquivo = open(caminho, "rb")
+        os.unlink(caminho)  # no Linux o arquivo segue legível pelo handle aberto
+
         data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
         nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
-
-        resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
-        resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
 
         registrar_log(
             request.user,
@@ -51,9 +56,17 @@ def exportar_backup_json(request):
             "Backup",
             "Efetuou o download do backup completo do banco de dados em JSON"
         )
-        return resposta
+
+        return FileResponse(
+            arquivo,
+            as_attachment=True,
+            filename=nome_arquivo,
+            content_type="application/json; charset=utf-8",
+        )
 
     except Exception as e:
+        if os.path.exists(caminho):
+            os.unlink(caminho)
         logger.error("Erro ao gerar backup JSON: %s", e, exc_info=True)
         messages.error(request, f"Erro ao gerar backup: {str(e)}")
         return redirect("painel_admin")
