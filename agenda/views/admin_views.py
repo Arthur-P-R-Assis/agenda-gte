@@ -39,7 +39,7 @@ def exportar_backup_json(request):
             'agenda',
             'auth.user',
             'auth.group',
-            exclude=['contenttypes', 'auth.permission', 'admin.logentry', 'sessions'],
+            exclude=['contenttypes', 'auth.permission', 'admin.logentry', 'sessions', 'agenda.logsistema'],
             output=caminho,
             use_natural_foreign_keys=True,
         )
