@@ -1,3 +1,4 @@
+from functools import lru_cache
 from pathlib import Path
 from django import forms
 from django.conf import settings
@@ -17,17 +18,28 @@ class TipoAtividadeForm(forms.ModelForm):
         }
 
 
-def carregar_escolas():
-    """Lê o arquivo escolas.txt na raiz do projeto e retorna a lista de opções."""
-    caminho_txt = Path(settings.BASE_DIR) / "escolas.txt"
+@lru_cache(maxsize=1)
+def _ler_escolas(caminho, mtime):
+    """Lê o escolas.txt. O cache é invalidado quando o arquivo muda (mtime)."""
     choices = [("", "- Selecione a escola ou local -")]
+    arquivo = Path(caminho)
+    if arquivo.exists():
+        with open(arquivo, "r", encoding="utf-8") as file:
+            for line in file:
+                escola = line.strip()
+                if escola:
+                    choices.append((escola, escola))
+    return tuple(choices)
 
-    if caminho_txt.exists():
-        with open(caminho_txt, "r", encoding="utf-8") as file:
-            escolas = [line.strip() for line in file if line.strip()]
-            for escola in escolas:
-                choices.append((escola, escola))
-    return choices
+
+def carregar_escolas():
+    """Retorna as opções de escolas do escolas.txt (raiz do projeto), com cache."""
+    caminho = Path(settings.BASE_DIR) / "escolas.txt"
+    try:
+        mtime = caminho.stat().st_mtime
+    except OSError:
+        mtime = 0
+    return list(_ler_escolas(str(caminho), mtime))
 
 
 class AtividadeForm(forms.ModelForm):
@@ -72,5 +84,5 @@ class AtividadeForm(forms.ModelForm):
         # Deixa a data de fim opcional
         self.fields["data_fim"].required = False
 
-        # Carrega a lista de escolas dinâmica a partir do escolas.txt
+        # Carrega a lista de escolas dinâmica a partir do escolas.txt (com cache)
         self.fields["local"].choices = carregar_escolas()

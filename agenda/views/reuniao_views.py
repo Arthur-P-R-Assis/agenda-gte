@@ -55,7 +55,11 @@ def sala_reuniao(request):
     calendario = espacos_inicio + dias + [None] * espacos_fim
     semanas = [calendario[i:i + 7] for i in range(0, len(calendario), 7)]
 
-    todas_reservas = ReservaSala.objects.all().order_by("-data", "-hora_inicio")
+    # Antes: todas as reservas da história. Agora: últimos 60 dias em diante,
+    # para a lista de gestão não crescer sem limite.
+    todas_reservas = ReservaSala.objects.filter(
+        data__gte=hoje - timedelta(days=60)
+    ).order_by("-data", "-hora_inicio")
 
     contexto = {
         "data_mes": data_mes,

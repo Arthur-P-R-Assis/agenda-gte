@@ -13,6 +13,8 @@ class AtividadeAdmin(admin.ModelAdmin):
     list_display = ("funcionario", "tipo", "data_inicio", "data_fim", "local")
     list_filter = ("tipo", "data_inicio")
     search_fields = ("funcionario__nome", "local", "descricao")
+    # funcionario é nullable: sem isto o admin faz 1 query extra por linha
+    list_select_related = ("funcionario", "tipo")
 
 
 @admin.register(ObservacaoGeral)
@@ -26,3 +28,5 @@ class LogSistemaAdmin(admin.ModelAdmin):
     list_display = ("data_hora", "usuario", "acao", "modelo", "descricao")
     list_filter = ("acao", "modelo", "data_hora")
     search_fields = ("usuario__username", "descricao", "modelo")
+    # usuario é nullable: evita 1 query extra por linha
+    list_select_related = ("usuario",)

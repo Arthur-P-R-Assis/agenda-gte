@@ -1,4 +1,4 @@
-#!D:\programação\Calendário GTE - Copia\venv\Scripts\python.exe
+#!D:\programação\Calendário GTE\venv\Scripts\python.exe
 """Extract pdf structure in XML format"""
 
 import logging

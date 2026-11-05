@@ -1,13 +1,12 @@
 import logging
-import os
-import tempfile
+from io import StringIO
 from datetime import date, datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
-from django.http import FileResponse, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.urls import reverse
@@ -23,53 +22,37 @@ logger = logging.getLogger(__name__)
 
 @user_passes_test(e_administrador, login_url="login")
 def exportar_backup_json(request):
-    """Gera um arquivo JSON com o backup completo das tabelas do sistema.
+    """Gera um arquivo JSON contendo o backup completo de todas as tabelas do sistema."""
+    out = StringIO()
+    
+    # Exporta todas as tabelas, exceto as que não fazem sentido em backup
+    # (sessões e log do admin só pesam e podem estourar timeout/memória).
+    call_command(
+        'dumpdata',
+        exclude=[
+            'contenttypes',
+            'auth.permission',
+            'sessions.session',
+            'admin.logentry',
+        ],
+        stdout=out,
+        use_natural_foreign_keys=True,
+        use_natural_primary_keys=True
+    )
 
-    O dump é gravado direto em disco (sem indent) e devolvido via FileResponse,
-    evitando carregar o JSON inteiro na memória (limite de 512 MB no Render).
-    """
-    fd, caminho = tempfile.mkstemp(suffix=".json")
-    os.close(fd)
+    data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
+    nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
 
-    try:
-        # Exporta os dados das aplicações do projeto e usuários
-        call_command(
-            'dumpdata',
-            'funcionarios',
-            'agenda',
-            'auth.user',
-            'auth.group',
-            exclude=['contenttypes', 'auth.permission', 'admin.logentry', 'sessions', 'agenda.logsistema'],
-            output=caminho,
-            use_natural_foreign_keys=True,
-        )
+    resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
 
-        arquivo = open(caminho, "rb")
-        os.unlink(caminho)  # no Linux o arquivo segue legível pelo handle aberto
-
-        data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
-        nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
-
-        registrar_log(
-            request.user,
-            LogSistema.ACTION_CRIACAO,
-            "Backup",
-            "Efetuou o download do backup completo do banco de dados em JSON"
-        )
-
-        return FileResponse(
-            arquivo,
-            as_attachment=True,
-            filename=nome_arquivo,
-            content_type="application/json; charset=utf-8",
-        )
-
-    except Exception as e:
-        if os.path.exists(caminho):
-            os.unlink(caminho)
-        logger.error("Erro ao gerar backup JSON: %s", e, exc_info=True)
-        messages.error(request, f"Erro ao gerar backup: {str(e)}")
-        return redirect("painel_admin")
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_CRIACAO,
+        "Backup",
+        "Efetuou o download do backup completo do banco de dados em JSON"
+    )
+    return resposta
 
 
 @login_required(login_url="login")
@@ -513,13 +496,28 @@ def importar_calendario_texto(request):
             tipo__nome__in=["Feriado", "Férias/Recesso", "Evento Escolar"],
         ).delete()
 
+        tipo_feriado = TipoAtividade.objects.get_or_create(nome="Feriado")[0]
+        tipo_recesso = TipoAtividade.objects.get_or_create(nome="Férias/Recesso")[0]
+        tipo_evento = TipoAtividade.objects.get_or_create(nome="Evento Escolar")[0]
         tipos = {
-            "feriado": TipoAtividade.objects.get_or_create(nome="Feriado")[0],
-            "recesso": TipoAtividade.objects.get_or_create(nome="Férias/Recesso")[0],
-            "evento escolar": TipoAtividade.objects.get_or_create(nome="Evento Escolar")[0],
+            "feriado": tipo_feriado,
+            "recesso": tipo_recesso,
+            # O prompt pede exatamente "Férias/Recesso": antes essa chave não
+            # existia e esses eventos caíam em "Feriado" por engano.
+            "férias/recesso": tipo_recesso,
+            "ferias/recesso": tipo_recesso,
+            "evento escolar": tipo_evento,
         }
 
-        contador_criados = 0
+        # Uma única consulta para saber o que já existe (evita get_or_create por linha)
+        existentes = set(
+            Atividade.objects.filter(
+                funcionario__isnull=True,
+                tipo_id__in={t.pk for t in tipos.values()},
+            ).values_list("data_inicio", "tipo_id", "descricao")
+        )
+
+        novos = []
         linhas = texto_calendario.split("\n")
 
         for linha in linhas:
@@ -541,20 +539,27 @@ def importar_calendario_texto(request):
                 data_inicio = datetime.strptime(dt_ini_str, "%Y-%m-%d").date()
                 data_fim = datetime.strptime(dt_fim_str, "%Y-%m-%d").date() if dt_fim_str else None
                 
-                tipo_obj = tipos.get(tipo_str.lower(), tipos["feriado"])
+                tipo_obj = tipos.get(tipo_str.lower(), tipo_feriado)
 
-                _, criado = Atividade.objects.get_or_create(
+                chave = (data_inicio, tipo_obj.pk, descricao)
+                if chave in existentes:
+                    continue
+                existentes.add(chave)
+
+                novos.append(Atividade(
                     funcionario=None,
                     data_inicio=data_inicio,
+                    data_fim=data_fim,
                     tipo=tipo_obj,
                     descricao=descricao,
-                    defaults={"data_fim": data_fim},
-                )
-                if criado:
-                    contador_criados += 1
+                ))
             except Exception as exc:
                 logger.error("Erro ao processar linha do calendário '%s': %s", linha, exc)
                 continue
+
+        # Um único INSERT em lote em vez de 1-2 consultas por linha
+        Atividade.objects.bulk_create(novos)
+        contador_criados = len(novos)
 
         registrar_log(
             request.user,

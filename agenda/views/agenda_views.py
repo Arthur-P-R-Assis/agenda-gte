@@ -15,6 +15,11 @@ def e_evento_especial(nome_tipo):
     return any(k in nome for k in ["abono", "férias", "ferias", "tre"])
 
 
+# Janela (em dias) usada no dashboard para "próximas atividades" e lembretes.
+# Evita carregar todas as atividades futuras do banco a cada acesso.
+JANELA_PROXIMAS_DIAS = 90
+
+
 @login_required(login_url="login")
 def agenda_dia(request):
     data_str = request.GET.get("data")
@@ -199,6 +204,7 @@ def dashboard(request):
     proximas_todas = (
         Atividade.objects.filter(
             data_inicio__gt=hoje,
+            data_inicio__lte=hoje + timedelta(days=JANELA_PROXIMAS_DIAS),
             funcionario__isnull=False
         )
         .select_related("funcionario", "tipo")

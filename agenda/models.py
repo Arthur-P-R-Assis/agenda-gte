@@ -60,6 +60,10 @@ class Atividade(models.Model):
         ordering = ["-data_inicio", "funcionario__nome"]
         verbose_name = "Atividade"
         verbose_name_plural = "Atividades"
+        indexes = [
+            # Consultas de sobreposição de período (calendário, agenda do dia, relatórios)
+            models.Index(fields=["data_inicio", "data_fim"], name="atividade_periodo_idx"),
+        ]
 
     def __str__(self):
         if self.funcionario:
@@ -111,7 +115,8 @@ class LogSistema(models.Model):
     acao = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name="Ação")
     modelo = models.CharField(max_length=50, verbose_name="Item Modificado")
     descricao = models.TextField(verbose_name="Descrição da Alteração")
-    data_hora = models.DateTimeField(auto_now_add=True, verbose_name="Data/Hora")
+    # db_index: a tabela só cresce e o Meta.ordering usa este campo
+    data_hora = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Data/Hora")
 
     class Meta:
         ordering = ["-data_hora"]
@@ -134,7 +139,7 @@ class CalendarioEscolarUpload(models.Model):
 
 class ReservaSala(models.Model):
     solicitante = models.CharField(
-        max_length=150, 
+        max_length=150,
         verbose_name="Solicitante / Setor"
     )
     titulo = models.CharField(max_length=150, verbose_name="Título / Assunto da Reunião")

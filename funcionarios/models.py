@@ -122,5 +122,11 @@ class Funcionario(models.Model):
 
     @property
     def lista_atribuicoes(self):
-        """Retorna os nomes das atribuições vinculadas numa lista de strings."""
-        return list(self.atribuicoes.values_list("nome", flat=True))
+        """
+        Retorna os nomes das atribuições vinculadas numa lista de strings.
+
+        Usa .all() (e não values_list) para respeitar um prefetch_related
+        feito pela view: em listas, evita 1 consulta por funcionário.
+        A ordenação vem do Meta.ordering de Atribuicao (por nome).
+        """
+        return [a.nome for a in self.atribuicoes.all()]
