@@ -22,32 +22,41 @@ logger = logging.getLogger(__name__)
 
 @user_passes_test(e_administrador, login_url="login")
 def exportar_backup_json(request):
-    """Gera um arquivo JSON contendo o backup completo de todas as tabelas do sistema."""
+    """Gera um arquivo JSON contendo o backup completo das tabelas do sistema."""
     out = StringIO()
     
-    # Ao não especificar apps e usar exclude, ele exporta TODAS as tabelas do banco no Neon
-    call_command(
-        'dumpdata',
-        exclude=['contenttypes', 'auth.permission'],
-        stdout=out,
-        indent=2,
-        use_natural_foreign_keys=True,
-        use_natural_primary_keys=True
-    )
+    try:
+        # Exporta os dados das aplicações do projeto e usuários
+        call_command(
+            'dumpdata',
+            'funcionarios',
+            'agenda',
+            'auth.user',
+            'auth.group',
+            exclude=['contenttypes', 'auth.permission', 'admin.logentry', 'sessions'],
+            stdout=out,
+            indent=2,
+            use_natural_foreign_keys=True,
+        )
 
-    data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
-    nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
+        data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
+        nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
 
-    resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
-    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+        resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
+        resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
 
-    registrar_log(
-        request.user,
-        LogSistema.ACTION_CRIACAO,
-        "Backup",
-        "Efetuou o download do backup completo do banco de dados em JSON"
-    )
-    return resposta
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_CRIACAO,
+            "Backup",
+            "Efetuou o download do backup completo do banco de dados em JSON"
+        )
+        return resposta
+
+    except Exception as e:
+        logger.error("Erro ao gerar backup JSON: %s", e, exc_info=True)
+        messages.error(request, f"Erro ao gerar backup: {str(e)}")
+        return redirect("painel_admin")
 
 
 @login_required(login_url="login")

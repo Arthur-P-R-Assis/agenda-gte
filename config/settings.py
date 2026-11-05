@@ -17,13 +17,13 @@ load_dotenv(BASE_DIR / '.env')
 
 # Quick-start development settings - unsuitable for production
 
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-chave-temporaria-local')
 if not os.getenv('SECRET_KEY') and not DEBUG:
     raise ValueError("A variável de ambiente SECRET_KEY é obrigatória em produção!")
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
 
 # Configuração flexível de hosts autorizados (incluindo Render)
 allowed_hosts_env = os.getenv('ALLOWED_HOSTS', '')
