@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Acertando o backup 3"
+git commit -m "Testando"
 git push
 
 npm run build:css
