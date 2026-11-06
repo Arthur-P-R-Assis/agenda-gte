@@ -33,7 +33,7 @@
             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                 <div>
                     <h2 class="fw-bold mb-0" style="font-size: 1.4rem; color: #111827;">{{ titulo }}</h2>
-                    <p class="text-muted mb-0 small">Escolha o nome e as cores para identificar essa atividade nos calendários.</p>
+                    <p class="text-muted mb-0 small">Escolha o nome, a categoria e as cores para identificar essa atividade nos calendários.</p>
                 </div>
             </div>
 
@@ -52,6 +52,31 @@
                     {{ form.nome }}
                     {% if form.nome.errors %}
                         <div class="text-danger small mt-1">{{ form.nome.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Categoria -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Categoria</label>
+                    <div class="d-flex flex-column gap-2">
+                        {% for radio in form.categoria %}
+                        <label for="{{ radio.id_for_label }}" class="border rounded-3 p-3 d-flex align-items-start gap-2 mb-0" style="cursor: pointer;">
+                            <span class="pt-1">{{ radio.tag }}</span>
+                            <span>
+                                <strong class="d-block" style="font-size: 0.9rem;">{{ radio.choice_label }}</strong>
+                                <span class="text-muted small">
+                                    {% if radio.data.value == "afastamento" %}
+                                        Abono, férias, TRE, atestado... Não conta como tarefa e, na situação da equipe, aparece o nome do afastamento em vez de "Ocupado".
+                                    {% else %}
+                                        Tarefa de trabalho. Aparece em "Atividades de hoje" e "Próximas atividades" e deixa o servidor como "Ocupado".
+                                    {% endif %}
+                                </span>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% if form.categoria.errors %}
+                        <div class="text-danger small mt-1">{{ form.categoria.errors }}</div>
                     {% endif %}
                 </div>
 
