@@ -263,6 +263,7 @@ def dashboard(request):
             "funcionario": funcionario,
             "situacao": situacao,
             "texto_situacao": texto_situacao,
+            "tipo_ausencia": ausencia.tipo if ausencia else None,
             "ocupado": bool(atividade_trabalho),
             "atividades": atividades_func,
         })

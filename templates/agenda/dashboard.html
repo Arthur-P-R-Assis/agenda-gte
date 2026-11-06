@@ -213,7 +213,7 @@
                     </div>
                 </div>
                 {% if item.situacao == 'ausencia' %}
-                    <div class="status-badge status-ausencia"><div class="dot" style="background-color: #6b21a8;"></div> {{ item.texto_situacao }}</div>
+                    <div class="status-badge status-ausencia" style="background-color: {{ item.tipo_ausencia.cor|default:'#f3e8ff' }}; color: {{ item.tipo_ausencia.cor_texto|default:'#6b21a8' }};"><div class="dot" style="background-color: {{ item.tipo_ausencia.cor_texto|default:'#6b21a8' }};"></div> {{ item.texto_situacao }}</div>
                 {% elif item.situacao == 'ocupado' %}
                     <div class="status-badge status-ocupado"><div class="dot" style="background-color: #b45309;"></div> {{ item.texto_situacao }}</div>
                 {% elif item.situacao == 'fora' %}
@@ -240,14 +240,14 @@
 
         {% if lembretes %}
             {% for lembrete in lembretes %}
-            <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card">
+            <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card" style="border-left-color: {{ lembrete.tipo.cor_texto|default:'#8b5cf6' }};">
                 <div class="flex items-center min-w-0 me-2">
-                    <div class="bg-purple-100 text-purple-900 text-center rounded-lg p-2 min-w-[52px] shrink-0 font-bold text-lg leading-none me-3" style="flex-shrink: 0;">
+                    <div class="text-center rounded-lg p-2 min-w-[52px] shrink-0 font-bold text-lg leading-none me-3" style="flex-shrink: 0; background-color: {{ lembrete.tipo.cor }}; color: {{ lembrete.tipo.cor_texto|default:'#111827' }};">
                         <span class="block text-[10px] uppercase font-semibold mb-0.5">{{ lembrete.data_inicio|date:"M" }}</span>
                         {{ lembrete.data_inicio|date:"d" }}
                     </div>
                     <div class="min-w-0">
-                        <div class="font-semibold text-purple-900 text-sm">{{ lembrete.tipo.nome }}</div>
+                        <div class="font-semibold text-sm" style="color: {{ lembrete.tipo.cor_texto|default:'#111827' }};">{{ lembrete.tipo.nome }}</div>
                         <div class="text-xs text-gray-500 flex flex-wrap items-center gap-1">
                             <i class="bi bi-person"></i> {{ lembrete.funcionario.nome }}
                             {% if lembrete.data_fim and lembrete.data_fim != lembrete.data_inicio %}
@@ -256,7 +256,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="bg-purple-100 text-purple-900 text-xs font-semibold px-2.5 py-1 rounded-full date-pill-badge">
+                <div class="text-xs font-semibold px-2.5 py-1 rounded-full date-pill-badge" style="background-color: {{ lembrete.tipo.cor }}; color: {{ lembrete.tipo.cor_texto|default:'#111827' }};">
                     {{ lembrete.data_inicio|date:"d M" }}
                 </div>
             </a>
