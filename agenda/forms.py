@@ -10,9 +10,10 @@ from funcionarios.models import Funcionario
 class TipoAtividadeForm(forms.ModelForm):
     class Meta:
         model = TipoAtividade
-        fields = ['nome', 'cor', 'cor_texto']
+        fields = ['nome', 'categoria', 'cor', 'cor_texto']
         widgets = {
             'nome': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: Reunião, Abono'}),
+            'categoria': forms.RadioSelect(),
             'cor': forms.TextInput(attrs={'class': 'form-control form-control-color', 'type': 'color'}),
             'cor_texto': forms.TextInput(attrs={'class': 'form-control form-control-color', 'type': 'color'}),
         }

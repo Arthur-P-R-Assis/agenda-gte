@@ -6,14 +6,32 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from agenda.models import Atividade, ObservacaoGeral
+from agenda.models import Atividade, ObservacaoGeral, TipoAtividade
 from funcionarios.models import Funcionario
 
-# Função auxiliar para identificar tipos de afastamentos/lembretes
-def e_evento_especial(nome_tipo):
-    nome = nome_tipo.lower()
-    return any(k in nome for k in ["abono", "férias", "ferias", "tre"])
+def e_evento_especial(tipo):
+    """True quando o tipo é um afastamento (abono, férias, TRE, atestado...).
 
+    Aceita um TipoAtividade. A classificação é definida pelo administrador
+    no cadastro do tipo (campo `categoria`), e não mais pelo nome.
+    """
+    return tipo.e_afastamento
+
+
+def _anotar_ordem_exibicao(queryset):
+    """Ordena: eventos globais -> atividades -> afastamentos."""
+    return queryset.annotate(
+        ordem_exibicao=Case(
+            When(funcionario__isnull=True, then=Value(1)),
+            When(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO, then=Value(3)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
+    ).order_by("ordem_exibicao", "tipo__nome", "funcionario__nome")
+
+
+# Quantidade máxima de lembretes exibidos no dashboard.
+LIMITE_LEMBRETES = 5
 
 # Janela (em dias) usada no dashboard para "próximas atividades" e lembretes.
 # Evita carregar todas as atividades futuras do banco a cada acesso.
@@ -31,31 +49,19 @@ def agenda_dia(request):
     else:
         data = timezone.localdate()
 
-    atividades_todas = (
+    atividades_todas = _anotar_ordem_exibicao(
         Atividade.objects.filter(
             Q(data_inicio=data, data_fim__isnull=True) |
             Q(data_inicio__lte=data, data_fim__gte=data)
         )
         .select_related("funcionario", "tipo")
-        .annotate(
-            ordem_exibicao=Case(
-                When(funcionario__isnull=True, then=Value(1)),
-                When(tipo__nome__icontains='Abono', then=Value(3)),
-                When(tipo__nome__icontains='Férias', then=Value(4)),
-                When(tipo__nome__icontains='Ferias', then=Value(4)),
-                When(tipo__nome__icontains='TRE', then=Value(5)),
-                default=Value(2),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("ordem_exibicao", "tipo__nome", "funcionario__nome")
     )
 
     atividades = []
     eventos_especiais = []
     
     for a in atividades_todas:
-        if e_evento_especial(a.tipo.nome):
+        if e_evento_especial(a.tipo):
             eventos_especiais.append(a)
         else:
             atividades.append(a)
@@ -98,24 +104,12 @@ def calendario_mes(request):
     proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
     ultimo_dia = proximo_mes - timedelta(days=1)
 
-    atividades = (
+    atividades = _anotar_ordem_exibicao(
         Atividade.objects.filter(
             Q(data_inicio__range=(primeiro_dia, ultimo_dia), data_fim__isnull=True) |
             Q(data_inicio__lte=ultimo_dia, data_fim__gte=primeiro_dia)
         )
         .select_related("funcionario", "tipo")
-        .annotate(
-            ordem_exibicao=Case(
-                When(funcionario__isnull=True, then=Value(1)),
-                When(tipo__nome__icontains='Abono', then=Value(3)),
-                When(tipo__nome__icontains='Férias', then=Value(4)),
-                When(tipo__nome__icontains='Ferias', then=Value(4)),
-                When(tipo__nome__icontains='TRE', then=Value(5)),
-                default=Value(2),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("ordem_exibicao", "tipo__nome", "funcionario__nome")
     )
 
     aniversariantes_mes = Funcionario.objects.filter(
@@ -192,12 +186,12 @@ def dashboard(request):
 
     atividades_hoje_lista = [
         a for a in atividades_hoje_todas
-        if not e_evento_especial(a.tipo.nome)
+        if not e_evento_especial(a.tipo)
     ]
 
     atividades_hoje_count = sum(
         1 for a in atividades_hoje_todas
-        if a.funcionario_id is not None and not e_evento_especial(a.tipo.nome)
+        if a.funcionario_id is not None and not e_evento_especial(a.tipo)
     )
 
     # Próximas atividades futuras (apenas tarefas atreladas a um funcionário específico)
@@ -215,7 +209,7 @@ def dashboard(request):
     lembretes = []
 
     for a in proximas_todas:
-        if e_evento_especial(a.tipo.nome):
+        if e_evento_especial(a.tipo):
             lembretes.append(a)
         else:
             proximas_atividades_lista.append(a)
@@ -238,12 +232,14 @@ def dashboard(request):
         atividades_func = [a for a in atividades_hoje_todas if a.funcionario_id == funcionario.id]
 
         ausencia = next(
-            (a for a in atividades_func if e_evento_especial(a.tipo.nome)),
+            (a for a in atividades_func if e_evento_especial(a.tipo)),
             None
         )
 
+        # Só conta como "ocupado" quem tem ao menos uma atividade de trabalho
+        # (afastamentos nunca entram, mesmo havendo mais de um no dia).
         atividade_trabalho = next(
-            (a for a in atividades_func if a != ausencia),
+            (a for a in atividades_func if not e_evento_especial(a.tipo)),
             None
         )
 
@@ -282,7 +278,7 @@ def dashboard(request):
         "atividades_hoje_count": atividades_hoje_count,
         "proximas_atividades": proximas_atividades_exibicao,
         "proximas_atividades_count": proximas_atividades_count,
-        "lembretes": lembretes[:10],
+        "lembretes": lembretes[:LIMITE_LEMBRETES],
         "observacao": observacao,
         "situacao_funcionarios": situacao_funcionarios,
         "total_funcionarios": len(situacao_funcionarios),
@@ -319,10 +315,7 @@ def gerar_relatorio_mes(request):
             Q(data_fim__isnull=True, data_inicio__gte=primeiro_dia) |
             Q(data_fim__gte=primeiro_dia)
         )
-        .exclude(tipo__nome__icontains="Abono")
-        .exclude(tipo__nome__icontains="Férias")
-        .exclude(tipo__nome__icontains="Ferias")
-        .exclude(tipo__nome__icontains="TRE")
+        .exclude(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "funcionario__nome")
     )

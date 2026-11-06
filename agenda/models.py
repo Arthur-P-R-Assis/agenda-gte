@@ -5,7 +5,24 @@ from funcionarios.models import Funcionario
 
 
 class TipoAtividade(models.Model):
+    CATEGORIA_ATIVIDADE = "atividade"
+    CATEGORIA_AFASTAMENTO = "afastamento"
+    CATEGORIA_CHOICES = [
+        (CATEGORIA_ATIVIDADE, "Atividade"),
+        (CATEGORIA_AFASTAMENTO, "Afastamento"),
+    ]
+
     nome = models.CharField(max_length=50, unique=True, verbose_name="Nome do Tipo")
+    categoria = models.CharField(
+        max_length=20,
+        choices=CATEGORIA_CHOICES,
+        default=CATEGORIA_ATIVIDADE,
+        verbose_name="Categoria",
+        help_text=(
+            "Afastamentos (abono, férias, TRE, atestado...) não contam como tarefa "
+            "e aparecem na situação da equipe com o nome do tipo."
+        ),
+    )
     cor = models.CharField(
         max_length=7,
         default="#eff6ff",
@@ -26,6 +43,10 @@ class TipoAtividade(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def e_afastamento(self):
+        return self.categoria == self.CATEGORIA_AFASTAMENTO
 
 
 class Atividade(models.Model):
