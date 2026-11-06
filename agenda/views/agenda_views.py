@@ -7,7 +7,9 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from agenda.models import Atividade, ObservacaoGeral, TipoAtividade
+from agenda.utils import limites_mes, parse_mes
 from funcionarios.models import Funcionario
+
 
 def e_evento_especial(tipo):
     """True quando o tipo é um afastamento (abono, férias, TRE, atestado...).
@@ -59,7 +61,7 @@ def agenda_dia(request):
 
     atividades = []
     eventos_especiais = []
-    
+
     for a in atividades_todas:
         if e_evento_especial(a.tipo):
             eventos_especiais.append(a)
@@ -89,20 +91,8 @@ def agenda_dia(request):
 @login_required(login_url="login")
 def calendario_mes(request):
     hoje = timezone.localdate()
-    mes_str = request.GET.get("mes")
-
-    if mes_str:
-        try:
-            ano, mes = map(int, mes_str.split("-"))
-            data_mes = date(ano, mes, 1)
-        except (ValueError, TypeError):
-            data_mes = hoje.replace(day=1)
-    else:
-        data_mes = hoje.replace(day=1)
-
-    primeiro_dia = data_mes
-    proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
-    ultimo_dia = proximo_mes - timedelta(days=1)
+    data_mes = parse_mes(request.GET.get("mes"), hoje)
+    primeiro_dia, ultimo_dia = limites_mes(data_mes)
 
     atividades = _anotar_ordem_exibicao(
         Atividade.objects.filter(
@@ -121,6 +111,12 @@ def calendario_mes(request):
     for f in aniversariantes_mes:
         if f.dia_aniversario:
             aniversariantes_por_dia.setdefault(f.dia_aniversario, []).append(f)
+
+    # Observações do mês (uma por dia): exibidas no topo de cada célula do calendário
+    observacoes_por_dia = {
+        o.data: o
+        for o in ObservacaoGeral.objects.filter(data__range=(primeiro_dia, ultimo_dia))
+    }
 
     atividades_por_dia = {}
     for atividade in atividades:
@@ -148,6 +144,7 @@ def calendario_mes(request):
         dias.append({
             "numero": numero,
             "data": data_atual,
+            "observacao": observacoes_por_dia.get(data_atual),
             "atividades": atividades_por_dia.get(data_atual, []),
             "aniversariantes": aniversariantes_por_dia.get(numero, []),
         })
@@ -162,8 +159,8 @@ def calendario_mes(request):
     contexto = {
         "data_mes": data_mes,
         "semanas": semanas,
-        "mes_anterior": date(data_mes.year - 1, 12, 1) if data_mes.month == 1 else date(data_mes.year, data_mes.month - 1, 1),
-        "mes_seguinte": date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1),
+        "mes_anterior": (primeiro_dia - timedelta(days=1)).replace(day=1),
+        "mes_seguinte": ultimo_dia + timedelta(days=1),
         "pagina_atual": "calendario",
         "hoje": hoje,
     }
@@ -291,21 +288,9 @@ def dashboard(request):
 
 @login_required(login_url="login")
 def gerar_relatorio_mes(request):
-    mes_str = request.GET.get("mes")
     hoje = timezone.localdate()
-
-    if mes_str:
-        try:
-            ano, mes = map(int, mes_str.split("-"))
-            data_mes = date(ano, mes, 1)
-        except (ValueError, TypeError):
-            data_mes = hoje.replace(day=1)
-    else:
-        data_mes = hoje.replace(day=1)
-
-    primeiro_dia = data_mes
-    proximo_mes = date(data_mes.year + 1, 1, 1) if data_mes.month == 12 else date(data_mes.year, data_mes.month + 1, 1)
-    ultimo_dia = proximo_mes - timedelta(days=1)
+    data_mes = parse_mes(request.GET.get("mes"), hoje)
+    primeiro_dia, ultimo_dia = limites_mes(data_mes)
 
     atividades = (
         Atividade.objects.filter(

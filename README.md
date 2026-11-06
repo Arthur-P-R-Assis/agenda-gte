@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Procfile"
+git commit -m "Atualização visual dashboard"
 git push
 
 npm run build:css

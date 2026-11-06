@@ -5,6 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from agenda.forms import AtividadeForm
 from agenda.models import Atividade, LogSistema, ObservacaoGeral
@@ -141,6 +142,25 @@ def excluir_atividade(request, pk):
 
 
 @login_required(login_url="login")
+@require_POST
+def excluir_observacao(request, data):
+    """Apaga a observação geral de um dia e volta para a tela de onde o usuário veio."""
+    data_obj = parse_date(data)
+    if data_obj is None:
+        raise Http404("Data inválida.")
+
+    observacao = get_object_or_404(ObservacaoGeral, data=data_obj)
+    observacao.delete()
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_EXCLUSAO,
+        "Observação Geral",
+        f"Excluiu a observação do dia {data_obj:%d/%m/%Y}"
+    )
+    return redirect(_destino_informado(request) or url_agenda_dia(data_obj))
+
+
+@login_required(login_url="login")
 def editar_observacao(request, data):
     data_obj = parse_date(data)
     if data_obj is None:
@@ -177,7 +197,7 @@ def editar_observacao(request, data):
         "agenda/observacao_form.html",
         {
             "observacao": observacao,
-            "data": data,
+            "data": data_obj,
             "cancel_url": next_url or url_agenda_dia(data_obj),
             "next_url": next_url or "",
         }

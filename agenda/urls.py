@@ -2,6 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from . import views
 from .views import agenda_views, reuniao_views
+from .views.atividade_views import excluir_observacao
 from .views.admin_views import (
     atribuicoes_equipe,
     editar_atribuicao,
@@ -26,7 +27,7 @@ urlpatterns = [
     # Rota Principal "/" abre o Calendário
     path("", views.calendario_mes, name="calendario_mes"),
     path("mes/", RedirectView.as_view(url="/", permanent=False)),
-    
+
     # Demais visualizações
     path("dashboard/", views.dashboard, name="dashboard"),
     path("agenda-dia/", views.agenda_dia, name="agenda_dia"),
@@ -54,12 +55,13 @@ urlpatterns = [
     path("painel-admin/tipo-atividade/adicionar/", adicionar_tipo_atividade, name="adicionar_tipo_atividade"),
     path("painel-admin/tipo-atividade/<int:pk>/editar/", editar_tipo_atividade, name="editar_tipo_atividade"),
     path("painel-admin/tipo-atividade/<int:pk>/excluir/", excluir_tipo_atividade, name="excluir_tipo_atividade"),
-    
+
     # Atividades e Observações
     path("atividade/adicionar/", views.adicionar_atividade, name="adicionar_atividade"),
     path("atividade/<int:pk>/editar/", views.editar_atividade, name="editar_atividade"),
     path("atividade/<int:pk>/excluir/", views.excluir_atividade, name="excluir_atividade"),
     path("observacao/<str:data>/", views.editar_observacao, name="editar_observacao"),
+    path("observacao/<str:data>/excluir/", excluir_observacao, name="excluir_observacao"),
 
     # Importação do Calendário Escolar via Texto Inteligente (IA)
     path("admin-painel/importar-calendario-texto/", importar_calendario_texto, name="importar_calendario_texto"),

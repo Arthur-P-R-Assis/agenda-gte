@@ -5,61 +5,222 @@
 
 {% block extra_css %}
 <style>
-    .form-card {
+    .obs-card {
         background: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 16px;
-        padding: 32px 40px;
         box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
     }
-    .form-label {
-        font-size: 0.9rem;
-        margin-bottom: 6px;
-        color: #374151;
+
+    /* ---------- Cabeçalho ---------- */
+    .obs-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 24px 32px;
+        background: #fffbeb;
+        border-bottom: 1px solid #fde68a;
     }
-    .form-control {
+    .obs-head-icon {
+        width: 48px; height: 48px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 12px;
+        background: #fef3c7; color: #d97706;
+        font-size: 1.4rem;
+    }
+    .obs-title { font-size: 1.5rem; font-weight: 700; color: #111827; line-height: 1.2; margin: 0 0 4px; }
+    .obs-date { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.9rem; color: #92400e; font-weight: 500; }
+
+    .obs-status {
+        margin-left: auto; flex-shrink: 0;
+        padding: 4px 12px; border-radius: 999px;
+        font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+    }
+    .obs-status-novo { background: #eff6ff; color: #1e40af; }
+    .obs-status-existente { background: #fef3c7; color: #b45309; }
+
+    /* ---------- Corpo ---------- */
+    .obs-body { padding: 28px 32px 8px; }
+    .obs-label { display: block; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; color: #374151; }
+
+    .obs-textarea {
+        width: 100%;
+        min-height: 180px;
+        padding: 14px 16px;
         font-size: 0.95rem;
-        padding: 0.55rem 0.85rem;
-        border-radius: 0.5rem;
+        line-height: 1.6;
+        color: #111827;
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 12px;
+        resize: vertical;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .obs-textarea::placeholder { color: #9ca3af; }
+    .obs-textarea:focus {
+        outline: none;
+        border-color: #d97706;
+        box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.15);
+    }
+
+    .obs-meta {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-top: 8px; font-size: 0.78rem; color: #6b7280;
+    }
+    .obs-hint { display: flex; align-items: center; gap: 6px; }
+    .obs-counter { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* ---------- Rodapé de ações ---------- */
+    .obs-actions {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-top: 24px; padding: 18px 32px;
+        background: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+    }
+    .obs-actions-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+    .btn-obs-danger {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem; font-weight: 500;
+        color: #dc2626; background: #ffffff;
+        border: 1px solid #fecaca; border-radius: 0.5rem;
+        cursor: pointer;
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+    .btn-obs-danger:hover { background: #fef2f2; border-color: #f87171; }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 639.98px) {
+        .obs-head { padding: 18px 16px; gap: 12px; flex-wrap: wrap; }
+        .obs-head-icon { width: 42px; height: 42px; font-size: 1.2rem; }
+        .obs-title { font-size: 1.25rem; }
+        .obs-status { margin-left: 0; }
+        .obs-body { padding: 20px 16px 4px; }
+        .obs-textarea { min-height: 150px; }
+        .obs-actions { flex-direction: column-reverse; align-items: stretch; padding: 16px; }
+        .obs-actions-right { flex-direction: column-reverse; margin-left: 0; width: 100%; }
+        .obs-actions .btn,
+        .obs-actions .btn-primary-gte,
+        .obs-actions .btn-obs-danger { width: 100%; justify-content: center; min-height: 44px; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <div class="form-card">
-            <!-- Cabeçalho com o mesmo tamanho de fonte do formulário de atividades -->
-            <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom">
-                <div>
-                    <h2 class="fw-bold mb-1" style="font-size: 1.6rem; color: #111827;">Observação do dia</h2>
-                    <p class="text-muted mb-0">
-                        <i class="bi bi-calendar3 me-1"></i>
-                        Data: <strong>{% if data.strftime %}{{ data|date:"d/m/Y" }}{% else %}{{ data }}{% endif %}</strong>
-                    </p>
-                </div>
-            </div>
+<div class="obs-card">
 
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ cancel_url|default:'' }}">
-
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">Texto da Observação</label>
-                    <textarea name="texto" class="form-control" rows="6" placeholder="Digite a observação do dia...">{% if observacao %}{{ observacao.texto }}{% endif %}</textarea>
-                </div>
-
-                <!-- Botões de Ação com o mesmo alinhamento, preenchimento e linha superior -->
-                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                    <button type="submit" class="btn-primary-gte px-4 py-2">
-                        <i class="bi bi-check-lg me-1"></i> Salvar observação
-                    </button>
-                    <a href="{{ cancel_url|default:'/' }}" class="btn btn-outline-secondary px-4 py-2">
-                        Cancelar
-                    </a>
-                </div>
-            </form>
+    <!-- Cabeçalho -->
+    <div class="obs-head">
+        <div class="obs-head-icon"><i class="bi bi-file-earmark-text"></i></div>
+        <div>
+            <h1 class="obs-title">Observação do dia</h1>
+            <p class="obs-date">
+                <i class="bi bi-calendar3"></i>
+                {{ data|date:"l, d \d\e F \d\e Y"|capfirst }}
+            </p>
         </div>
+        {% if observacao %}
+            <span class="obs-status obs-status-existente"><i class="bi bi-pencil-square me-1"></i>Editando</span>
+        {% else %}
+            <span class="obs-status obs-status-novo"><i class="bi bi-plus-lg me-1"></i>Nova observação</span>
+        {% endif %}
     </div>
+
+    <!-- Formulário principal -->
+    <form method="post" id="form-observacao">
+        {% csrf_token %}
+        <input type="hidden" name="next_url" value="{{ next_url|default:cancel_url }}">
+
+        <div class="obs-body">
+            <label for="id_texto" class="obs-label">Texto da observação</label>
+            <textarea
+                id="id_texto"
+                name="texto"
+                class="obs-textarea"
+                rows="7"
+                placeholder="Digite a observação do dia (avisos gerais, recados, lembretes para a equipe...)"
+                autofocus>{% if observacao %}{{ observacao.texto }}{% endif %}</textarea>
+
+            <div class="obs-meta">
+                <span class="obs-hint">
+                    <i class="bi bi-info-circle"></i>
+                    {% if observacao %}
+                        Deixe em branco e salve para remover a observação.
+                    {% else %}
+                        Aparece no topo da agenda do dia e no calendário.
+                    {% endif %}
+                </span>
+                <span class="obs-counter" id="contador-texto">0 caracteres</span>
+            </div>
+        </div>
+
+        <!-- Ações -->
+        <div class="obs-actions">
+            {% if observacao %}
+                {# O botão fica aqui, mas pertence ao formulário de exclusão (atributo form), pois formulários não podem ser aninhados #}
+                <button type="submit" form="form-excluir-observacao" class="btn-obs-danger">
+                    <i class="bi bi-trash"></i> Apagar observação
+                </button>
+            {% endif %}
+
+            <div class="obs-actions-right">
+                <a href="{{ cancel_url|default:'/' }}" class="btn btn-outline-secondary px-4 py-2">Cancelar</a>
+                <button type="submit" class="btn-primary-gte px-4 py-2" id="btn-salvar-obs">
+                    <i class="bi bi-check-lg me-1"></i> Salvar observação
+                </button>
+            </div>
+        </div>
+    </form>
+
+    {% if observacao %}
+    <!-- Formulário de exclusão (separado do principal) -->
+    <form method="post"
+          id="form-excluir-observacao"
+          action="{% url 'excluir_observacao' data|date:'Y-m-d' %}"
+          onsubmit="return confirm('Apagar a observação deste dia? Esta ação não pode ser desfeita.');">
+        {% csrf_token %}
+        <input type="hidden" name="next_url" value="{{ next_url|default:cancel_url }}">
+    </form>
+    {% endif %}
+
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('form-observacao');
+        const campo = document.getElementById('id_texto');
+        const contador = document.getElementById('contador-texto');
+        const botaoSalvar = document.getElementById('btn-salvar-obs');
+
+        function atualizarContador() {
+            const n = campo.value.length;
+            contador.textContent = n + (n === 1 ? ' caractere' : ' caracteres');
+        }
+
+        campo.addEventListener('input', atualizarContador);
+        atualizarContador();
+
+        /* Cursor no fim do texto ao abrir (útil ao editar uma observação existente) */
+        campo.focus();
+        campo.setSelectionRange(campo.value.length, campo.value.length);
+
+        /* Ctrl/Cmd + Enter salva */
+        campo.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                form.requestSubmit();
+            }
+        });
+
+        /* Evita envio duplicado */
+        form.addEventListener('submit', function () {
+            botaoSalvar.disabled = true;
+            botaoSalvar.style.opacity = '0.7';
+        });
+    })();
+</script>
 {% endblock %}
