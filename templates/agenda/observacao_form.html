@@ -72,24 +72,13 @@
     .obs-counter { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     /* ---------- Rodapé de ações ---------- */
+    /* Salvar à esquerda, Cancelar à direita dele; o grupo fica alinhado à direita */
     .obs-actions {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        display: flex; align-items: center; justify-content: flex-end; gap: 8px;
         margin-top: 24px; padding: 18px 32px;
         background: #f9fafb;
         border-top: 1px solid #e5e7eb;
     }
-    .obs-actions-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-
-    .btn-obs-danger {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 0.5rem 1rem;
-        font-size: 0.9rem; font-weight: 500;
-        color: #dc2626; background: #ffffff;
-        border: 1px solid #fecaca; border-radius: 0.5rem;
-        cursor: pointer;
-        transition: background-color .15s ease, border-color .15s ease;
-    }
-    .btn-obs-danger:hover { background: #fef2f2; border-color: #f87171; }
 
     /* ---------- Mobile ---------- */
     @media (max-width: 639.98px) {
@@ -99,11 +88,9 @@
         .obs-status { margin-left: 0; }
         .obs-body { padding: 20px 16px 4px; }
         .obs-textarea { min-height: 150px; }
-        .obs-actions { flex-direction: column-reverse; align-items: stretch; padding: 16px; }
-        .obs-actions-right { flex-direction: column-reverse; margin-left: 0; width: 100%; }
+        .obs-actions { flex-direction: column; align-items: stretch; padding: 16px; }
         .obs-actions .btn,
-        .obs-actions .btn-primary-gte,
-        .obs-actions .btn-obs-danger { width: 100%; justify-content: center; min-height: 44px; }
+        .obs-actions .btn-primary-gte { width: 100%; justify-content: center; min-height: 44px; }
     }
 </style>
 {% endblock %}
@@ -158,32 +145,12 @@
 
         <!-- Ações -->
         <div class="obs-actions">
-            {% if observacao %}
-                {# O botão fica aqui, mas pertence ao formulário de exclusão (atributo form), pois formulários não podem ser aninhados #}
-                <button type="submit" form="form-excluir-observacao" class="btn-obs-danger">
-                    <i class="bi bi-trash"></i> Apagar observação
-                </button>
-            {% endif %}
-
-            <div class="obs-actions-right">
-                <a href="{{ cancel_url|default:'/' }}" class="btn btn-outline-secondary px-4 py-2">Cancelar</a>
-                <button type="submit" class="btn-primary-gte px-4 py-2" id="btn-salvar-obs">
-                    <i class="bi bi-check-lg me-1"></i> Salvar observação
-                </button>
-            </div>
+            <button type="submit" class="btn-primary-gte px-4 py-2" id="btn-salvar-obs">
+                <i class="bi bi-check-lg me-1"></i> Salvar observação
+            </button>
+            <a href="{{ cancel_url|default:'/' }}" class="btn btn-outline-secondary px-4 py-2">Cancelar</a>
         </div>
     </form>
-
-    {% if observacao %}
-    <!-- Formulário de exclusão (separado do principal) -->
-    <form method="post"
-          id="form-excluir-observacao"
-          action="{% url 'excluir_observacao' data|date:'Y-m-d' %}"
-          onsubmit="return confirm('Apagar a observação deste dia? Esta ação não pode ser desfeita.');">
-        {% csrf_token %}
-        <input type="hidden" name="next_url" value="{{ next_url|default:cancel_url }}">
-    </form>
-    {% endif %}
 
 </div>
 {% endblock %}

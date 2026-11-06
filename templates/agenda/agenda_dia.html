@@ -12,6 +12,8 @@
     .card-gte { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
     .card-title { font-size: 1.05rem; font-weight: 700; color: #111827; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
 
+    .card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
     .obs-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 8px; color: #92400e; font-size: 0.9rem; }
     
     .table-gte { width: 100%; border-collapse: collapse; min-width: 600px; }
@@ -66,6 +68,7 @@
             min-height: 38px; border-radius: 8px;
         }
         .hide-xs { display: none !important; }
+        .card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; white-space: nowrap; }
 
         .empty-state { padding: 2px 0 6px !important; }
         .empty-state p { font-size: 0.8rem; line-height: 1.4; }
@@ -149,9 +152,24 @@
 <div class="card-gte">
     <div class="card-title">
         <span><i class="bi bi-file-earmark-text text-warning me-2"></i> Observação do dia</span>
-        <a href="{% url 'editar_observacao' data|date:'Y-m-d' %}" class="btn btn-sm btn-outline-secondary rounded-pill text-xs">
-            {% if observacao %}<i class="bi bi-pencil"></i> Editar{% else %}<i class="bi bi-plus-lg"></i> Adicionar{% endif %}
-        </a>
+        <div class="card-actions">
+            <a href="{% url 'editar_observacao' data|date:'Y-m-d' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill text-xs">
+                {% if observacao %}<i class="bi bi-pencil"></i> Editar{% else %}<i class="bi bi-plus-lg"></i> Adicionar{% endif %}
+            </a>
+
+            {% if observacao %}
+            <form method="post"
+                  action="{% url 'excluir_observacao' data|date:'Y-m-d' %}"
+                  class="m-0"
+                  onsubmit="return confirm('Apagar a observação deste dia?');">
+                {% csrf_token %}
+                <input type="hidden" name="next_url" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill text-xs" title="Apagar observação" aria-label="Apagar observação">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
     </div>
 
     {% if observacao %}

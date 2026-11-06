@@ -37,6 +37,15 @@
     }
     .tag-aniversario .txt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
+    /* Observação do dia: sempre o primeiro item da célula */
+    .obs-badge {
+        background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+        border-radius: 6px; padding: 3px 6px; font-size: 0.725rem; font-weight: 600;
+        display: flex; align-items: center; gap: 4px; margin-bottom: 4px; max-width: 100%; text-decoration: none;
+    }
+    .obs-badge:hover { background-color: #fde68a; color: #78350f; }
+    .obs-badge .txt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
     .activity-badge { display: block; font-size: 0.725rem; padding: 3px 6px; margin-bottom: 4px; border-radius: 6px; text-decoration: none; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
     .activity-badge:hover { opacity: 0.9; }
 
@@ -99,6 +108,13 @@
             pointer-events: none;
         }
         .tag-aniversario .txt { display: none; }
+
+        .obs-badge {
+            flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; border: 0;
+            border-radius: 50%; background-color: #d97706; font-size: 0; line-height: 0;
+            pointer-events: none;
+        }
+        .obs-badge > i, .obs-badge .txt { display: none; }
 
         .activity-badge {
             flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; border-radius: 50%;
@@ -270,7 +286,7 @@
             font-size: 0.85rem !important;
         }
 
-        .tag-aniversario, .activity-badge {
+        .tag-aniversario, .activity-badge, .obs-badge {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
             font-size: 0.65rem !important;
@@ -351,6 +367,12 @@
                                         <span class="day-number-badge">{{ dia.numero }}</span>
                                     </a>
 
+                                    {% if dia.observacao %}
+                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="obs-badge" title="Observação: {{ dia.observacao.texto }}" onclick="event.stopPropagation();">
+                                            <i class="bi bi-file-earmark-text"></i> <span class="txt">{{ dia.observacao.texto }}</span>
+                                        </a>
+                                    {% endif %}
+
                                     {% for aniversariante in dia.aniversariantes %}
                                         <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
                                             <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
@@ -400,6 +422,21 @@
                     {% with data_iso=dia.data|date:'Y-m-d' %}
                     <div class="agenda-dia-container" id="agenda-dia-{{ data_iso }}" style="display: none;">
 
+                        {% if dia.observacao %}
+                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
+                                <div class="agenda-color-bar" style="background-color: #f59e0b;"></div>
+                                <div class="agenda-info">
+                                    <div class="flex items-center gap-2 mb-0.5">
+                                        <span class="badge-tipo-small" style="background-color: #fef3c7; color: #92400e;">
+                                            <i class="bi bi-file-earmark-text"></i> Observação do dia
+                                        </span>
+                                    </div>
+                                    <strong style="white-space: normal;">{{ dia.observacao.texto }}</strong>
+                                </div>
+                                <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
+                            </a>
+                        {% endif %}
+
                         {% for niver in dia.aniversariantes %}
                             <div class="agenda-item border-amber-200 bg-amber-50/50">
                                 <div class="text-xl me-1">🎂</div>
@@ -434,7 +471,7 @@
                             </a>
                         {% endfor %}
 
-                        {% if not dia.aniversariantes and not dia.atividades %}
+                        {% if not dia.observacao and not dia.aniversariantes and not dia.atividades %}
                             <div class="p-4 text-center text-muted bg-white border rounded-xl text-xs">
                                 <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
                                 Nenhuma atividade ou evento agendado para este dia.
