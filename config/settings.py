@@ -130,12 +130,19 @@ if DATABASE_URL_ENV:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL_ENV,
-            conn_max_age=600,          # reaproveita conexões (evita novo handshake TLS a cada request)
-            conn_health_checks=True,   # descarta conexão morta (Neon suspende o compute por inatividade)
+            conn_max_age=600,       # reaproveita conexões (evita novo handshake TLS a cada request)
+            conn_health_checks=True,# descarta conexão morta (Neon suspende o compute por inatividade)
             ssl_require=True,
         )
     }
-    DATABASES['default'].setdefault('OPTIONS', {})['connect_timeout'] = 10
+    
+    # Opções de conexão e Keep Alive para manter a ligação ao Neon estável
+    options = DATABASES['default'].setdefault('OPTIONS', {})
+    options['connect_timeout'] = 10
+    options['keepalives'] = 1
+    options['keepalives_idle'] = 30
+    options['keepalives_interval'] = 10
+    options['keepalives_count'] = 5
 
     # Com a string "pooled" do Neon (host com "-pooler", PgBouncer em modo transaction),
     # cursores server-side não funcionam (usados por dumpdata/iterator()).

@@ -5,7 +5,7 @@ http://127.0.0.1:8000
 
 #### Atualizar o github ####
 git add .
-git commit -m "Testando"
+git commit -m "Procfile"
 git push
 
 npm run build:css
@@ -16,6 +16,8 @@ python manage.py dumpdata --exclude contenttypes --exclude auth.Permission -o da
 python manage.py makemigrations; python manage.py migrate
 
 postgresql://neondb_owner:npg_AFdV1OtSM2zp@ep-mute-firefly-b64443u0-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+postgresql://neondb_owner:npg_xS1lrU0wDcfK@ep-divine-lake-bfcxrdvl-pooler.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 
 
 python manage.py migrate
