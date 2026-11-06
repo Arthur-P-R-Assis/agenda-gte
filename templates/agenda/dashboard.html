@@ -30,6 +30,7 @@
 
     .activity-card, .reminder-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; text-decoration: none; color: inherit; gap: 12px; }
     .activity-card:hover { border-color: #1e40af; }
+    /* A cor da borda esquerda vem do tipo da atividade (inline: border-left-color) */
     .reminder-card { border-left: 4px solid #8b5cf6; }
     .activity-date-badge { background: #eff6ff; color: #1e40af; text-align: center; border-radius: 8px; padding: 6px 10px; min-width: 52px; font-weight: 700; font-size: 1.1rem; line-height: 1; margin-right: 12px; flex-shrink: 0; }
     .activity-date-badge span { display: block; font-size: 0.6rem; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
@@ -47,6 +48,8 @@
 {% endblock %}
 
 {% block content %}
+{% url 'agenda_dia' as url_agenda_dia %}
+
 <div class="date-caps">{{ hoje|date:"l, d \d\e F" }}</div>
 
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -115,17 +118,17 @@
 
 <!-- Layout com Reordenação Automática no Mobile -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-    
+
     <!-- BLOCO 1: Agenda de Hoje -->
     <div class="lg:col-span-8 lg:col-start-1 order-1">
         <div class="section-header">
             <h2 class="section-title">Agenda de hoje <span class="badge-count">{{ atividades_hoje|length }}</span></h2>
-            <a href="/?data={{ hoje|date:'Y-m-d' }}" class="link-action">Ver agenda <i class="bi bi-arrow-right"></i></a>
+            <a href="{{ url_agenda_dia }}?data={{ hoje|date:'Y-m-d' }}" class="link-action">Ver agenda <i class="bi bi-arrow-right"></i></a>
         </div>
 
         {% if atividades_hoje %}
             {% for atividade in atividades_hoje %}
-            <a href="/?data={{ hoje|date:'Y-m-d' }}" class="activity-card">
+            <a href="{{ url_agenda_dia }}?data={{ hoje|date:'Y-m-d' }}" class="activity-card">
                 <div class="flex items-center min-w-0">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
@@ -162,12 +165,12 @@
     <div class="lg:col-span-8 lg:col-start-1 order-2">
         <div class="section-header mt-2">
             <h2 class="section-title">Próximas atividades</h2>
-            <a href="/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
+            <a href="{% url 'calendario_mes' %}" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
         </div>
 
         {% if proximas_atividades %}
             {% for atividade in proximas_atividades %}
-            <a href="/?data={{ atividade.data_inicio|date:'Y-m-d' }}" class="activity-card">
+            <a href="{{ url_agenda_dia }}?data={{ atividade.data_inicio|date:'Y-m-d' }}" class="activity-card">
                 <div class="flex items-center min-w-0 me-2">
                     <div class="activity-date-badge">
                         <span>{{ atividade.data_inicio|date:"M" }}</span>
@@ -232,15 +235,15 @@
     <div class="lg:col-span-8 lg:col-start-1 order-4">
         <div class="section-header mt-2">
             <h2 class="section-title">
-                <i class="bi bi-bell me-1" style="color: #6b21a8;"></i> Lembretes 
+                <i class="bi bi-bell me-1" style="color: #6b21a8;"></i> Lembretes
                 <span class="badge-count" style="background: #f3e8ff; color: #6b21a8;">{{ lembretes|length }}</span>
             </h2>
-            <a href="/" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
+            <a href="{% url 'calendario_mes' %}" class="link-action">Ver calendário <i class="bi bi-arrow-right"></i></a>
         </div>
 
         {% if lembretes %}
             {% for lembrete in lembretes %}
-            <a href="/?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card" style="border-left-color: {{ lembrete.tipo.cor_texto|default:'#8b5cf6' }};">
+            <a href="{{ url_agenda_dia }}?data={{ lembrete.data_inicio|date:'Y-m-d' }}" class="reminder-card" style="border-left-color: {{ lembrete.tipo.cor|default:'#8b5cf6' }};">
                 <div class="flex items-center min-w-0 me-2">
                     <div class="text-center rounded-lg p-2 min-w-[52px] shrink-0 font-bold text-lg leading-none me-3" style="flex-shrink: 0; background-color: {{ lembrete.tipo.cor }}; color: {{ lembrete.tipo.cor_texto|default:'#111827' }};">
                         <span class="block text-[10px] uppercase font-semibold mb-0.5">{{ lembrete.data_inicio|date:"M" }}</span>

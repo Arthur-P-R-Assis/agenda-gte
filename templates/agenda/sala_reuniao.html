@@ -20,7 +20,7 @@
     .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .day-cell { min-height: 110px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; padding: 8px; background: #ffffff; transition: all 0.15s ease; }
     .day-cell:nth-child(7n) { border-right: none; }
-    
+
     /* Destaque para o dia selecionado pelo usuário */
     .day-cell.dia-selecionado {
         background-color: #eff6ff !important;
@@ -33,7 +33,7 @@
     }
 
     .day-cell.today .day-number-badge { background-color: #1e40af; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
-    
+
     .reuniao-badge {
         background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe;
         border-radius: 6px; padding: 4px 6px; font-size: 0.725rem; font-weight: 600;
@@ -81,7 +81,7 @@
         }
         .day-cell > div:first-child { flex: 0 0 100%; display: flex; justify-content: center; margin: 0 !important; }
         .day-number-badge { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; }
-        
+
         .reuniao-badge {
             flex: 0 0 auto; width: 8px; height: 8px; padding: 0; margin: 0; overflow: hidden;
             border: 0; border-radius: 50%; background-color: #1e40af; font-size: 0; line-height: 0;
@@ -161,11 +161,12 @@
     </button>
 </div>
 
-{% if messages %}
+{# Só as mensagens desta tela (filtradas na view): avisos do painel admin não aparecem aqui #}
+{% if mensagens_sala %}
     <div class="mb-4">
-        {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-xs" role="alert">
-                {% if message.tags == 'error' %}
+        {% for message in mensagens_sala %}
+            <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %} alert-dismissible fade show shadow-xs" role="alert">
+                {% if message.level_tag == 'error' %}
                     <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
                 {% else %}
                     <i class="bi bi-check-circle-fill me-2 fs-5"></i>
@@ -229,9 +230,9 @@
                                         <div class="font-bold text-xs mb-1">
                                             <span class="day-number-badge">{{ dia.numero }}</span>
                                         </div>
-                                        {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
+                                        {% for reserva in dia.reservas %}
                                             <div class="reuniao-badge cursor-pointer"
-                                                 onclick="event.stopPropagation(); editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')"
+                                                 onclick="event.stopPropagation(); editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')"
                                                  title="Clique para editar: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
                                                 <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
                                             </div>
@@ -256,9 +257,9 @@
                         {% if dia %}
                             <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
                                 {% if dia.reservas %}
-                                    {% for reserva in dia.reservas|dictsort:"hora_inicio" %}
+                                    {% for reserva in dia.reservas %}
                                     <div class="agenda-item" role="button" tabindex="0"
-                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|escapejs }}')">
+                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')">
                                         <div class="agenda-hora">{{ reserva.hora_inicio|time:"H:i" }}<span>{{ reserva.hora_fim|time:"H:i" }}</span></div>
                                         <div class="agenda-info"><strong>{{ reserva.titulo }}</strong><span>{{ reserva.solicitante }}</span></div>
                                         <i class="bi bi-chevron-right"></i>
@@ -296,8 +297,8 @@
                     <tbody>
                         {% for item in todas_reservas %}
                         <tr>
-                            <td>{{ item.data|date:"d/m/Y" }}</td>
-                            <td><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
+                            <td data-label="Data">{{ item.data|date:"d/m/Y" }}</td>
+                            <td data-label="Horário"><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
                             <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
                             <td data-label="Solicitante">{{ item.solicitante }}</td>
                             <td class="td-acoes">
@@ -325,8 +326,8 @@
             <form method="POST" action="{% url 'salvar_reserva_sala' %}" id="formReserva">
                 {% csrf_token %}
                 <input type="hidden" name="reserva_id" id="input_reserva_id" value="">
-                <input type="hidden" name="hora_inicio" id="input_hora_inicio" required>
-                <input type="hidden" name="hora_fim" id="input_hora_fim" required>
+                <input type="hidden" name="hora_inicio" id="input_hora_inicio">
+                <input type="hidden" name="hora_fim" id="input_hora_fim">
 
                 <div class="modal-header">
                     <h5 class="modal-title font-bold text-base" id="modalTitulo">Agendar Sala de Reunião</h5>
@@ -348,38 +349,15 @@
                             <label class="form-label font-semibold text-xs">Data</label>
                             <input type="date" name="data" id="input_data" class="form-control" value="{{ hoje|date:'Y-m-d' }}" required>
                         </div>
-                        
+
                         <div class="col-6 mb-3">
                             <label class="form-label font-semibold text-xs">Hora Início</label>
                             <div class="dropdown">
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraInicio" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraInicio" class="text-muted">Selecione...</span>
                                 </button>
-                                <ul class="dropdown-menu dropdown-time-menu" aria-labelledby="btnHoraInicio">
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '07:00'); return false;">07:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '07:30'); return false;">07:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '08:00'); return false;">08:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '08:30'); return false;">08:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '09:00'); return false;">09:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '09:30'); return false;">09:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '10:00'); return false;">10:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '10:30'); return false;">10:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '11:00'); return false;">11:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '11:30'); return false;">11:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '12:00'); return false;">12:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '12:30'); return false;">12:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '13:00'); return false;">13:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '13:30'); return false;">13:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '14:00'); return false;">14:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '14:30'); return false;">14:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '15:00'); return false;">15:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '15:30'); return false;">15:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '16:00'); return false;">16:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '16:30'); return false;">16:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '17:00'); return false;">17:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '17:30'); return false;">17:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('inicio', '18:00'); return false;">18:00</a></li>
-                                </ul>
+                                <!-- Opções geradas por JavaScript (07:00 a 18:00, de 30 em 30 min) -->
+                                <ul class="dropdown-menu dropdown-time-menu" id="menuHoraInicio" aria-labelledby="btnHoraInicio"></ul>
                             </div>
                         </div>
 
@@ -389,32 +367,8 @@
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraFim" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraFim" class="text-muted">Selecione...</span>
                                 </button>
-                                <ul class="dropdown-menu dropdown-time-menu" aria-labelledby="btnHoraFim">
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '07:30'); return false;">07:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '08:00'); return false;">08:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '08:30'); return false;">08:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '09:00'); return false;">09:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '09:30'); return false;">09:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '10:00'); return false;">10:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '10:30'); return false;">10:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '11:00'); return false;">11:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '11:30'); return false;">11:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '12:00'); return false;">12:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '12:30'); return false;">12:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '13:00'); return false;">13:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '13:30'); return false;">13:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '14:00'); return false;">14:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '14:30'); return false;">14:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '15:00'); return false;">15:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '15:30'); return false;">15:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '16:00'); return false;">16:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '16:30'); return false;">16:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '17:00'); return false;">17:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '17:30'); return false;">17:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '18:00'); return false;">18:00</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '18:30'); return false;">18:30</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="selecionarHora('fim', '19:00'); return false;">19:00</a></li>
-                                </ul>
+                                <!-- Opções geradas por JavaScript (07:30 a 19:00, de 30 em 30 min) -->
+                                <ul class="dropdown-menu dropdown-time-menu" id="menuHoraFim" aria-labelledby="btnHoraFim"></ul>
                             </div>
                         </div>
                     </div>
@@ -455,7 +409,7 @@
                 <p class="mb-1 font-semibold text-gray-800" style="font-size: 1.05rem;">Tem certeza que deseja cancelar esta reserva?</p>
                 <p class="text-muted text-xs mb-0" id="textoDetalhesExclusao">Esta ação não poderá ser desfeita.</p>
             </div>
-            
+
             <!-- Footer Responsivo: Lado a Lado no Desktop / Empilhado no Mobile -->
             <div class="modal-footer border-0 d-flex flex-column flex-sm-row justify-content-center align-items-stretch align-items-sm-center gap-2 pt-0 pb-4 px-4">
                 <form id="formConfirmarExclusaoModal" method="POST" action="" class="w-100 w-sm-auto m-0">
@@ -475,20 +429,40 @@
 
 {% block extra_js %}
 <script>
+    /* URL de exclusão gerada pelo Django (pk 0 é só um marcador, trocado pelo id real) */
+    const URL_EXCLUIR_RESERVA = "{% url 'excluir_reserva_sala' 0 %}";
+
+    /* ---------- Horários ---------- */
     function selecionarHora(tipo, valor) {
-        if (tipo === 'inicio') {
-            document.getElementById('input_hora_inicio').value = valor;
-            const label = document.getElementById('labelHoraInicio');
-            label.innerText = valor;
-            label.classList.remove('text-muted');
-        } else if (tipo === 'fim') {
-            document.getElementById('input_hora_fim').value = valor;
-            const label = document.getElementById('labelHoraFim');
-            label.innerText = valor;
-            label.classList.remove('text-muted');
+        const sufixo = tipo === 'inicio' ? 'Inicio' : 'Fim';
+        document.getElementById('input_hora_' + tipo).value = valor;
+        const label = document.getElementById('labelHora' + sufixo);
+        label.innerText = valor;
+        label.classList.remove('text-muted');
+    }
+
+    function gerarHorarios(menuId, tipo, minutoInicial, minutoFinal) {
+        const menu = document.getElementById(menuId);
+        for (let m = minutoInicial; m <= minutoFinal; m += 30) {
+            const hora = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.className = 'dropdown-item';
+            a.href = '#';
+            a.textContent = hora;
+            a.addEventListener('click', function (e) {
+                e.preventDefault();
+                selecionarHora(tipo, hora);
+            });
+            li.appendChild(a);
+            menu.appendChild(li);
         }
     }
 
+    gerarHorarios('menuHoraInicio', 'inicio', 7 * 60, 18 * 60);
+    gerarHorarios('menuHoraFim', 'fim', 7 * 60 + 30, 19 * 60);
+
+    /* ---------- Modal de agendamento ---------- */
     function editarReserva(id, titulo, solicitante, data, horaInicio, horaFim, observacao) {
         document.getElementById('modalTitulo').innerText = 'Editar Agendamento';
         document.getElementById('input_reserva_id').value = id;
@@ -503,8 +477,7 @@
         document.getElementById('btnExcluirReserva').classList.remove('d-none');
         document.getElementById('btnSalvarModal').innerText = 'Salvar Alterações';
 
-        const modal = new bootstrap.Modal(document.getElementById('modalNovaReserva'));
-        modal.show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNovaReserva')).show();
     }
 
     function resetarModal() {
@@ -515,13 +488,11 @@
         document.getElementById('input_hora_inicio').value = '';
         document.getElementById('input_hora_fim').value = '';
 
-        const labelInicio = document.getElementById('labelHoraInicio');
-        labelInicio.innerText = 'Selecione...';
-        labelInicio.classList.add('text-muted');
-
-        const labelFim = document.getElementById('labelHoraFim');
-        labelFim.innerText = 'Selecione...';
-        labelFim.classList.add('text-muted');
+        ['labelHoraInicio', 'labelHoraFim'].forEach(function (id) {
+            const label = document.getElementById(id);
+            label.innerText = 'Selecione...';
+            label.classList.add('text-muted');
+        });
 
         document.getElementById('btnExcluirReserva').classList.add('d-none');
         document.getElementById('btnSalvarModal').innerText = 'Salvar Agendamento';
@@ -529,26 +500,28 @@
 
     document.getElementById('modalNovaReserva').addEventListener('hidden.bs.modal', resetarModal);
 
-    /* Modal de Confirmação Próprio de Exclusão */
+    /* Impede salvar sem horários (os campos são hidden e o navegador não os valida) */
+    document.getElementById('formReserva').addEventListener('submit', function (e) {
+        if (!document.getElementById('input_hora_inicio').value || !document.getElementById('input_hora_fim').value) {
+            e.preventDefault();
+            alert('Selecione a hora de início e a hora de término.');
+        }
+    });
+
+    /* ---------- Modal de confirmação de exclusão ---------- */
     function abrirModalConfirmarExclusao(id, titulo) {
-        const modalEdicaoEl = document.getElementById('modalNovaReserva');
-        const modalEdicao = bootstrap.Modal.getInstance(modalEdicaoEl);
+        const modalEdicao = bootstrap.Modal.getInstance(document.getElementById('modalNovaReserva'));
         if (modalEdicao) {
             modalEdicao.hide();
         }
 
-        const formExcluir = document.getElementById('formConfirmarExclusaoModal');
-        formExcluir.action = `/sala-reuniao/excluir/${id}/`;
+        document.getElementById('formConfirmarExclusaoModal').action = URL_EXCLUIR_RESERVA.replace('/0/', '/' + id + '/');
 
-        const textoDetalhes = document.getElementById('textoDetalhesExclusao');
-        if (titulo) {
-            textoDetalhes.innerText = `Reserva do setor: "${titulo}". Esta ação não poderá ser desfeita.`;
-        } else {
-            textoDetalhes.innerText = 'Esta ação não poderá ser desfeita.';
-        }
+        document.getElementById('textoDetalhesExclusao').innerText = titulo
+            ? 'Reserva do setor: "' + titulo + '". Esta ação não poderá ser desfeita.'
+            : 'Esta ação não poderá ser desfeita.';
 
-        const modalConfirmar = new bootstrap.Modal(document.getElementById('modalConfirmarExclusaoReserva'));
-        modalConfirmar.show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalConfirmarExclusaoReserva')).show();
     }
 
     function confirmarExclusao() {
@@ -559,15 +532,13 @@
         }
     }
 
-    /* Alternância dinâmica por dia no Mobile */
+    /* ---------- Alternância dinâmica por dia (mobile) ---------- */
     function selecionarDiaMobile(dateStr, dateFormatted, elemento) {
-        document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
-        
-        if (elemento) {
-            elemento.classList.add('dia-selecionado');
-        } else {
-            const el = document.querySelector(`.day-cell[data-date="${dateStr}"]`);
-            if (el) el.classList.add('dia-selecionado');
+        document.querySelectorAll('.day-cell').forEach(function (el) { el.classList.remove('dia-selecionado'); });
+
+        const alvo = elemento || document.querySelector('.day-cell[data-date="' + dateStr + '"]');
+        if (alvo) {
+            alvo.classList.add('dia-selecionado');
         }
 
         const titulo = document.getElementById('titulo-agenda-mobile');
@@ -575,23 +546,28 @@
             titulo.innerText = 'Reuniões - ' + dateFormatted;
         }
 
-        document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
+        document.querySelectorAll('.agenda-dia-container').forEach(function (cont) { cont.style.display = 'none'; });
         const contAlvo = document.getElementById('agenda-dia-' + dateStr);
         if (contAlvo) {
             contAlvo.style.display = 'block';
         }
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener('DOMContentLoaded', function () {
+        /* Após excluir, a view redireciona para #gestao: abre a aba de administração */
+        if (window.location.hash === '#gestao') {
+            const abaGestao = document.getElementById('gestao-tab');
+            if (abaGestao) {
+                bootstrap.Tab.getOrCreateInstance(abaGestao).show();
+            }
+        }
+
         const hojeStr = "{{ hoje|date:'Y-m-d' }}";
-        const celulaHoje = document.querySelector(`.day-cell[data-date="${hojeStr}"]`);
-        
+        const celulaHoje = document.querySelector('.day-cell[data-date="' + hojeStr + '"]');
+
         if (celulaHoje) {
-            const dataFormatted = celulaHoje.getAttribute('data-date-formatted');
-            selecionarDiaMobile(hojeStr, dataFormatted, celulaHoje);
+            selecionarDiaMobile(hojeStr, celulaHoje.getAttribute('data-date-formatted'), celulaHoje);
         } else {
-            document.querySelectorAll('.day-cell').forEach(el => el.classList.remove('dia-selecionado'));
-            document.querySelectorAll('.agenda-dia-container').forEach(cont => cont.style.display = 'none');
             const titulo = document.getElementById('titulo-agenda-mobile');
             if (titulo) {
                 titulo.innerText = 'Selecione um dia no calendário';

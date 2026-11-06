@@ -24,6 +24,8 @@ python manage.py migrate
 
 python manage.py loaddata dados_migracao.json
 
+> *"Este arquivo contém a estrutura inteira e o código do meu projeto Django (Calendário GTE). Analise o contexto para entender a relação entre os models, views, urls e templates. Em seguida, me confirme se entendeu a estrutura."*
+
 📅 Agenda GTE
 
 Sistema web desenvolvido sob medida em Django para o gerenciamento integrado de agendas, cronogramas de equipe, atribuições de funcionários, aniversários e auditoria de atividades para o ambiente educacional.
@@ -141,3 +143,31 @@ O sistema utiliza decoradores de autenticação (@login_required) e restrições
 Apenas usuários administradores têm permissão para gerenciar funcionários, alterar cargos, cadastrar novos tipos de atividades e visualizar o painel de auditoria de logs.
 
 Desenvolvido para otimizar a rotina e o planejamento estratégico da equipe educacional.
+
+Passo 1: Gerar o arquivo de BackupNo painel do administrador do seu sistema, clique no botão Backup JSON. Isso fará o download do arquivo backup_completo_gte_AAAA_MM_DD.json formatado e em UTF-8.   Passo 2: Preparar a nova base de dadosCom o arquivo .env apontando para o banco de dados novo (usando a conexão direta, sem o -pooler no host), execute no terminal:   Bash# 1. Cria a estrutura de tabelas
+python manage.py migrate
+
+# 2. Garante que o banco está limpo, sem usuários/dados de teste criados previamente
+python manage.py flush --no-input
+Passo 3: Importar o arquivo de BackupCom a base de dados limpa, importe o arquivo gerado:   Bashpython manage.py loaddata backup_completo_gte_AAAA_MM_DD.json
+Passo 4: Ajustar os contadores de ID no PostgreSQL (Obrigatório)Após o loaddata concluir, acesse o SQL Editor no painel do Neon Console (ou da sua hospedagem PostgreSQL) e execute o script abaixo para sincronizar todas as sequences:   SQLDO $$
+DECLARE
+    r RECORD;
+BEGIN
+    FOR r IN (
+        SELECT table_name, column_name, sequence_name
+        FROM (
+            SELECT 
+                table_name, 
+                column_name, 
+                pg_get_serial_sequence(quote_ident(table_name), column_name) as sequence_name
+            FROM information_schema.columns 
+            WHERE table_schema = 'public'
+        ) s
+        WHERE sequence_name IS NOT NULL
+    ) LOOP
+        EXECUTE format('SELECT setval(%L, COALESCE((SELECT MAX(%I) FROM %I), 1))', r.sequence_name, r.column_name, r.table_name);
+    END LOOP;
+END $$;
+
+Feito isso, a base de dados estará completamente restaurada, sincronizada e operacional para cadastros e acessos sem sobressaltos.
