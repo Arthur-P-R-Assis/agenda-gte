@@ -22,8 +22,18 @@ def registrar_log(
     """
     Regista uma ação no histórico de auditoria do sistema e remove automaticamente
     os registos mais antigos para manter o tamanho da tabela controlado.
+    Logs de autenticação (login/logout) são ignorados.
     """
     if not usuario or not usuario.is_authenticated:
+        return None
+
+    # Bloqueia o registo de qualquer evento de login/logout/autenticação
+    acoes_ignoradas = {"AUTH", "AUTENTICACAO", "LOGIN", "LOGOUT"}
+    if acao in acoes_ignoradas:
+        return None
+
+    texto_analise = f"{modelo} {descricao}".lower()
+    if any(termo in texto_analise for termo in ["login", "logout", "autenticação", "autenticacao"]):
         return None
 
     with transaction.atomic():
