@@ -1,10 +1,27 @@
 {% extends "agenda/base.html" %}
 
-{% block title %}{% if resposta %}Editar Assessoramento{% else %}Assessoramento{% endif %} - Agenda GTE{% endblock %}
+{% block title %}{% if editando %}Editar Assessoramento{% else %}Assessoramento{% endif %} - Agenda GTE{% endblock %}
 {% block breadcrumb %}Assessoramento{% endblock %}
 
 {% block content %}
 <div class="max-w-3xl mx-auto py-4">
+    {% if form.errors %}
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <strong>Atenção:</strong> Verifique os campos com erro abaixo.
+            <ul class="mb-0 mt-2">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endif %}
+
     <form method="POST" action="">
         {% csrf_token %}
 
@@ -16,44 +33,35 @@
             </div>
         </div>
 
-        <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (AGORA OBRIGATÓRIO) -->
+        <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (OBRIGATÓRIO) -->
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
             <div class="card-body p-4">
-                <label for="unidade" class="form-label fw-bold text-dark fs-6 mb-3">
-                    Unidade de Ensino / Outros Setores <span class="text-danger">*</span>
+                <label for="{{ form.unidade.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                    {{ form.unidade.label }} <span class="text-danger">*</span>
                 </label>
-                <select name="unidade" id="unidade" class="form-select form-select-lg" required style="font-size: 0.95rem;">
-                    <option value="" {% if not resposta.unidade %}selected{% endif %}>Escolher</option>
-                    {% for escola in escolas %}
-                        <option value="{{ escola }}" {% if resposta and resposta.unidade == escola %}selected{% endif %}>{{ escola }}</option>
-                    {% endfor %}
-                </select>
+                {{ form.unidade }}
             </div>
         </div>
 
         <!-- CAMPO 2: DATA -->
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
             <div class="card-body p-4">
-                <label for="data" class="form-label fw-bold text-dark fs-6 mb-3">
-                    Data <span class="text-danger">*</span>
+                <label for="{{ form.data.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                    {{ form.data.label }} <span class="text-danger">*</span>
                 </label>
-                <input type="date" name="data" id="data" class="form-control form-control-lg" required 
-                       value="{% if resposta %}{{ resposta.data|date:'Y-m-d' }}{% else %}{{ hoje }}{% endif %}" style="max-width: 240px; font-size: 0.95rem;">
+                <div style="max-width: 240px;">
+                    {{ form.data }}
+                </div>
             </div>
         </div>
 
         <!-- CAMPO 3: ORIGEM DO CHAMADO -->
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
             <div class="card-body p-4">
-                <label for="origem" class="form-label fw-bold text-dark fs-6 mb-3">
-                    Origem do Chamado / Atendimento <span class="text-danger">*</span>
+                <label for="{{ form.origem.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                    {{ form.origem.label }} <span class="text-danger">*</span>
                 </label>
-                <select name="origem" id="origem" class="form-select form-select-lg" required style="font-size: 0.95rem;">
-                    <option value="" {% if not resposta.origem %}selected{% endif %}>Escolher</option>
-                    {% for o in opcoes_origem %}
-                        <option value="{{ o.nome }}" {% if resposta and resposta.origem == o.nome %}selected{% endif %}>{{ o.nome }}</option>
-                    {% endfor %}
-                </select>
+                {{ form.origem }}
             </div>
         </div>
 
@@ -61,28 +69,39 @@
         <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
             <div class="card-body p-4">
                 <label class="form-label fw-bold text-dark fs-6 mb-3">
-                    Descrição das Atividades / Demandas <span class="text-danger">*</span>
+                    {{ form.demandas.label }} <span class="text-danger">*</span>
                 </label>
                 <div class="d-flex flex-column gap-3">
-                    {% for d in opcoes_demanda %}
+                    {% for value, label in form.demandas.field.choices %}
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="descricao" value="{{ d.nome }}" id="demanda_{{ forloop.counter }}"
-                               {% if resposta and d.nome in resposta.descricao %}checked{% endif %}>
+                        <input class="form-check-input" type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
+                               {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
                         <label class="form-check-label text-dark" for="demanda_{{ forloop.counter }}" style="font-size: 0.95rem;">
-                            {{ d.nome }}
+                            {{ label }}
                         </label>
                     </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
                     {% endfor %}
                 </div>
+
+                {% if form.outro %}
+                <div class="mt-4 pt-3 border-top">
+                    <label for="{{ form.outro.id_for_label }}" class="form-label font-semibold text-xs text-gray-600 mb-2">
+                        {{ form.outro.label }}
+                    </label>
+                    {{ form.outro }}
+                </div>
+                {% endif %}
             </div>
         </div>
 
         <!-- BOTÕES DE AÇÃO -->
         <div class="d-flex justify-content-between align-items-center mt-4">
             <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">
-                {% if resposta %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
+                {% if editando %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
             </button>
-            {% if resposta %}
+            {% if editando %}
                 <a href="{% url 'painel_admin' %}#assessoramento" class="btn btn-outline-secondary px-4 py-2 rounded-3">Cancelar</a>
             {% endif %}
         </div>
