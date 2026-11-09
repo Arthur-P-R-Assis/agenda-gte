@@ -11,8 +11,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.urls import reverse
 
+from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.forms import TipoAtividadeForm
-from agenda.models import Atividade, TipoAtividade, LogSistema
+from agenda.models import Atividade, TipoAtividade, LogSistema, OpcaoAssessoramento, RespostaAssessoramento
 from agenda.relatorios import dias_uteis, gerar_xlsx
 from agenda.utils import registrar_log, e_administrador
 from funcionarios.models import Funcionario, Atribuicao
@@ -199,6 +200,14 @@ def painel_admin(request):
         .order_by("nome")
     )
 
+    garantir_opcoes_padrao()
+    opcoes_assessoramento = list(OpcaoAssessoramento.objects.order_by("ordem", "nome"))
+    # Só as mensagens da aba Assessoramento (as demais são descartadas, como na Sala de Reunião)
+    mensagens_assessoramento = [
+        m for m in messages.get_messages(request)
+        if "assessoramento" in (m.extra_tags or "").split()
+    ]
+
     contexto = {
         "logs": logs,
         "funcionarios": funcionarios,
@@ -206,6 +215,10 @@ def painel_admin(request):
         "atribuicoes": todas_atribuicoes,
         "total_funcionarios": len(funcionarios),
         "total_atribuicoes": len(todas_atribuicoes),
+        "opcoes_origem": [o for o in opcoes_assessoramento if o.categoria == OpcaoAssessoramento.CATEGORIA_ORIGEM],
+        "opcoes_demanda": [o for o in opcoes_assessoramento if o.categoria == OpcaoAssessoramento.CATEGORIA_DEMANDA],
+        "total_respostas_assessoramento": RespostaAssessoramento.objects.count(),
+        "mensagens_assessoramento": mensagens_assessoramento,
         "pagina_atual": "painel_admin",
     }
     return render(request, "agenda/painel/painel_admin.html", contexto)

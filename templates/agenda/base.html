@@ -150,6 +150,10 @@
             <i class="bi bi-person-workspace"></i> Atribuições
         </a>
 
+        <a href="{% url 'assessoramento' %}" class="menu-link {% if pagina_atual == 'assessoramento' %}ativo{% endif %}">
+            <i class="bi bi-clipboard2-check"></i> Assessoramento
+        </a>
+
         {% if request.user.is_staff or request.user.is_superuser %}
         <div class="nav-section-title">ADMINISTRAÇÃO</div>
         <a href="{% url 'painel_admin' %}" class="menu-link {% if pagina_atual == 'painel_admin' %}ativo{% endif %}">

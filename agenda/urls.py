@@ -18,6 +18,15 @@ from .views.admin_views import (
     gerar_relatorio_excel,
     exportar_backup_json,
 )
+from .views.assessoramento_views import (
+    assessoramento,
+    assessoramento_enviado,
+    assessoramento_editar,
+)
+from .views.assessoramento_admin_views import (
+    gerenciar_opcoes_assessoramento,
+    baixar_planilha_assessoramento,
+)
 
 urlpatterns = [
     # Autenticação
@@ -43,10 +52,17 @@ urlpatterns = [
     path("atribuicoes/<int:pk>/editar/", editar_atribuicao, name="editar_atribuicao"),
     path("painel/atribuicoes/gerenciar/", gerenciar_atribuicoes, name="gerenciar_atribuicoes"),
 
+    # Assessoramento
+    path("assessoramento/", assessoramento, name="assessoramento"),
+    path("assessoramento/enviado/<int:pk>/", assessoramento_enviado, name="assessoramento_enviado"),
+    path("assessoramento/<int:pk>/editar/", assessoramento_editar, name="assessoramento_editar"),
+
     # Painel do Administrador
     path("painel-admin/", painel_admin, name="painel_admin"),
     path("painel-admin/relatorio/", gerar_relatorio_excel, name="gerar_relatorio_excel"),
     path("painel-admin/backup-json/", exportar_backup_json, name="exportar_backup_json"),
+    path("painel-admin/assessoramento/opcoes/", gerenciar_opcoes_assessoramento, name="gerenciar_opcoes_assessoramento"),
+    path("painel-admin/assessoramento/planilha/", baixar_planilha_assessoramento, name="baixar_planilha_assessoramento"),
     path("painel-admin/funcionario/adicionar/", adicionar_funcionario, name="adicionar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/editar/", editar_funcionario, name="editar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/excluir/", excluir_funcionario, name="excluir_funcionario"),
