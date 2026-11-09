@@ -398,36 +398,33 @@
         </div>
     </div>
 
-    <!-- ABA: ASSESSORAMENTO (COM SUB-ABAS) -->
+    <!-- ABA 5: ASSESSORAMENTO (COM DESIGN IGUAL ÀS ABAS PRINCIPAIS) -->
     <div class="tab-pane fade" id="assessoramento" role="tabpanel">
         {% for m in mensagens_assessoramento %}
         <div class="alert {% if m.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 text-sm">{{ m }}</div>
         {% endfor %}
 
         <div class="admin-card mb-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div>
-                    <h5 class="font-bold mb-1 text-base"><i class="bi bi-clipboard2-check text-primary me-2"></i>Gestão de Assessoramentos</h5>
-                    <p class="text-gray-500 text-xs mb-0">Gerencie os registros realizados e as opções de formulário disponíveis.</p>
-                </div>
-                <a href="{% url 'baixar_planilha_assessoramento' %}" class="btn btn-sm btn-outline-success self-start">
-                    <i class="bi bi-file-earmark-excel me-1"></i> Baixar Excel (Mês Atual)
-                </a>
+            <div class="mb-3">
+                <h5 class="font-bold mb-1 text-base"><i class="bi bi-clipboard2-check text-primary me-2"></i>Gestão de Assessoramentos</h5>
+                <p class="text-gray-500 text-xs mb-0">Gerencie os registros realizados e as opções de formulário disponíveis.</p>
             </div>
 
-            <!-- Navegação Sub-abas -->
-            <ul class="nav nav-pills mb-3" id="subtabsAssessoramento" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active font-medium text-xs px-3 py-1.5" id="subtab-respostas-tab" data-bs-toggle="pill" data-bs-target="#subtab-respostas" type="button" role="tab">
-                        <i class="bi bi-list-check me-1"></i> Respostas do Mês ({{ total_respostas_assessoramento }})
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link font-medium text-xs px-3 py-1.5" id="subtab-opcoes-tab" data-bs-toggle="pill" data-bs-target="#subtab-opcoes" type="button" role="tab">
-                        <i class="bi bi-gear me-1"></i> Opções do Formulário
-                    </button>
-                </li>
-            </ul>
+            <!-- Sub-abas no mesmo estilo das abas principais -->
+            <div class="admin-tabs-scroll overflow-x-auto overflow-y-hidden mb-3 border-b">
+                <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="subtabsAssessoramento" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active font-semibold text-dark" id="subtab-respostas-tab" data-bs-toggle="tab" data-bs-target="#subtab-respostas" type="button" role="tab">
+                            <i class="bi bi-list-check me-1"></i> Respostas do Mês ({{ total_respostas_assessoramento }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link font-semibold text-dark" id="subtab-opcoes-tab" data-bs-toggle="tab" data-bs-target="#subtab-opcoes" type="button" role="tab">
+                            <i class="bi bi-gear me-1"></i> Opções do Formulário
+                        </button>
+                    </li>
+                </ul>
+            </div>
 
             <div class="tab-content" id="subtabsAssessoramentoContent">
                 <!-- SUB-ABA 1: RESPOSTAS DO MÊS -->
@@ -456,7 +453,7 @@
                                         <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
                                         <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
 
-                                        <!-- MODAL EXCLUIR RESPOSTA (BOTÃO AZUL/EXCLUIR À ESQUERDA) -->
+                                        <!-- MODAL EXCLUIR RESPOSTA -->
                                         <div class="modal fade text-start" id="modalExcluirResp{{ resp.pk }}" tabindex="-1" aria-hidden="true">
                                             <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
                                                 <form action="{% url 'excluir_resposta_assessoramento' resp.pk %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
@@ -567,7 +564,7 @@
         </div>
     </div>
 
-    <!-- ABA 5: CALENDÁRIO ESCOLAR -->
+    <!-- ABA 6: CALENDÁRIO ESCOLAR -->
     <div class="tab-pane fade" id="calendario" role="tabpanel">
         <div class="admin-card">
             <div class="flex items-center justify-between mb-2">
@@ -626,7 +623,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
-<!-- Modais Administrativos (Com botão principal/azul à esquerda do botão cinza/Cancelar) -->
+<!-- Modais Administrativos -->
 <div class="modal fade" id="modalExcluirAtribuicao" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
         <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
@@ -703,7 +700,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
-<!-- Modais: Assessoramento (Com botão Azul à esquerda do botão Cancelar) -->
+<!-- Modais: Assessoramento -->
 <div class="modal fade" id="modalOpcaoAssessoramento" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST" class="modal-content">
