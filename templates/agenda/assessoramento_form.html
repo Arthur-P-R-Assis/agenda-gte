@@ -1,108 +1,91 @@
 {% extends "agenda/base.html" %}
 
-{% block title %}Assessoramento - Agenda GTE{% endblock %}
+{% block title %}{% if resposta %}Editar Assessoramento{% else %}Assessoramento{% endif %} - Agenda GTE{% endblock %}
 {% block breadcrumb %}Assessoramento{% endblock %}
 
-{% block extra_css %}
-<style>
-    .gf-wrap { max-width: 760px; margin: 0 auto; }
-    .gf-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-    .gf-card.gf-top { border-top: 8px solid #1e40af; }
-    .gf-card.gf-erro { border-color: #dc2626; }
-    .gf-label { display: block; font-size: 1rem; font-weight: 500; color: #111827; margin-bottom: 12px; }
-    .gf-req { color: #dc2626; }
-    .gf-option { display: flex; align-items: flex-start; gap: 12px; padding: 8px 6px; border-radius: 8px; cursor: pointer; font-size: .92rem; color: #1f2937; margin: 0; }
-    .gf-option:hover { background: #f3f4f6; }
-    .gf-option input { width: 1.15rem; height: 1.15rem; margin: .1rem 0 0; flex-shrink: 0; cursor: pointer; float: none; }
-    .gf-erro-txt { color: #dc2626; font-size: .82rem; margin-top: 8px; }
-    .gf-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
-    .gf-actions .gf-botoes { display: flex; gap: 8px; }
-    @media (max-width: 639.98px) {
-        .gf-card { padding: 16px; border-radius: 14px; }
-        .gf-actions, .gf-actions .gf-botoes { flex-direction: column-reverse; align-items: stretch; width: 100%; }
-        .gf-actions .gf-botoes > * { width: 100%; min-height: 44px; }
-        .gf-actions > .btn { min-height: 44px; }
-    }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="gf-wrap">
-    <div class="gf-card gf-top">
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-            {% if editando %}Editar resposta{% else %}Assessoramento{% endif %}
-        </h1>
-        <p class="text-gray-500 text-sm mb-3">
-            {% if editando %}Altere o que for necessário e salve.{% else %}Registre o atendimento ou a demanda realizada.{% endif %}
-        </p>
-        <p class="gf-req text-sm mb-0">* Indica uma pergunta obrigatória</p>
-    </div>
-
-    <form method="post" id="formAssessoramento">
+<div class="max-w-3xl mx-auto py-4">
+    <form method="POST" action="">
         {% csrf_token %}
 
-        {% if form.non_field_errors %}
-        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-        {% endif %}
-
-        <div class="gf-card {% if form.unidade.errors %}gf-erro{% endif %}">
-            <label class="gf-label" for="{{ form.unidade.id_for_label }}">Unidade de Ensino / Outros Setores</label>
-            {{ form.unidade }}
-            {% for e in form.unidade.errors %}<div class="gf-erro-txt">{{ e }}</div>{% endfor %}
-        </div>
-
-        <div class="gf-card {% if form.data.errors %}gf-erro{% endif %}">
-            <label class="gf-label" for="{{ form.data.id_for_label }}">Data <span class="gf-req">*</span></label>
-            <div style="max-width: 220px;">{{ form.data }}</div>
-            {% for e in form.data.errors %}<div class="gf-erro-txt">{{ e }}</div>{% endfor %}
-        </div>
-
-        <div class="gf-card {% if form.origem.errors %}gf-erro{% endif %}">
-            <label class="gf-label" for="{{ form.origem.id_for_label }}">Origem do Chamado / Atendimento <span class="gf-req">*</span></label>
-            <div style="max-width: 320px;">{{ form.origem }}</div>
-            {% for e in form.origem.errors %}<div class="gf-erro-txt">{{ e }}</div>{% endfor %}
-        </div>
-
-        <div class="gf-card {% if form.demandas.errors %}gf-erro{% endif %}">
-            <span class="gf-label">Descrição das Atividades / Demandas <span class="gf-req">*</span></span>
-            {% for checkbox in form.demandas %}
-            <label class="gf-option" for="{{ checkbox.id_for_label }}">
-                {{ checkbox.tag }}
-                <span>{{ checkbox.choice_label }}</span>
-            </label>
-            {% endfor %}
-
-            <div class="mt-3">
-                <label class="gf-label mb-1" for="{{ form.outro.id_for_label }}" style="font-size:.92rem;">Outro:</label>
-                {{ form.outro }}
-                {% for e in form.outro.errors %}<div class="gf-erro-txt">{{ e }}</div>{% endfor %}
+        <!-- CABEÇALHO DO FORMULÁRIO -->
+        <div class="card border-0 shadow-sm mb-4" style="border-top: 5px solid #1e3a8a !important; border-radius: 12px;">
+            <div class="card-body p-4">
+                <h1 class="fw-bold text-dark mb-1 fs-3">Assessoramento</h1>
+                <p class="text-muted mb-0">Registre o atendimento ou a demanda realizada.</p>
             </div>
-            {% for e in form.demandas.errors %}<div class="gf-erro-txt">{{ e }}</div>{% endfor %}
         </div>
 
-        <div class="gf-actions">
-            {% if editando %}
-            <a href="{% url 'assessoramento_enviado' resposta.pk %}" class="btn btn-outline-secondary rounded-xl px-4">Cancelar</a>
-            {% else %}
-            <button type="reset" class="btn btn-link text-decoration-none text-secondary px-0">Limpar formulário</button>
+        <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (AGORA OBRIGATÓRIO) -->
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+            <div class="card-body p-4">
+                <label for="unidade" class="form-label fw-bold text-dark fs-6 mb-3">
+                    Unidade de Ensino / Outros Setores <span class="text-danger">*</span>
+                </label>
+                <select name="unidade" id="unidade" class="form-select form-select-lg" required style="font-size: 0.95rem;">
+                    <option value="" {% if not resposta.unidade %}selected{% endif %}>Escolher</option>
+                    {% for escola in escolas %}
+                        <option value="{{ escola }}" {% if resposta and resposta.unidade == escola %}selected{% endif %}>{{ escola }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- CAMPO 2: DATA -->
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+            <div class="card-body p-4">
+                <label for="data" class="form-label fw-bold text-dark fs-6 mb-3">
+                    Data <span class="text-danger">*</span>
+                </label>
+                <input type="date" name="data" id="data" class="form-control form-control-lg" required 
+                       value="{% if resposta %}{{ resposta.data|date:'Y-m-d' }}{% else %}{{ hoje }}{% endif %}" style="max-width: 240px; font-size: 0.95rem;">
+            </div>
+        </div>
+
+        <!-- CAMPO 3: ORIGEM DO CHAMADO -->
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+            <div class="card-body p-4">
+                <label for="origem" class="form-label fw-bold text-dark fs-6 mb-3">
+                    Origem do Chamado / Atendimento <span class="text-danger">*</span>
+                </label>
+                <select name="origem" id="origem" class="form-select form-select-lg" required style="font-size: 0.95rem;">
+                    <option value="" {% if not resposta.origem %}selected{% endif %}>Escolher</option>
+                    {% for o in opcoes_origem %}
+                        <option value="{{ o.nome }}" {% if resposta and resposta.origem == o.nome %}selected{% endif %}>{{ o.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- CAMPO 4: DESCRIÇÃO DAS ATIVIDADES / DEMANDAS -->
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+            <div class="card-body p-4">
+                <label class="form-label fw-bold text-dark fs-6 mb-3">
+                    Descrição das Atividades / Demandas <span class="text-danger">*</span>
+                </label>
+                <div class="d-flex flex-column gap-3">
+                    {% for d in opcoes_demanda %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="descricao" value="{{ d.nome }}" id="demanda_{{ forloop.counter }}"
+                               {% if resposta and d.nome in resposta.descricao %}checked{% endif %}>
+                        <label class="form-check-label text-dark" for="demanda_{{ forloop.counter }}" style="font-size: 0.95rem;">
+                            {{ d.nome }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTÕES DE AÇÃO -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">
+                {% if resposta %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
+            </button>
+            {% if resposta %}
+                <a href="{% url 'painel_admin' %}#assessoramento" class="btn btn-outline-secondary px-4 py-2 rounded-3">Cancelar</a>
             {% endif %}
-            <div class="gf-botoes">
-                <button type="submit" class="btn-primary-gte text-sm" id="btnEnviarAssessoramento">
-                    <i class="bi bi-send"></i> {% if editando %}Salvar alterações{% else %}Enviar{% endif %}
-                </button>
-            </div>
         </div>
     </form>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    // Evita envio duplicado por duplo clique
-    document.getElementById('formAssessoramento').addEventListener('submit', function (e) {
-        if (!this.checkValidity()) return;
-        const b = document.getElementById('btnEnviarAssessoramento');
-        setTimeout(() => { b.disabled = true; }, 0);
-    });
-</script>
 {% endblock %}
