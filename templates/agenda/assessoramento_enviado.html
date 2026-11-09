@@ -1,0 +1,53 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}Assessoramento - Agenda GTE{% endblock %}
+{% block breadcrumb %}Assessoramento{% endblock %}
+
+{% block content %}
+<div style="max-width: 760px; margin: 0 auto;">
+    <div class="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 mb-3" style="border-top: 8px solid #1e40af;">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
+                <i class="bi bi-check-lg text-xl"></i>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mb-0">
+                {% if editada %}Resposta atualizada!{% else %}Resposta registrada!{% endif %}
+            </h1>
+        </div>
+        <p class="text-gray-500 text-sm mb-0">
+            {% if editada %}As alterações foram salvas.{% else %}Seu assessoramento foi enviado com sucesso.{% endif %}
+        </p>
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 mb-3">
+        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Resumo da resposta</div>
+        <dl class="mb-0 text-sm">
+            <dt class="text-gray-500 font-medium">Unidade de Ensino / Outros Setores</dt>
+            <dd class="text-gray-900 mb-3">{{ resposta.unidade|default:"—" }}</dd>
+
+            <dt class="text-gray-500 font-medium">Data</dt>
+            <dd class="text-gray-900 mb-3">{{ resposta.data|date:"d/m/Y" }}</dd>
+
+            <dt class="text-gray-500 font-medium">Origem do Chamado / Atendimento</dt>
+            <dd class="text-gray-900 mb-3">{{ resposta.origem }}</dd>
+
+            <dt class="text-gray-500 font-medium mb-1">Descrição das Atividades / Demandas</dt>
+            <dd class="mb-0">
+                <ul class="list-disc pl-5 mb-0 text-gray-900 space-y-1">
+                    {% for d in resposta.demandas %}<li>{{ d }}</li>{% endfor %}
+                    {% if resposta.outro %}<li>{{ resposta.outro }}</li>{% endif %}
+                </ul>
+            </dd>
+        </dl>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+        <a href="{% url 'assessoramento_editar' resposta.pk %}" class="btn btn-outline-secondary rounded-xl px-4 d-inline-flex align-items-center justify-content-center gap-2" style="min-height:44px;">
+            <i class="bi bi-pencil"></i> Editar sua resposta
+        </a>
+        <a href="{% url 'assessoramento' %}" class="btn-primary-gte text-sm justify-center" style="min-height:44px;">
+            <i class="bi bi-plus-lg"></i> Enviar nova resposta
+        </a>
+    </div>
+</div>
+{% endblock %}

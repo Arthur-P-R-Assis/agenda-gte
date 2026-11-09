@@ -1,0 +1,119 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import user_passes_test
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from agenda.assessoramento import garantir_opcoes_padrao
+from agenda.models import LogSistema, OpcaoAssessoramento, RespostaAssessoramento
+from agenda.relatorio_assessoramento import gerar_xlsx_assessoramento
+from agenda.utils import e_administrador, registrar_log
+
+# Mensagens desta seção levam esta tag (o painel exibe só as dela na aba Assessoramento).
+TAG_MENSAGEM = "assessoramento"
+CATEGORIAS_VALIDAS = {c for c, _ in OpcaoAssessoramento.CATEGORIA_CHOICES}
+
+
+def _msg(request, nivel, texto):
+    messages.add_message(request, nivel, texto, extra_tags=TAG_MENSAGEM)
+
+
+def _voltar():
+    return redirect(f"{reverse('painel_admin')}#assessoramento")
+
+
+def _nome_duplicado(categoria, nome, ignorar_pk=None):
+    qs = OpcaoAssessoramento.objects.filter(categoria=categoria, nome__iexact=nome)
+    if ignorar_pk:
+        qs = qs.exclude(pk=ignorar_pk)
+    return qs.exists()
+
+
+@user_passes_test(e_administrador, login_url="login")
+@require_POST
+@transaction.atomic
+def gerenciar_opcoes_assessoramento(request):
+    """Criar, renomear, ocultar/exibir, reordenar e excluir opções do formulário."""
+    garantir_opcoes_padrao()
+    acao = request.POST.get("acao")
+    categoria = request.POST.get("categoria")
+
+    if acao == "criar":
+        nome = request.POST.get("nome", "").strip()
+        if categoria not in CATEGORIAS_VALIDAS or not nome:
+            _msg(request, messages.ERROR, "Informe o texto da opção.")
+        elif len(nome) > 255:
+            _msg(request, messages.ERROR, "O texto da opção deve ter no máximo 255 caracteres.")
+        elif _nome_duplicado(categoria, nome):
+            _msg(request, messages.ERROR, f"A opção '{nome}' já existe nesta lista.")
+        else:
+            ultima = (
+                OpcaoAssessoramento.objects.filter(categoria=categoria)
+                .order_by("-ordem").values_list("ordem", flat=True).first() or 0
+            )
+            OpcaoAssessoramento.objects.create(categoria=categoria, nome=nome, ordem=ultima + 1)
+            registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Opção de Assessoramento",
+                          f"Criou a opção '{nome}'")
+            _msg(request, messages.SUCCESS, f"Opção '{nome}' adicionada ao formulário.")
+        return _voltar()
+
+    opcao = get_object_or_404(OpcaoAssessoramento, pk=request.POST.get("opcao_id") or 0)
+
+    if acao == "editar":
+        novo_nome = request.POST.get("nome", "").strip()
+        if not novo_nome or len(novo_nome) > 255:
+            _msg(request, messages.ERROR, "Informe um texto válido (até 255 caracteres).")
+        elif _nome_duplicado(opcao.categoria, novo_nome, ignorar_pk=opcao.pk):
+            _msg(request, messages.ERROR, f"A opção '{novo_nome}' já existe nesta lista.")
+        else:
+            antigo, opcao.nome = opcao.nome, novo_nome
+            opcao.save(update_fields=["nome"])
+            registrar_log(request.user, LogSistema.ACTION_EDICAO, "Opção de Assessoramento",
+                          f"Renomeou a opção '{antigo}' para '{novo_nome}'")
+            _msg(request, messages.SUCCESS, "Opção atualizada. As respostas já enviadas não foram alteradas.")
+
+    elif acao == "alternar":
+        opcao.ativo = not opcao.ativo
+        opcao.save(update_fields=["ativo"])
+        registrar_log(request.user, LogSistema.ACTION_EDICAO, "Opção de Assessoramento",
+                      f"{'Exibiu' if opcao.ativo else 'Ocultou'} a opção '{opcao.nome}'")
+
+    elif acao in ("subir", "descer"):
+        itens = list(OpcaoAssessoramento.objects.filter(categoria=opcao.categoria).order_by("ordem", "nome"))
+        i = next(idx for idx, o in enumerate(itens) if o.pk == opcao.pk)
+        j = i - 1 if acao == "subir" else i + 1
+        if 0 <= j < len(itens):
+            itens[i], itens[j] = itens[j], itens[i]
+        for pos, o in enumerate(itens, start=1):
+            o.ordem = pos
+        OpcaoAssessoramento.objects.bulk_update(itens, ["ordem"])
+
+    elif acao == "excluir":
+        nome = opcao.nome
+        opcao.delete()
+        registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Opção de Assessoramento",
+                      f"Excluiu a opção '{nome}'")
+        _msg(request, messages.SUCCESS, f"Opção '{nome}' excluída. As respostas já enviadas foram mantidas.")
+
+    return _voltar()
+
+
+@user_passes_test(e_administrador, login_url="login")
+def baixar_planilha_assessoramento(request):
+    """Baixa todas as respostas de Assessoramento em .xlsx."""
+    respostas = RespostaAssessoramento.objects.order_by("criado_em")
+    conteudo = gerar_xlsx_assessoramento(respostas.iterator())
+
+    nome_arquivo = f"assessoramento_gte_{timezone.localtime():%Y_%m_%d_%H%M}.xlsx"
+    resposta = HttpResponse(
+        conteudo,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+
+    registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Assessoramento",
+                  "Efetuou o download da planilha de Assessoramento")
+    return resposta

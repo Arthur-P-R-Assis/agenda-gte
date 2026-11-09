@@ -261,7 +261,7 @@ if ENABLE_LDAP:
     LDAP_AUTH_ACTIVE_DIRECTORY_DOMAIN = "SERRA.LOCAL"
     LDAP_AUTH_FORMAT_USERNAME = "django_python3_ldap.utils.format_username_active_directory_principal"
 
-    LDAP_AUTH_CONNECTION_USERNAME = os.getenv("LDAP_BIND_USER", "arthur.assis")
+    LDAP_AUTH_CONNECTION_USERNAME = os.getenv("LDAP_BIND_USER", "sandro.angeli")
     LDAP_AUTH_CONNECTION_PASSWORD = os.getenv("LDAP_BIND_PASSWORD")
 
     # Timeouts curtos: se o AD estiver inalcançável, falha rápido e cai no ModelBackend

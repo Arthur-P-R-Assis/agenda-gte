@@ -177,3 +177,78 @@ class ReservaSala(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({self.solicitante}) - {self.data:%d/%m/%Y}"
+
+
+# ==============================================================================
+# ASSESSORAMENTO 
+# ==============================================================================
+
+class OpcaoAssessoramento(models.Model):
+    """Opção editável do formulário de Assessoramento (demandas e origens do chamado)."""
+
+    CATEGORIA_DEMANDA = "demanda"
+    CATEGORIA_ORIGEM = "origem"
+    CATEGORIA_CHOICES = [
+        (CATEGORIA_DEMANDA, "Descrição das Atividades/Demandas"),
+        (CATEGORIA_ORIGEM, "Origem do Chamado/Atendimento"),
+    ]
+
+    categoria = models.CharField(max_length=10, choices=CATEGORIA_CHOICES, verbose_name="Lista")
+    nome = models.CharField(max_length=255, verbose_name="Texto da opção")
+    ordem = models.PositiveIntegerField(default=0, verbose_name="Ordem de exibição")
+    ativo = models.BooleanField(
+        default=True,
+        verbose_name="Visível no formulário",
+        help_text="Opções ocultas não aparecem para novas respostas, mas as respostas antigas são mantidas.",
+    )
+
+    class Meta:
+        ordering = ["categoria", "ordem", "nome"]
+        verbose_name = "Opção de Assessoramento"
+        verbose_name_plural = "Opções de Assessoramento"
+        constraints = [
+            models.UniqueConstraint(fields=["categoria", "nome"], name="opcao_assessoramento_unica"),
+        ]
+
+    def __str__(self):
+        return f"[{self.get_categoria_display()}] {self.nome}"
+
+
+class RespostaAssessoramento(models.Model):
+    """Resposta enviada no formulário de Assessoramento.
+
+    Os textos das opções escolhidas são guardados na própria resposta (e não por FK):
+    renomear ou excluir uma opção no painel não altera o histórico nem a planilha.
+    """
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="respostas_assessoramento",
+        verbose_name="Enviado por",
+    )
+    unidade = models.CharField(max_length=150, blank=True, verbose_name="Unidade de Ensino/Outros Setores")
+    data = models.DateField(db_index=True, verbose_name="Data")
+    origem = models.CharField(max_length=100, verbose_name="Origem do Chamado/Atendimento")
+    demandas = models.JSONField(default=list, blank=True, verbose_name="Demandas selecionadas")
+    outro = models.CharField(max_length=255, blank=True, verbose_name="Outro")
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Carimbo de data/hora")
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "Resposta de Assessoramento"
+        verbose_name_plural = "Respostas de Assessoramento"
+
+    def __str__(self):
+        return f"Assessoramento {self.data:%d/%m/%Y} - {self.unidade or 'sem unidade'}"
+
+    @property
+    def descricao_texto(self):
+        """Demandas + 'Outro' em um único texto (coluna 'Descrição' da planilha)."""
+        itens = list(self.demandas or [])
+        if self.outro:
+            itens.append(self.outro)
+        return ", ".join(itens)
