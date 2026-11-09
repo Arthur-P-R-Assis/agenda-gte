@@ -398,95 +398,172 @@
         </div>
     </div>
 
-    <!-- ABA: ASSESSORAMENTO -->
+    <!-- ABA: ASSESSORAMENTO (COM SUB-ABAS) -->
     <div class="tab-pane fade" id="assessoramento" role="tabpanel">
         {% for m in mensagens_assessoramento %}
         <div class="alert {% if m.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 text-sm">{{ m }}</div>
         {% endfor %}
 
         <div class="admin-card mb-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div>
-                    <h5 class="font-bold mb-1 text-base"><i class="bi bi-clipboard2-check text-primary me-2"></i>Formulário de Assessoramento</h5>
-                    <p class="text-gray-500 text-xs mb-0">Edite, reordene, oculte ou adicione as opções que aparecem no formulário. As unidades de ensino vêm do arquivo <code>escolas.txt</code>.</p>
+                    <h5 class="font-bold mb-1 text-base"><i class="bi bi-clipboard2-check text-primary me-2"></i>Gestão de Assessoramentos</h5>
+                    <p class="text-gray-500 text-xs mb-0">Gerencie os registros realizados e as opções de formulário disponíveis.</p>
                 </div>
-                <span class="badge bg-light text-dark border align-self-start">{{ total_respostas_assessoramento }} resposta(s) registrada(s)</span>
+                <a href="{% url 'baixar_planilha_assessoramento' %}" class="btn btn-sm btn-outline-success self-start">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Baixar Excel (Mês Atual)
+                </a>
             </div>
-        </div>
 
-        <div class="admin-card mb-3">
-            <div class="admin-head flex items-center justify-between mb-1">
-                <h5 class="font-bold mb-0 text-base">Origem do Chamado / Atendimento</h5>
-                <button type="button" class="btn-primary-gte text-sm" onclick="novaOpcaoAssessoramento('origem', 'Origem do Chamado / Atendimento')">
-                    <i class="bi bi-plus-lg"></i> Nova opção
-                </button>
-            </div>
-            <p class="text-gray-500 text-xs mb-2">Opções da lista suspensa "Origem do Chamado/Atendimento".</p>
-            <ul class="ass-lista">
-                {% for o in opcoes_origem %}
-                <li class="ass-item">
-                    <div class="ass-nome {% if not o.ativo %}oculta{% endif %}">
-                        {{ o.nome }}
-                        {% if not o.ativo %}<span class="badge bg-secondary ms-1">Oculta</span>{% endif %}
-                    </div>
-                    <div class="ass-acoes">
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="subir"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para cima" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
-                        </form>
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="descer"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para baixo" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
-                        </form>
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="alternar"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% if o.ativo %}Ocultar do formulário{% else %}Exibir no formulário{% endif %}"><i class="bi {% if o.ativo %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button>
-                        </form>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" data-titulo="Origem do Chamado / Atendimento" onclick="editarOpcaoAssessoramento(this)"><i class="bi bi-pencil"></i></button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" onclick="excluirOpcaoAssessoramento(this)"><i class="bi bi-trash"></i></button>
-                    </div>
+            <!-- Navegação Sub-abas -->
+            <ul class="nav nav-pills mb-3" id="subtabsAssessoramento" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active font-medium text-xs px-3 py-1.5" id="subtab-respostas-tab" data-bs-toggle="pill" data-bs-target="#subtab-respostas" type="button" role="tab">
+                        <i class="bi bi-list-check me-1"></i> Respostas do Mês ({{ total_respostas_assessoramento }})
+                    </button>
                 </li>
-                {% empty %}
-                <li class="text-center py-4 text-muted text-sm">Nenhuma opção cadastrada.</li>
-                {% endfor %}
-            </ul>
-        </div>
-        <div class="admin-card mb-3">
-            <div class="admin-head flex items-center justify-between mb-1">
-                <h5 class="font-bold mb-0 text-base">Descrição das Atividades / Demandas</h5>
-                <button type="button" class="btn-primary-gte text-sm" onclick="novaOpcaoAssessoramento('demanda', 'Descrição das Atividades / Demandas')">
-                    <i class="bi bi-plus-lg"></i> Nova opção
-                </button>
-            </div>
-            <p class="text-gray-500 text-xs mb-2">Opções (caixas de seleção) de "Descrição das Atividades/Demandas". Renomear ou excluir não altera respostas já enviadas.</p>
-            <ul class="ass-lista">
-                {% for o in opcoes_demanda %}
-                <li class="ass-item">
-                    <div class="ass-nome {% if not o.ativo %}oculta{% endif %}">
-                        {{ o.nome }}
-                        {% if not o.ativo %}<span class="badge bg-secondary ms-1">Oculta</span>{% endif %}
-                    </div>
-                    <div class="ass-acoes">
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="subir"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para cima" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
-                        </form>
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="descer"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para baixo" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
-                        </form>
-                        <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
-                            {% csrf_token %}<input type="hidden" name="acao" value="alternar"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% if o.ativo %}Ocultar do formulário{% else %}Exibir no formulário{% endif %}"><i class="bi {% if o.ativo %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button>
-                        </form>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" data-titulo="Descrição das Atividades / Demandas" onclick="editarOpcaoAssessoramento(this)"><i class="bi bi-pencil"></i></button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" onclick="excluirOpcaoAssessoramento(this)"><i class="bi bi-trash"></i></button>
-                    </div>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link font-medium text-xs px-3 py-1.5" id="subtab-opcoes-tab" data-bs-toggle="pill" data-bs-target="#subtab-opcoes" type="button" role="tab">
+                        <i class="bi bi-gear me-1"></i> Opções do Formulário
+                    </button>
                 </li>
-                {% empty %}
-                <li class="text-center py-4 text-muted text-sm">Nenhuma opção cadastrada.</li>
-                {% endfor %}
             </ul>
+
+            <div class="tab-content" id="subtabsAssessoramentoContent">
+                <!-- SUB-ABA 1: RESPOSTAS DO MÊS -->
+                <div class="tab-pane fade show active" id="subtab-respostas" role="tabpanel">
+                    <div class="overflow-x-auto">
+                        <table class="table table-hover align-middle mb-0 table-mobile">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Unidade / Setor</th>
+                                    <th>Origem</th>
+                                    <th>Demandas</th>
+                                    <th>Registrado Por</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for resp in respostas_assessoramento_mes %}
+                                <tr>
+                                    <td class="fw-semibold text-nowrap" data-label="Data">{{ resp.data|date:"d/m/Y" }}</td>
+                                    <td data-label="Unidade">{{ resp.unidade|default:"—" }}</td>
+                                    <td data-label="Origem"><span class="badge bg-light text-dark border">{{ resp.origem }}</span></td>
+                                    <td data-label="Demandas" style="max-width: 300px;" class="text-truncate">{{ resp.descricao_texto }}</td>
+                                    <td data-label="Servidor" class="small text-muted">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
+                                    <td class="text-end">
+                                        <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
+
+                                        <!-- MODAL EXCLUIR RESPOSTA (BOTÃO AZUL/EXCLUIR À ESQUERDA) -->
+                                        <div class="modal fade text-start" id="modalExcluirResp{{ resp.pk }}" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+                                                <form action="{% url 'excluir_resposta_assessoramento' resp.pk %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
+                                                    {% csrf_token %}
+                                                    <div class="mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
+                                                        <i class="bi bi-trash3-fill text-3xl"></i>
+                                                    </div>
+                                                    <h3 class="text-xl font-bold text-gray-900 mb-2">Excluir Assessoramento?</h3>
+                                                    <p class="text-sm text-gray-500 mb-4">
+                                                        Confirma a exclusão do registro de <strong>{{ resp.unidade|default:"Sem unidade" }}</strong> no dia <strong>{{ resp.data|date:"d/m/Y" }}</strong>?
+                                                    </p>
+                                                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                                                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">Sim, excluir</button>
+                                                        <button type="button" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition text-center" data-bs-dismiss="modal">Cancelar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr class="empty-row"><td colspan="6" class="text-center py-4 text-muted">Nenhum assessoramento registrado neste mês.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA 2: OPÇÕES DO FORMULÁRIO -->
+                <div class="tab-pane fade" id="subtab-opcoes" role="tabpanel">
+                    <div class="mb-4">
+                        <div class="admin-head flex items-center justify-between mb-1">
+                            <h5 class="font-bold mb-0 text-base">Origem do Chamado / Atendimento</h5>
+                            <button type="button" class="btn-primary-gte text-sm" onclick="novaOpcaoAssessoramento('origem', 'Origem do Chamado / Atendimento')">
+                                <i class="bi bi-plus-lg"></i> Nova opção
+                            </button>
+                        </div>
+                        <p class="text-gray-500 text-xs mb-2">Opções da lista suspensa "Origem do Chamado/Atendimento".</p>
+                        <ul class="ass-lista">
+                            {% for o in opcoes_origem %}
+                            <li class="ass-item">
+                                <div class="ass-nome {% if not o.ativo %}oculta{% endif %}">
+                                    {{ o.nome }}
+                                    {% if not o.ativo %}<span class="badge bg-secondary ms-1">Oculta</span>{% endif %}
+                                </div>
+                                <div class="ass-acoes">
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="subir"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para cima" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+                                    </form>
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="descer"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para baixo" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="alternar"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% if o.ativo %}Ocultar do formulário{% else %}Exibir no formulário{% endif %}"><i class="bi {% if o.ativo %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" data-titulo="Origem do Chamado / Atendimento" onclick="editarOpcaoAssessoramento(this)"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" onclick="excluirOpcaoAssessoramento(this)"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </li>
+                            {% empty %}
+                            <li class="text-center py-4 text-muted text-sm">Nenhuma opção cadastrada.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div>
+                        <div class="admin-head flex items-center justify-between mb-1">
+                            <h5 class="font-bold mb-0 text-base">Descrição das Atividades / Demandas</h5>
+                            <button type="button" class="btn-primary-gte text-sm" onclick="novaOpcaoAssessoramento('demanda', 'Descrição das Atividades / Demandas')">
+                                <i class="bi bi-plus-lg"></i> Nova opção
+                            </button>
+                        </div>
+                        <p class="text-gray-500 text-xs mb-2">Opções (caixas de seleção) de "Descrição das Atividades/Demandas".</p>
+                        <ul class="ass-lista">
+                            {% for o in opcoes_demanda %}
+                            <li class="ass-item">
+                                <div class="ass-nome {% if not o.ativo %}oculta{% endif %}">
+                                    {{ o.nome }}
+                                    {% if not o.ativo %}<span class="badge bg-secondary ms-1">Oculta</span>{% endif %}
+                                </div>
+                                <div class="ass-acoes">
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="subir"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para cima" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+                                    </form>
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="descer"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover para baixo" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST">
+                                        {% csrf_token %}<input type="hidden" name="acao" value="alternar"><input type="hidden" name="opcao_id" value="{{ o.pk }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% if o.ativo %}Ocultar do formulário{% else %}Exibir no formulário{% endif %}"><i class="bi {% if o.ativo %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" data-titulo="Descrição das Atividades / Demandas" onclick="editarOpcaoAssessoramento(this)"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir" data-id="{{ o.pk }}" data-nome="{{ o.nome }}" onclick="excluirOpcaoAssessoramento(this)"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </li>
+                            {% empty %}
+                            <li class="text-center py-4 text-muted text-sm">Nenhuma opção cadastrada.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -549,7 +626,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
-<!-- Modais Administrativos -->
+<!-- Modais Administrativos (Com botão principal/azul à esquerda do botão cinza/Cancelar) -->
 <div class="modal fade" id="modalExcluirAtribuicao" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
         <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
@@ -597,8 +674,8 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 <input type="text" name="nome" class="form-control" placeholder="Ex: GLPI - acompanhamento" required>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-primary-gte text-sm">Salvar Atribuição</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
             </div>
         </form>
     </div>
@@ -619,14 +696,14 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 <input type="text" name="novo_nome" id="edit_atribuicao_nome" class="form-control" required>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-primary-gte text-sm">Atualizar em Todos os Servidores</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Modais: Assessoramento -->
+<!-- Modais: Assessoramento (Com botão Azul à esquerda do botão Cancelar) -->
 <div class="modal fade" id="modalOpcaoAssessoramento" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form action="{% url 'gerenciar_opcoes_assessoramento' %}" method="POST" class="modal-content">
@@ -646,8 +723,8 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 <textarea name="nome" id="ass_nome" class="form-control" rows="3" maxlength="255" required></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-primary-gte text-sm">Salvar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
             </div>
         </form>
     </div>
@@ -708,7 +785,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     <div id="rel_erro" class="text-danger text-xs mt-2" style="display:none;"></div>
                 </div>
 
-                <!-- Tipos -->
                 <div class="mb-4">
                     <div class="flex items-center justify-between mb-1">
                         <div class="rel-section-title mb-0">2. Tipos de atividade (tags)</div>

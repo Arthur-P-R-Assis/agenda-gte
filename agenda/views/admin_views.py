@@ -15,7 +15,7 @@ from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.forms import TipoAtividadeForm
 from agenda.models import Atividade, TipoAtividade, LogSistema, OpcaoAssessoramento, RespostaAssessoramento
 from agenda.relatorios import dias_uteis, gerar_xlsx
-from agenda.utils import registrar_log, e_administrador
+from agenda.utils import registrar_log, e_administrador, limites_mes, parse_mes
 from funcionarios.models import Funcionario, Atribuicao
 
 logger = logging.getLogger(__name__)
@@ -26,8 +26,6 @@ def exportar_backup_json(request):
     """Gera um arquivo JSON contendo o backup completo de todas as tabelas do sistema."""
     out = StringIO()
     
-    # Exporta todas as tabelas, exceto as que não fazem sentido em backup
-    # (sessões e log do admin só pesam e podem estourar timeout/memória).
     call_command(
         'dumpdata',
         exclude=[
@@ -200,9 +198,17 @@ def painel_admin(request):
         .order_by("nome")
     )
 
+    hoje = timezone.localdate()
+    primeiro_dia, ultimo_dia = limites_mes(hoje.replace(day=1))
+
     garantir_opcoes_padrao()
     opcoes_assessoramento = list(OpcaoAssessoramento.objects.order_by("ordem", "nome"))
-    # Só as mensagens da aba Assessoramento (as demais são descartadas, como na Sala de Reunião)
+    respostas_assessoramento_mes = list(
+        RespostaAssessoramento.objects.filter(data__range=(primeiro_dia, ultimo_dia))
+        .select_related("usuario")
+        .order_by("-data", "-criado_em")
+    )
+
     mensagens_assessoramento = [
         m for m in messages.get_messages(request)
         if "assessoramento" in (m.extra_tags or "").split()
@@ -217,7 +223,8 @@ def painel_admin(request):
         "total_atribuicoes": len(todas_atribuicoes),
         "opcoes_origem": [o for o in opcoes_assessoramento if o.categoria == OpcaoAssessoramento.CATEGORIA_ORIGEM],
         "opcoes_demanda": [o for o in opcoes_assessoramento if o.categoria == OpcaoAssessoramento.CATEGORIA_DEMANDA],
-        "total_respostas_assessoramento": RespostaAssessoramento.objects.count(),
+        "respostas_assessoramento_mes": respostas_assessoramento_mes,
+        "total_respostas_assessoramento": len(respostas_assessoramento_mes),
         "mensagens_assessoramento": mensagens_assessoramento,
         "pagina_atual": "painel_admin",
     }
@@ -515,14 +522,11 @@ def importar_calendario_texto(request):
         tipos = {
             "feriado": tipo_feriado,
             "recesso": tipo_recesso,
-            # O prompt pede exatamente "Férias/Recesso": antes essa chave não
-            # existia e esses eventos caíam em "Feriado" por engano.
             "férias/recesso": tipo_recesso,
             "ferias/recesso": tipo_recesso,
             "evento escolar": tipo_evento,
         }
 
-        # Uma única consulta para saber o que já existe (evita get_or_create por linha)
         existentes = set(
             Atividade.objects.filter(
                 funcionario__isnull=True,
@@ -570,7 +574,6 @@ def importar_calendario_texto(request):
                 logger.error("Erro ao processar linha do calendário '%s': %s", linha, exc)
                 continue
 
-        # Um único INSERT em lote em vez de 1-2 consultas por linha
         Atividade.objects.bulk_create(novos)
         contador_criados = len(novos)
 

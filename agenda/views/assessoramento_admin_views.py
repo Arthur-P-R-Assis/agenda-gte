@@ -10,9 +10,8 @@ from django.views.decorators.http import require_POST
 from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.models import LogSistema, OpcaoAssessoramento, RespostaAssessoramento
 from agenda.relatorio_assessoramento import gerar_xlsx_assessoramento
-from agenda.utils import e_administrador, registrar_log
+from agenda.utils import e_administrador, limites_mes, parse_mes, registrar_log
 
-# Mensagens desta seção levam esta tag (o painel exibe só as dela na aba Assessoramento).
 TAG_MENSAGEM = "assessoramento"
 CATEGORIAS_VALIDAS = {c for c, _ in OpcaoAssessoramento.CATEGORIA_CHOICES}
 
@@ -103,17 +102,49 @@ def gerenciar_opcoes_assessoramento(request):
 
 @user_passes_test(e_administrador, login_url="login")
 def baixar_planilha_assessoramento(request):
-    """Baixa todas as respostas de Assessoramento em .xlsx."""
-    respostas = RespostaAssessoramento.objects.order_by("criado_em")
+    """Baixa as respostas de Assessoramento apenas do mês selecionado/corrente em .xlsx."""
+    hoje = timezone.localdate()
+    data_mes = parse_mes(request.GET.get("mes"), hoje)
+    primeiro_dia, ultimo_dia = limites_mes(data_mes)
+
+    respostas = RespostaAssessoramento.objects.filter(
+        data__range=(primeiro_dia, ultimo_dia)
+    ).order_by("data", "criado_em")
+
     conteudo = gerar_xlsx_assessoramento(respostas.iterator())
 
-    nome_arquivo = f"assessoramento_gte_{timezone.localtime():%Y_%m_%d_%H%M}.xlsx"
+    nome_arquivo = f"assessoramento_gte_{data_mes:%Y_%m}.xlsx"
     resposta = HttpResponse(
         conteudo,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
 
-    registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Assessoramento",
-                  "Efetuou o download da planilha de Assessoramento")
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_CRIACAO,
+        "Assessoramento",
+        f"Efetuou o download da planilha de Assessoramento do mês {data_mes:%m/%Y}"
+    )
     return resposta
+
+
+@user_passes_test(e_administrador, login_url="login")
+@require_POST
+@transaction.atomic
+def excluir_resposta_assessoramento(request, pk):
+    """Exclui um registro de assessoramento no painel admin."""
+    resposta = get_object_or_404(RespostaAssessoramento, pk=pk)
+    unidade = resposta.unidade or "Sem Unidade"
+    data_str = resposta.data.strftime("%d/%m/%Y")
+
+    resposta.delete()
+
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_EXCLUSAO,
+        "Assessoramento",
+        f"Excluiu a resposta de assessoramento de '{unidade}' no dia {data_str}"
+    )
+    _msg(request, messages.SUCCESS, f"Registro de {unidade} ({data_str}) excluído com sucesso.")
+    return _voltar()

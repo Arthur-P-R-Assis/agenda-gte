@@ -26,6 +26,7 @@ from .views.assessoramento_views import (
 from .views.assessoramento_admin_views import (
     gerenciar_opcoes_assessoramento,
     baixar_planilha_assessoramento,
+    excluir_resposta_assessoramento,
 )
 
 urlpatterns = [
@@ -63,6 +64,7 @@ urlpatterns = [
     path("painel-admin/backup-json/", exportar_backup_json, name="exportar_backup_json"),
     path("painel-admin/assessoramento/opcoes/", gerenciar_opcoes_assessoramento, name="gerenciar_opcoes_assessoramento"),
     path("painel-admin/assessoramento/planilha/", baixar_planilha_assessoramento, name="baixar_planilha_assessoramento"),
+    path("painel-admin/assessoramento/resposta/<int:pk>/excluir/", excluir_resposta_assessoramento, name="excluir_resposta_assessoramento"),
     path("painel-admin/funcionario/adicionar/", adicionar_funcionario, name="adicionar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/editar/", editar_funcionario, name="editar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/excluir/", excluir_funcionario, name="excluir_funcionario"),
