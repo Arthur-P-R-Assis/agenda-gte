@@ -59,6 +59,31 @@
     .mobile-agenda { display: none; }
     .print-header-title { display: none; }
 
+    /* =========================================================
+       TELAS INTERMEDIÁRIAS (tablet / notebook pequeno, 640–1279px)
+       - Botões do topo nunca quebram o texto em duas linhas.
+       - Cabeçalho vira coluna (título em cima, botões embaixo)
+         até haver espaço real para ficar lado a lado (xl: 1280px+).
+       - O calendário ocupa 100% da largura útil (sem min-width fixo,
+         que causava corte de colunas e barra de rolagem).
+       ========================================================= */
+    @media (min-width: 640px) {
+        .cal-page-head > div:first-child { min-width: 0; }
+        .cal-actions { flex-wrap: wrap; }
+        .cal-actions > button,
+        .cal-actions > a { white-space: nowrap; flex: 0 0 auto; min-height: 40px; }
+        .calendar-title { white-space: nowrap; }
+    }
+
+    @media (min-width: 640px) and (max-width: 1279.98px) {
+        .week-day { padding: 10px 4px; font-size: 0.8rem; }
+        .day-cell { min-height: 98px; padding: 6px 5px; }
+        .day-number { margin-bottom: 4px; }
+        .tag-aniversario, .obs-badge, .activity-badge {
+            font-size: 0.68rem; padding: 2px 5px; margin-bottom: 3px;
+        }
+    }
+
     @media (max-width: 639.98px) {
         .only-xs { display: inline !important; }
         .hide-xs { display: none !important; }
@@ -304,7 +329,7 @@
 {% url 'agenda_dia' as url_agenda_dia %}
 
 <!-- Page Header -->
-<div class="cal-page-head mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+<div class="cal-page-head mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
     <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Calendário</h1>
         <p class="text-sm text-gray-500 mb-0">Uma visão completa dos compromissos, atividades, feriados e aniversários da equipe.</p>
@@ -341,7 +366,7 @@
 
     <!-- Calendar Container -->
     <div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white print-calendar-box">
-        <div class="cal-min min-w-[700px]">
+        <div class="cal-min">
             <div class="calendar-grid border-0">
                 <div class="week-days">
                     <div class="week-day">Dom</div>
