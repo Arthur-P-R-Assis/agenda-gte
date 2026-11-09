@@ -28,7 +28,6 @@ def assessoramento(request):
         origem = request.POST.get("origem", "").strip()
         demandas_selecionadas = request.POST.getlist("descricao")
 
-        # Validação: todos os campos são obrigatórios
         if not unidade:
             messages.error(request, "Selecione a Unidade de Ensino / Outros Setores.")
         elif not data_str:
@@ -69,6 +68,17 @@ def assessoramento(request):
         "pagina_atual": "assessoramento",
     }
     return render(request, "agenda/assessoramento.html", contexto)
+
+
+@login_required(login_url="login")
+def assessoramento_enviado(request, pk):
+    """Página de confirmação e exibição do resumo do assessoramento enviado."""
+    resposta = get_object_or_404(RespostaAssessoramento, pk=pk)
+    return render(
+        request,
+        "agenda/assessoramento_enviado.html",
+        {"resposta": resposta, "pagina_atual": "assessoramento"},
+    )
 
 
 @login_required(login_url="login")
