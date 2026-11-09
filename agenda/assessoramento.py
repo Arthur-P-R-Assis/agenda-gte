@@ -55,3 +55,55 @@ def nomes_ativos(categoria):
         .order_by("ordem", "nome")
         .values_list("nome", flat=True)
     )
+
+
+
+import os
+from django.conf import settings
+from agenda.models import OpcaoAssessoramento
+
+def carregar_escolas():
+    """Carrega a lista de unidades de ensino / setores a partir do arquivo escolas.txt."""
+    caminhos_possiveis = [
+        os.path.join(settings.BASE_DIR, "escolas.txt"),
+        os.path.join(settings.BASE_DIR, "agenda", "escolas.txt"),
+        os.path.join(settings.BASE_DIR, "agenda", "static", "escolas.txt"),
+    ]
+    
+    for caminho in caminhos_possiveis:
+        if os.path.exists(caminho):
+            with open(caminho, "r", encoding="utf-8") as f:
+                return [linha.strip() for linha in f if linha.strip()]
+    
+    return []
+
+
+def garantir_opcoes_padrao():
+    """Garante a existência das opções padrão do formulário se a tabela estiver vazia."""
+    if not OpcaoAssessoramento.objects.exists():
+        origens_padrao = [
+            "Telefone / WhatsApp",
+            "Presencial",
+            "Ofício / Chamado GLPI",
+            "E-mail",
+        ]
+        demandas_padrao = [
+            "Suporte Técnico / Manutenção",
+            "Configuração de Equipamentos",
+            "Treinamento / Orientação",
+            "Instalação de Redes / Sistemas",
+        ]
+
+        for i, nome in enumerate(origens_padrao, 1):
+            OpcaoAssessoramento.objects.create(
+                categoria=OpcaoAssessoramento.CATEGORIA_ORIGEM,
+                nome=nome,
+                ordem=i
+            )
+
+        for i, nome in enumerate(demandas_padrao, 1):
+            OpcaoAssessoramento.objects.create(
+                categoria=OpcaoAssessoramento.CATEGORIA_DEMANDA,
+                nome=nome,
+                ordem=i
+            )
