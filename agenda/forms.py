@@ -73,7 +73,6 @@ class AtividadeForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Exclui Tecsystem e coloca 'GTE' com prioridade de ordenação (0), seguido dos demais por ordem alfabética (1)
         self.fields["funcionario"].queryset = Funcionario.objects.filter(
             ativo=True
         ).exclude(cargo__icontains="Tecsystem").annotate(
@@ -84,18 +83,15 @@ class AtividadeForm(forms.ModelForm):
             )
         ).order_by("prioridade", "nome")
 
-        # Deixa a data de fim opcional
         self.fields["data_fim"].required = False
-
-        # Carrega a lista de escolas dinâmica a partir do escolas.txt (com cache)
         self.fields["local"].choices = carregar_escolas()
 
 
 class AssessoramentoForm(forms.ModelForm):
-    """Formulário de Assessoramento (mesmas perguntas do Google Forms da equipe)."""
+    """Formulário de Assessoramento com Unidade, Data e Origem obrigatórias."""
 
     unidade = forms.ChoiceField(
-        required=False,
+        required=True,
         label="Unidade de Ensino / Outros Setores",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
@@ -126,7 +122,6 @@ class AssessoramentoForm(forms.ModelForm):
 
     @staticmethod
     def _com_valor_atual(nomes, atuais):
-        """Mantém na lista valores já salvos que foram ocultados/removidos (edição de respostas antigas)."""
         extras = [v for v in atuais if v and v not in nomes]
         return list(nomes) + extras
 
@@ -139,7 +134,6 @@ class AssessoramentoForm(forms.ModelForm):
         origem_atual = [resposta.origem] if resposta else []
         demandas_atuais = list(resposta.demandas or []) if resposta else []
 
-        # Unidades: vêm do escolas.txt (primeira opção é o placeholder)
         escolas = [valor for valor, _ in carregar_escolas() if valor]
         escolas = self._com_valor_atual(escolas, unidade_atual)
         self.fields["unidade"].choices = [("", "Escolher")] + [(e, e) for e in escolas]
@@ -156,7 +150,6 @@ class AssessoramentoForm(forms.ModelForm):
 
     def clean_demandas(self):
         escolhidas = self.cleaned_data.get("demandas") or []
-        # Mantém a mesma ordem em que as opções aparecem no formulário
         return sorted(escolhidas, key=lambda n: self._ordem_demandas.get(n, 9999))
 
     def clean_outro(self):
@@ -165,5 +158,5 @@ class AssessoramentoForm(forms.ModelForm):
     def clean(self):
         dados = super().clean()
         if not dados.get("demandas") and not dados.get("outro"):
-            self.add_error("demandas", "Selecione ao menos uma opção ou preencha o campo \"Outro\".")
+            self.add_error("demandas", 'Selecione ao menos uma opção ou preencha o campo "Outro".')
         return dados
