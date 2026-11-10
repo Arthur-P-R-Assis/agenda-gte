@@ -398,7 +398,7 @@
         </div>
     </div>
 
-    <!-- ABA 5: ASSESSORAMENTO (COM DESIGN IGUAL ÀS ABAS PRINCIPAIS) -->
+    <!-- ABA 5: ASSESSORAMENTO -->
     <div class="tab-pane fade" id="assessoramento" role="tabpanel">
         {% for m in mensagens_assessoramento %}
         <div class="alert {% if m.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 text-sm">{{ m }}</div>
@@ -438,18 +438,20 @@
                                     <th>Origem</th>
                                     <th>Demandas</th>
                                     <th>Registrado Por</th>
-                                    <th class="text-end">Ações</th>
+                                    <th class="text-end text-nowrap">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for resp in respostas_assessoramento_mes %}
                                 <tr>
                                     <td class="fw-semibold text-nowrap" data-label="Data">{{ resp.data|date:"d/m/Y" }}</td>
-                                    <td data-label="Unidade">{{ resp.unidade|default:"—" }}</td>
+                                    <td data-label="Unidade" class="fw-medium text-xs text-gray-800" style="max-width: 220px; font-size: 0.82rem; line-height: 1.3;">
+                                        {{ resp.unidade|default:"—" }}
+                                    </td>
                                     <td data-label="Origem"><span class="badge bg-light text-dark border">{{ resp.origem }}</span></td>
-                                    <td data-label="Demandas" style="max-width: 300px;" class="text-truncate">{{ resp.descricao_texto }}</td>
-                                    <td data-label="Servidor" class="small text-muted">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
-                                    <td class="text-end">
+                                    <td data-label="Demandas" style="max-width: 260px;" class="text-truncate text-xs">{{ resp.descricao_texto }}</td>
+                                    <td data-label="Servidor" class="small text-muted text-nowrap">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
+                                    <td class="text-end text-nowrap">
                                         <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
                                         <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
 
