@@ -1,11 +1,15 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from agenda.forms import AssessoramentoForm
-from agenda.models import RespostaAssessoramento
-from agenda.utils import e_administrador
+from agenda.models import Atividade, LogSistema, RespostaAssessoramento, TipoAtividade
+from agenda.utils import e_administrador, registrar_log
 
 SESSAO_ULTIMA = "assessoramento_ultima"
 
@@ -15,6 +19,20 @@ def _resposta_do_usuario(request, pk):
     if resposta.usuario_id != request.user.id and not e_administrador(request.user):
         raise Http404("Resposta não encontrada.")
     return resposta
+
+
+def _obter_visitas_tecnicas():
+    """Retorna as atividades agendadas como visitas/assessoramento pendentes."""
+    return (
+        Atividade.objects.exclude(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
+        .filter(
+            Q(tipo__nome__icontains="visita") |
+            Q(tipo__nome__icontains="assessoramento") |
+            (~Q(local="") & Q(local__isnull=False))
+        )
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "funcionario__nome")
+    )
 
 
 @login_required(login_url="login")
@@ -31,10 +49,14 @@ def assessoramento(request):
         request.session.pop(SESSAO_ULTIMA, None)
         form = AssessoramentoForm()
 
+    visitas_tecnicas = _obter_visitas_tecnicas()
+
     return render(request, "agenda/assessoramento_form.html", {
         "form": form,
         "editando": False,
         "pagina_atual": "assessoramento",
+        "visitas_tecnicas": visitas_tecnicas,
+        "total_visitas": visitas_tecnicas.count(),
     })
 
 
@@ -64,9 +86,89 @@ def assessoramento_editar(request, pk):
     else:
         form = AssessoramentoForm(instance=resposta)
 
+    visitas_tecnicas = _obter_visitas_tecnicas()
+
     return render(request, "agenda/assessoramento_form.html", {
         "form": form,
         "editando": True,
         "resposta": resposta,
         "pagina_atual": "assessoramento",
+        "visitas_tecnicas": visitas_tecnicas,
+        "total_visitas": visitas_tecnicas.count(),
     })
+
+
+@login_required(login_url="login")
+@require_POST
+@transaction.atomic
+def concluir_visita_tecnica(request, pk):
+    """Marca a visita técnica como realizada, gerando a resposta no assessoramento e removendo a atividade."""
+    visita = get_object_or_404(Atividade.objects.select_related("funcionario", "tipo"), pk=pk)
+    unidade = visita.local or "Unidade de Ensino"
+    data_visita = visita.data_inicio
+
+    usuario_resp = request.user
+    if visita.funcionario and getattr(visita.funcionario, "user", None):
+        usuario_resp = visita.funcionario.user
+
+    demandas_lista = ["Visita a escola"]
+    if visita.tipo and visita.tipo.nome and "visita" not in visita.tipo.nome.lower():
+        demandas_lista.append(visita.tipo.nome)
+
+    outro_partes = []
+    if visita.funcionario and visita.funcionario.nome:
+        outro_partes.append(f"Atribuído a: {visita.funcionario.nome}")
+    if visita.descricao:
+        outro_partes.append(visita.descricao)
+    outro_texto = " - ".join(outro_partes)
+
+    RespostaAssessoramento.objects.create(
+        usuario=usuario_resp,
+        unidade=unidade,
+        data=data_visita,
+        origem="Presencial",
+        demandas=demandas_lista,
+        outro=outro_texto,
+    )
+
+    visita.delete()
+
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_CRIACAO,
+        "Assessoramento",
+        f"Concluiu a visita técnica em '{unidade}' ({data_visita:%d/%m/%Y}) e enviou para a planilha de assessoramento."
+    )
+
+    messages.success(
+        request,
+        f"Visita técnica em '{unidade}' concluída com sucesso e enviada para a planilha de assessoramento!"
+    )
+
+    return redirect(f"{reverse('assessoramento')}#visitas")
+
+
+@login_required(login_url="login")
+@require_POST
+@transaction.atomic
+def cancelar_visita_tecnica(request, pk):
+    """Cancela e exclui a visita técnica agendada."""
+    visita = get_object_or_404(Atividade.objects.select_related("funcionario", "tipo"), pk=pk)
+    unidade = visita.local or visita.descricao or "Visita Técnica"
+    data_str = visita.data_inicio.strftime("%d/%m/%Y")
+
+    visita.delete()
+
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_EXCLUSAO,
+        "Atividade",
+        f"Cancelou/excluiu a visita técnica em '{unidade}' do dia {data_str}."
+    )
+
+    messages.success(
+        request,
+        f"Visita técnica em '{unidade}' ({data_str}) foi cancelada com sucesso."
+    )
+
+    return redirect(f"{reverse('assessoramento')}#visitas")

@@ -22,6 +22,8 @@ from .views.assessoramento_views import (
     assessoramento,
     assessoramento_enviado,
     assessoramento_editar,
+    concluir_visita_tecnica,
+    cancelar_visita_tecnica,
 )
 from .views.assessoramento_admin_views import (
     gerenciar_opcoes_assessoramento,
@@ -57,6 +59,8 @@ urlpatterns = [
     path("assessoramento/", assessoramento, name="assessoramento"),
     path("assessoramento/enviado/<int:pk>/", assessoramento_enviado, name="assessoramento_enviado"),
     path("assessoramento/<int:pk>/editar/", assessoramento_editar, name="assessoramento_editar"),
+    path("assessoramento/visita/<int:pk>/concluir/", concluir_visita_tecnica, name="concluir_visita_tecnica"),
+    path("assessoramento/visita/<int:pk>/cancelar/", cancelar_visita_tecnica, name="cancelar_visita_tecnica"),
 
     # Painel do Administrador
     path("painel-admin/", painel_admin, name="painel_admin"),

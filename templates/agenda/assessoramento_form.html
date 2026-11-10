@@ -3,108 +3,280 @@
 {% block title %}{% if editando %}Editar Assessoramento{% else %}Assessoramento{% endif %} - Agenda GTE{% endblock %}
 {% block breadcrumb %}Assessoramento{% endblock %}
 
+{% block extra_css %}
+<style>
+    .admin-tabs-scroll {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x proximity;
+    }
+    .admin-tabs-scroll::-webkit-scrollbar { display: none; }
+    .admin-tabs-scroll .nav-link {
+        padding: 0.6rem 1rem;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="max-w-3xl mx-auto py-4">
-    {% if form.errors %}
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-            <strong>Atenção:</strong> Verifique os campos com erro abaixo.
-            <ul class="mb-0 mt-2">
-                {% for field in form %}
-                    {% for error in field.errors %}
-                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
-                    {% endfor %}
-                {% endfor %}
-                {% for error in form.non_field_errors %}
-                    <li>{{ error }}</li>
-                {% endfor %}
-            </ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<div class="max-w-6xl mx-auto py-2">
+
+    <!-- EXIBIÇÃO DE MENSAGENS -->
+    {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show shadow-xs" role="alert">
+                    {% if message.tags == 'error' %}
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    {% else %}
+                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                    {% endif %}
+                    <strong>{{ message }}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
         </div>
     {% endif %}
 
-    <form method="POST" action="">
-        {% csrf_token %}
-
-        <!-- CABEÇALHO DO FORMULÁRIO -->
-        <div class="card border-0 shadow-sm mb-4" style="border-top: 5px solid #1e3a8a !important; border-radius: 12px;">
-            <div class="card-body p-4">
-                <h1 class="fw-bold text-dark mb-1 fs-3">Assessoramento</h1>
-                <p class="text-muted mb-0">Registre o atendimento ou a demanda realizada.</p>
-            </div>
+    <!-- CABEÇALHO DA PÁGINA -->
+    <div class="card border-0 shadow-sm mb-4" style="border-top: 5px solid #1e3a8a !important; border-radius: 12px;">
+        <div class="card-body p-4">
+            <h1 class="fw-bold text-dark mb-1 fs-3">Assessoramento</h1>
+            <p class="text-muted mb-0">Registre o atendimento realizado ou acompanhe e confirme as visitas técnicas agendadas.</p>
         </div>
+    </div>
 
-        <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (OBRIGATÓRIO) -->
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-            <div class="card-body p-4">
-                <label for="{{ form.unidade.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                    {{ form.unidade.label }} <span class="text-danger">*</span>
-                </label>
-                {{ form.unidade }}
-            </div>
-        </div>
+    <!-- ABAS NAVEGÁVEIS -->
+    <div class="admin-tabs-scroll overflow-x-auto overflow-y-hidden mb-4 border-b">
+        <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="assessoramentoTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active font-semibold text-dark" id="formulario-tab" data-bs-toggle="tab" data-bs-target="#formulario-panel" type="button" role="tab">
+                    <i class="bi bi-file-earmark-text me-1"></i> Formulário
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link font-semibold text-dark" id="visitas-tab" data-bs-toggle="tab" data-bs-target="#visitas-panel" type="button" role="tab">
+                    <i class="bi bi-geo-alt me-1"></i> Visitas Técnicas
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill ms-1">{{ total_visitas|default:0 }}</span>
+                </button>
+            </li>
+        </ul>
+    </div>
 
-        <!-- CAMPO 2: DATA -->
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-            <div class="card-body p-4">
-                <label for="{{ form.data.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                    {{ form.data.label }} <span class="text-danger">*</span>
-                </label>
-                <div style="max-width: 240px;">
-                    {{ form.data }}
-                </div>
-            </div>
-        </div>
-
-        <!-- CAMPO 3: ORIGEM DO CHAMADO -->
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-            <div class="card-body p-4">
-                <label for="{{ form.origem.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                    {{ form.origem.label }} <span class="text-danger">*</span>
-                </label>
-                {{ form.origem }}
-            </div>
-        </div>
-
-        <!-- CAMPO 4: DESCRIÇÃO DAS ATIVIDADES / DEMANDAS -->
-        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-            <div class="card-body p-4">
-                <label class="form-label fw-bold text-dark fs-6 mb-3">
-                    {{ form.demandas.label }} <span class="text-danger">*</span>
-                </label>
-                <div class="d-flex flex-column gap-3">
-                    {% for value, label in form.demandas.field.choices %}
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
-                               {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
-                        <label class="form-check-label text-dark" for="demanda_{{ forloop.counter }}" style="font-size: 0.95rem;">
-                            {{ label }}
-                        </label>
+    <div class="tab-content" id="assessoramentoTabsContent">
+        <!-- ABA 1: FORMULÁRIO -->
+        <div class="tab-pane fade show active" id="formulario-panel" role="tabpanel">
+            <div class="max-w-3xl mx-auto">
+                {% if form.errors %}
+                    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                        <strong>Atenção:</strong> Verifique os campos com erro abaixo.
+                        <ul class="mb-0 mt-2">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
-                    {% empty %}
-                    <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
-                    {% endfor %}
-                </div>
-
-                {% if form.outro %}
-                <div class="mt-4 pt-3 border-top">
-                    <label for="{{ form.outro.id_for_label }}" class="form-label font-semibold text-xs text-gray-600 mb-2">
-                        {{ form.outro.label }}
-                    </label>
-                    {{ form.outro }}
-                </div>
                 {% endif %}
+
+                <form method="POST" action="">
+                    {% csrf_token %}
+
+                    <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (OBRIGATÓRIO) -->
+                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+                        <div class="card-body p-4">
+                            <label for="{{ form.unidade.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                                {{ form.unidade.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.unidade }}
+                        </div>
+                    </div>
+
+                    <!-- CAMPO 2: DATA -->
+                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+                        <div class="card-body p-4">
+                            <label for="{{ form.data.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                                {{ form.data.label }} <span class="text-danger">*</span>
+                            </label>
+                            <div style="max-width: 240px;">
+                                {{ form.data }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CAMPO 3: ORIGEM DO CHAMADO -->
+                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+                        <div class="card-body p-4">
+                            <label for="{{ form.origem.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
+                                {{ form.origem.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.origem }}
+                        </div>
+                    </div>
+
+                    <!-- CAMPO 4: DESCRIÇÃO DAS ATIVIDADES / DEMANDAS -->
+                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+                        <div class="card-body p-4">
+                            <label class="form-label fw-bold text-dark fs-6 mb-3">
+                                {{ form.demandas.label }} <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex flex-column gap-3">
+                                {% for value, label in form.demandas.field.choices %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
+                                           {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="demanda_{{ forloop.counter }}" style="font-size: 0.95rem;">
+                                        {{ label }}
+                                    </label>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
+                                {% endfor %}
+                            </div>
+
+                            {% if form.outro %}
+                            <div class="mt-4 pt-3 border-top">
+                                <label for="{{ form.outro.id_for_label }}" class="form-label font-semibold text-xs text-gray-600 mb-2">
+                                    {{ form.outro.label }}
+                                </label>
+                                {{ form.outro }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- BOTÕES DE AÇÃO -->
+                    <div class="d-flex justify-content-between align-items-center mt-4 mb-4">
+                        <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">
+                            {% if editando %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
+                        </button>
+                        {% if editando %}
+                            <a href="{% url 'painel_admin' %}#assessoramento" class="btn btn-outline-secondary px-4 py-2 rounded-3">Cancelar</a>
+                        {% endif %}
+                    </div>
+                </form>
             </div>
         </div>
 
-        <!-- BOTÕES DE AÇÃO -->
-        <div class="d-flex justify-content-between align-items-center mt-4">
-            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">
-                {% if editando %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
-            </button>
-            {% if editando %}
-                <a href="{% url 'painel_admin' %}#assessoramento" class="btn btn-outline-secondary px-4 py-2 rounded-3">Cancelar</a>
-            {% endif %}
+        <!-- ABA 2: VISITAS TÉCNICAS -->
+        <div class="tab-pane fade" id="visitas-panel" role="tabpanel">
+            <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                        <div>
+                            <h2 class="fw-bold text-dark mb-1 fs-5">
+                                <i class="bi bi-geo-alt text-primary me-2"></i>Visitas Técnicas Agendadas
+                            </h2>
+                            <p class="text-muted small mb-0">
+                                Visitas pendentes agendadas na agenda. Clique em <strong class="text-success"><i class="bi bi-check-lg"></i> (Feito)</strong> para confirmar a realização e enviar para a planilha de assessoramento, ou em <strong class="text-danger"><i class="bi bi-x-lg"></i> (Cancelar)</strong> para excluir a atividade.
+                            </p>
+                        </div>
+                        <span class="badge bg-light text-dark border font-semibold">
+                            {{ total_visitas|default:0 }} pendente(s)
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="table table-hover align-middle mb-0 min-w-[650px] table-mobile tbl-visitas">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Local / Escola</th>
+                                    <th>Atribuído a</th>
+                                    <th>Tipo</th>
+                                    <th>Status</th>
+                                    <th>Descrição</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for visita in visitas_tecnicas %}
+                                <tr>
+                                    <td class="fw-semibold text-nowrap" data-label="Data">
+                                        {{ visita.data_inicio|date:"d/m/Y" }}
+                                        {% if visita.data_fim and visita.data_fim != visita.data_inicio %}
+                                            a {{ visita.data_fim|date:"d/m/Y" }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-bold text-dark" data-label="Local / Escola">
+                                        {{ visita.local|default:"—" }}
+                                    </td>
+                                    <td data-label="Atribuído a">
+                                        {% if visita.funcionario %}
+                                            <span class="fw-medium text-dark">{{ visita.funcionario.nome }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Equipe / Global</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="Tipo">
+                                        <span class="badge" style="background-color: {{ visita.tipo.cor }}; color: {{ visita.tipo.cor_texto|default:'#111827' }};">
+                                            {{ visita.tipo.nome }}
+                                        </span>
+                                    </td>
+                                    <td data-label="Status">
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                            <i class="bi bi-clock me-1"></i>Pendente
+                                        </span>
+                                    </td>
+                                    <td data-label="Descrição" class="text-muted small">
+                                        {{ visita.descricao|default:"—" }}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <!-- ÍCONE DE CERTO (CONFIRMAR REALIZADA) -->
+                                        <form action="{% url 'concluir_visita_tecnica' visita.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Confirmar a realização desta visita técnica em {{ visita.local|default:'esta unidade'|escapejs }}? Ela será enviada para a planilha de assessoramento.');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-success d-inline-flex align-items-center justify-content-center p-2 me-1" title="Marcar como realizada (Enviar para a planilha de assessoramento)">
+                                                <i class="bi bi-check-lg fs-6"></i>
+                                            </button>
+                                        </form>
+
+                                        <!-- ÍCONE DE X (CANCELAR / EXCLUIR) -->
+                                        <form action="{% url 'cancelar_visita_tecnica' visita.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja cancelar e excluir esta visita técnica?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2" title="Cancelar / Excluir visita técnica">
+                                                <i class="bi bi-x-lg fs-6"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr class="empty-row">
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="bi bi-calendar-check text-secondary opacity-50 fs-2 d-block mb-2"></i>
+                                        Nenhuma visita técnica pendente agendada no momento.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
-    </form>
+    </div>
+
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Se a URL contiver o hash #visitas, abre diretamente a aba de Visitas Técnicas
+        if (window.location.hash === '#visitas' || window.location.hash === '#visitas-panel') {
+            const tabVisitas = document.getElementById('visitas-tab');
+            if (tabVisitas) {
+                bootstrap.Tab.getOrCreateInstance(tabVisitas).show();
+            }
+        }
+    });
+</script>
 {% endblock %}
