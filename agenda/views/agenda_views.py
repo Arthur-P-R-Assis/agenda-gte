@@ -246,7 +246,10 @@ def dashboard(request):
         elif funcionario.turno == Funcionario.TURNO_MATUTINO and hora_atual >= 12:
             situacao = "fora"
             texto_situacao = "Fora do expediente"
-        elif funcionario.turno == Funcionario.TURNO_VESPERTINO and hora_atual < 12:
+        elif funcionario.turno == Funcionario.TURNO_VESPERTINO and (hora_atual < 12 or hora_atual >= 18):
+            situacao = "fora"
+            texto_situacao = "Fora do expediente"
+        elif hasattr(Funcionario, "TURNO_INTEGRAL") and funcionario.turno == Funcionario.TURNO_INTEGRAL and hora_atual >= 18:
             situacao = "fora"
             texto_situacao = "Fora do expediente"
         elif atividade_trabalho:

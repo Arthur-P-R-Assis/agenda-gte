@@ -338,9 +338,6 @@
         <button type="button" id="btn-baixar-imagem" class="btn-relatorio text-sm" title="Baixar o calendário do mês como imagem (PNG)">
             <i class="bi bi-image fs-6"></i> <span class="btn-label">Baixar imagem</span>
         </button>
-        <button type="button" onclick="window.print()" class="btn-relatorio hide-xs text-sm" title="Imprimir calendário em folha A4 ou salvar PDF">
-            <i class="bi bi-printer fs-6"></i> Imprimir Calendário
-        </button>
         <a href="{% url 'adicionar_atividade' %}?next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm">
             <i class="bi bi-plus-lg"></i> Nova atividade
         </a>

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.models import LogSistema, OpcaoAssessoramento, RespostaAssessoramento
 from agenda.relatorio_assessoramento import gerar_xlsx_assessoramento
-from agenda.utils import e_administrador, limites_mes, parse_mes, registrar_log
+from agenda.utils import e_administrador, registrar_log
 
 TAG_MENSAGEM = "assessoramento"
 CATEGORIAS_VALIDAS = {c for c, _ in OpcaoAssessoramento.CATEGORIA_CHOICES}
@@ -102,18 +102,24 @@ def gerenciar_opcoes_assessoramento(request):
 
 @user_passes_test(e_administrador, login_url="login")
 def baixar_planilha_assessoramento(request):
-    """Baixa as respostas de Assessoramento apenas do mês selecionado/corrente em .xlsx."""
+    """Baixa as respostas de Assessoramento de todo o ano em .xlsx, com abas mensais, gráficos e consolidado do ano."""
     hoje = timezone.localdate()
-    data_mes = parse_mes(request.GET.get("mes"), hoje)
-    primeiro_dia, ultimo_dia = limites_mes(data_mes)
+    ano_str = request.GET.get("ano") or request.GET.get("mes")
+    if ano_str:
+        try:
+            ano = int(str(ano_str).split("-")[0])
+        except (ValueError, AttributeError, IndexError):
+            ano = hoje.year
+    else:
+        ano = hoje.year
 
     respostas = RespostaAssessoramento.objects.filter(
-        data__range=(primeiro_dia, ultimo_dia)
+        data__year=ano
     ).order_by("data", "criado_em")
 
-    conteudo = gerar_xlsx_assessoramento(respostas.iterator())
+    conteudo = gerar_xlsx_assessoramento(respostas, ano=ano)
 
-    nome_arquivo = f"assessoramento_gte_{data_mes:%Y_%m}.xlsx"
+    nome_arquivo = f"assessoramento_gte_{ano}.xlsx"
     resposta = HttpResponse(
         conteudo,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -124,7 +130,7 @@ def baixar_planilha_assessoramento(request):
         request.user,
         LogSistema.ACTION_CRIACAO,
         "Assessoramento",
-        f"Efetuou o download da planilha de Assessoramento do mês {data_mes:%m/%Y}"
+        f"Efetuou o download da planilha de Assessoramento do ano {ano}"
     )
     return resposta
 

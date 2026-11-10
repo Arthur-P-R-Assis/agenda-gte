@@ -38,5 +38,5 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Resolvendo bug do modal de visita tecnica assessorada"
+git commit -m "Embelezando o modal de exclusao"
 git push
