@@ -103,18 +103,37 @@
     }
     .ass-modal-opt:hover { border-color: #3b82f6; background-color: #f8fafc; }
 
-    /* Checkbox NATIVO Bootstrap */
-    .ass-modal-opt .form-check-input {
-        width: 20px; height: 20px; min-width: 20px; margin-top: 2px;
-        cursor: pointer; border-color: #64748b;
+    /* Customização total e limpa do Checkbox */
+    .ass-modal-opt input[type="checkbox"] {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        width: 20px !important;
+        height: 20px !important;
+        min-width: 20px !important;
+        margin-top: 2px !important;
+        border: 2px solid #64748b !important;
+        border-radius: 5px !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
+        cursor: pointer !important;
+        outline: none !important;
+        transition: all 0.15s ease-in-out !important;
     }
-    .ass-modal-opt .form-check-input:checked {
-        background-color: var(--ass-blue); border-color: var(--ass-blue);
+
+    .ass-modal-opt input[type="checkbox"]:checked {
+        background-color: var(--ass-blue) !important;
+        border-color: var(--ass-blue) !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z'/%3e%3c/svg%3e") !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        background-size: 13px 13px !important;
     }
-    
-    .ass-modal-opt:has(.form-check-input:checked),
+
+    .ass-modal-opt:has(input[type="checkbox"]:checked),
     .ass-modal-opt.is-checked {
-        border-color: var(--ass-blue); background-color: var(--ass-blue-soft);
+        border-color: var(--ass-blue);
+        background-color: var(--ass-blue-soft);
     }
     .ass-modal-opt-text { font-size: 0.86rem; line-height: 1.35; color: #1e293b; font-weight: 500; }
 
@@ -371,7 +390,7 @@
                     <div class="ass-options" id="assOpcoes">
                         {% for value, label in form.demandas.field.choices %}
                         <label class="ass-modal-opt" for="demanda_{{ forloop.counter }}">
-                            <input type="checkbox" class="form-check-input" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
+                            <input type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
                                    {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
                             <span class="ass-modal-opt-text">{{ label }}</span>
                         </label>
@@ -528,7 +547,7 @@
                     <div class="ass-options-grid">
                         {% for demanda in demandas_opcoes %}
                         <label class="ass-modal-opt">
-                            <input type="checkbox" class="form-check-input" name="demandas" value="{{ demanda }}">
+                            <input type="checkbox" name="demandas" value="{{ demanda }}">
                             <span class="ass-modal-opt-text">{{ demanda }}</span>
                         </label>
                         {% empty %}
@@ -546,13 +565,13 @@
                 </div>
             </div>
 
-            <!-- Botões Alinhados à Direita (Azul Primeiro, Cancelar ao Lado) -->
+            <!-- Botões Alinhados no Lado DIREITO (Cancelar primeiro, Confirmar no canto direito) -->
             <div class="ass-modal-actions">
-                <button type="submit" class="btn-primary-gte">
-                    <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
-                </button>
                 <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">
                     Cancelar
+                </button>
+                <button type="submit" class="btn-primary-gte">
+                    <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
                 </button>
             </div>
         </form>
@@ -581,8 +600,8 @@
             </div>
 
             <div class="ass-modal-actions">
-                <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
                 <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+                <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
             </div>
         </form>
     </div>
@@ -627,7 +646,7 @@
             });
         });
 
-        // Alterna o destaque visual das opções ao clicar no checkbox
+        // Alterna o destaque visual do cartão e caixa ao clicar
         document.addEventListener('change', function (ev) {
             if (ev.target && ev.target.matches('.ass-modal-opt input[type="checkbox"]')) {
                 const label = ev.target.closest('.ass-modal-opt');
