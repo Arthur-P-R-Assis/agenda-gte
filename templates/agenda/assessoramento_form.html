@@ -86,7 +86,7 @@
     .ass-page .form-control::placeholder { color: #9ca3af; }
     .ass-error { margin-top: 6px; font-size: .8rem; color: #b91c1c; display: flex; gap: 6px; align-items: flex-start; }
 
-    /* ---------- Opções de Demandas (Caixas de Seleção Estáveis) ---------- */
+    /* ---------- Opções de Demandas ---------- */
     .ass-demandas-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .ass-selected-count {
         flex: 0 0 auto; font-size: .78rem; font-weight: 600; color: var(--ass-muted);
@@ -96,31 +96,27 @@
 
     .ass-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .ass-modal-opt {
-        display: flex; align-items: flex-start; gap: 10px;
-        padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px;
         background-color: #ffffff; cursor: pointer; user-select: none;
         transition: border-color .15s, background-color .15s;
     }
     .ass-modal-opt:hover { border-color: #3b82f6; background-color: #f8fafc; }
-    
-    /* Checkbox Nativo Estilizado diretamente (Sem dependências quebráveis) */
-    .ass-modal-opt input[type="checkbox"] {
-        appearance: none; -webkit-appearance: none;
-        width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0;
-        border: 2px solid #64748b; border-radius: 5px;
-        background-color: #ffffff; cursor: pointer;
-        transition: all 0.15s ease-in-out;
+
+    /* Checkbox NATIVO Bootstrap */
+    .ass-modal-opt .form-check-input {
+        width: 20px; height: 20px; min-width: 20px; margin-top: 2px;
+        cursor: pointer; border-color: #64748b;
     }
-    .ass-modal-opt input[type="checkbox"]:checked {
+    .ass-modal-opt .form-check-input:checked {
         background-color: var(--ass-blue); border-color: var(--ass-blue);
-        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m5 10 3.5 3.5 6.5-7'/%3e%3c/svg%3e");
-        background-position: center; background-repeat: no-repeat; background-size: 14px;
     }
-    .ass-modal-opt:has(input[type="checkbox"]:checked),
+    
+    .ass-modal-opt:has(.form-check-input:checked),
     .ass-modal-opt.is-checked {
         border-color: var(--ass-blue); background-color: var(--ass-blue-soft);
     }
-    .ass-modal-opt-text { font-size: 0.85rem; line-height: 1.35; color: #1e293b; font-weight: 500; }
+    .ass-modal-opt-text { font-size: 0.86rem; line-height: 1.35; color: #1e293b; font-weight: 500; }
 
     .ass-outro { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--ass-line); }
 
@@ -223,7 +219,6 @@
     .ass-modal-box span:first-child { color: var(--ass-muted); flex: 0 0 auto; }
     .ass-modal-box span:last-child { color: var(--ass-text); font-weight: 600; text-align: right; word-break: break-word; }
 
-    /* Grade de opções de demandas expandida no computador */
     .ass-options-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -236,10 +231,10 @@
         background: #f8fafc;
     }
 
-    /* Ações com o Botão Azul à Esquerda e Cinza à Direita */
+    /* Ações Alinhadas no Lado DIREITO da Modal */
     .ass-modal-actions {
-        display: flex; gap: 12px; justify-content: flex-start; align-items: center;
-        margin-top: 18px; pt-2; border-top: 1px solid var(--ass-line);
+        display: flex; gap: 10px; justify-content: flex-end; align-items: center;
+        margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ass-line);
     }
     .ass-modal-actions > * { min-height: 44px; padding: 0 22px; }
 
@@ -254,7 +249,7 @@
     @media (max-width: 767.98px) {
         #modalConcluirVisita .modal-dialog { max-width: 95vw; margin: 12px auto; }
         .ass-options-grid { grid-template-columns: 1fr; max-height: 220px; }
-        .ass-modal-actions { flex-direction: column; width: 100%; }
+        .ass-modal-actions { flex-direction: column-reverse; width: 100%; }
         .ass-modal-actions > * { width: 100%; justify-content: center; }
     }
 </style>
@@ -376,7 +371,7 @@
                     <div class="ass-options" id="assOpcoes">
                         {% for value, label in form.demandas.field.choices %}
                         <label class="ass-modal-opt" for="demanda_{{ forloop.counter }}">
-                            <input type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
+                            <input type="checkbox" class="form-check-input" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
                                    {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
                             <span class="ass-modal-opt-text">{{ label }}</span>
                         </label>
@@ -525,7 +520,7 @@
 
                 <input type="hidden" name="origem" value="Presencial">
 
-                <!-- Demandas em grade com barra de rolagem ampla no computador -->
+                <!-- Demandas em grade com barra de rolagem ampla -->
                 <div class="mb-3">
                     <label class="ass-label mb-2" style="font-size: 0.88rem;">
                         Demandas e Atividades Realizadas:
@@ -533,7 +528,7 @@
                     <div class="ass-options-grid">
                         {% for demanda in demandas_opcoes %}
                         <label class="ass-modal-opt">
-                            <input type="checkbox" name="demandas" value="{{ demanda }}">
+                            <input type="checkbox" class="form-check-input" name="demandas" value="{{ demanda }}">
                             <span class="ass-modal-opt-text">{{ demanda }}</span>
                         </label>
                         {% empty %}
@@ -551,7 +546,7 @@
                 </div>
             </div>
 
-            <!-- Botão Azul à Esquerda do Cinza -->
+            <!-- Botões Alinhados à Direita (Azul Primeiro, Cancelar ao Lado) -->
             <div class="ass-modal-actions">
                 <button type="submit" class="btn-primary-gte">
                     <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
@@ -585,7 +580,7 @@
                 <div><span>Atribuído a</span><span data-fill="atribuido">—</span></div>
             </div>
 
-            <div class="ass-modal-actions" style="justify-content: flex-end;">
+            <div class="ass-modal-actions">
                 <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
                 <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
             </div>
@@ -632,7 +627,7 @@
             });
         });
 
-        // Alterna o destaque visual das opções ao clicar no checkbox (Garante compatibilidade total)
+        // Alterna o destaque visual das opções ao clicar no checkbox
         document.addEventListener('change', function (ev) {
             if (ev.target && ev.target.matches('.ass-modal-opt input[type="checkbox"]')) {
                 const label = ev.target.closest('.ass-modal-opt');

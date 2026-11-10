@@ -38,5 +38,5 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Manter as atividades assessoradas"
+git commit -m "Resolvendo bug do modal de visita tecnica assessorada"
 git push
