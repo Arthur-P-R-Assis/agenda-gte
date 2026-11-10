@@ -188,28 +188,28 @@
     .ass-empty strong { display: block; color: #374151; font-size: .95rem; margin-bottom: 2px; }
 
     /* ---------- Modais ---------- */
-    .ass-modal .modal-dialog { max-width: 440px; }
+    .ass-modal .modal-dialog { max-width: 520px; }
     .ass-modal .modal-content {
-        border: 0; border-radius: 18px; padding: 28px 24px 24px; text-align: center;
+        border: 0; border-radius: 18px; padding: 24px; text-align: left;
         box-shadow: 0 20px 50px rgba(17, 24, 39, .25);
     }
     .ass-modal-icon {
-        width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 16px;
-        display: flex; align-items: center; justify-content: center; font-size: 1.9rem;
+        width: 48px; height: 48px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
     }
     .ass-modal-icon.blue { background: var(--ass-blue-soft); color: var(--ass-blue); }
     .ass-modal-icon.red { background: #fef2f2; color: #dc2626; }
-    .ass-modal h3 { font-size: 1.2rem; font-weight: 700; color: var(--ass-text); margin: 0 0 8px; }
-    .ass-modal-text { font-size: .9rem; color: var(--ass-muted); margin: 0 0 16px; line-height: 1.55; }
+    .ass-modal h3 { font-size: 1.15rem; font-weight: 700; color: var(--ass-text); margin: 0; }
+    .ass-modal-text { font-size: .88rem; color: var(--ass-muted); margin: 0 0 16px; line-height: 1.5; }
     .ass-modal-box {
         background: #f8fafc; border: 1px solid var(--ass-line); border-radius: 12px;
-        padding: 12px 14px; margin-bottom: 20px; text-align: left; font-size: .86rem;
+        padding: 12px 14px; margin-bottom: 16px; font-size: .86rem;
     }
     .ass-modal-box div { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; }
     .ass-modal-box span:first-child { color: var(--ass-muted); flex: 0 0 auto; }
     .ass-modal-box span:last-child { color: var(--ass-text); font-weight: 600; text-align: right; word-break: break-word; }
-    .ass-modal-actions { display: flex; gap: 10px; justify-content: center; }
-    .ass-modal-actions > * { flex: 1 1 0; min-height: 46px; justify-content: center; }
+    .ass-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .ass-modal-actions > * { min-height: 42px; padding: 0 18px; justify-content: center; }
     .ass-btn-danger {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         border: 0; border-radius: 10px; background: #dc2626; color: #fff;
@@ -217,9 +217,6 @@
     }
     .ass-btn-danger:hover { background: #b91c1c; }
     .ass-modal button:disabled { opacity: .65; cursor: wait; }
-
-    /* ---------- Mensagens ---------- */
-    .ass-page .alert { border-radius: 12px; font-size: .9rem; }
 
     /* ---------- Responsivo ---------- */
     @media (max-width: 767.98px) {
@@ -270,8 +267,9 @@
         .ass-table tbody tr.ass-empty-row { background: none; border: 0; padding: 0; }
         .ass-table tbody tr.ass-empty-row td { justify-content: center; text-align: center; }
 
-        .ass-modal .modal-content { padding: 24px 18px 18px; }
-        .ass-modal-actions { flex-direction: column; }
+        .ass-modal .modal-content { padding: 20px 16px; }
+        .ass-modal-actions { flex-direction: column-reverse; }
+        .ass-modal-actions > * { width: 100%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -322,15 +320,13 @@
         <!-- ABA 1: FORMULÁRIO -->
         <div class="tab-pane fade show active" id="formulario-panel" role="tabpanel" aria-labelledby="formulario-tab">
 
-        <!-- CABEÇALHO -->
-        <header class="ass-hero">
-            <div class="ass-hero-icon"><i class="bi bi-clipboard2-check"></i></div>
-            <div>
-                <h1>{% if editando %}Editar assessoramento{% else %}Assessoramento{% endif %}</h1>
-                <p>Registre o atendimento realizado ou acompanhe e confirme as visitas técnicas agendadas.</p>
-            </div>
-        </header>
-
+            <header class="ass-hero">
+                <div class="ass-hero-icon"><i class="bi bi-clipboard2-check"></i></div>
+                <div>
+                    <h1>{% if editando %}Editar assessoramento{% else %}Assessoramento{% endif %}</h1>
+                    <p>Registre o atendimento realizado ou acompanhe e confirme as visitas técnicas agendadas.</p>
+                </div>
+            </header>
 
             {% if form.errors %}
                 <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
@@ -438,7 +434,7 @@
                     <div>
                         <h2><i class="bi bi-geo-alt"></i>Visitas Técnicas Agendadas</h2>
                         <p>
-                            Visitas pendentes agendadas na agenda. Use <span class="ass-hint-ok"><i class="bi bi-check-lg"></i> Feito</span> para confirmar a realização e enviar para a planilha de assessoramento, ou <span class="ass-hint-no"><i class="bi bi-x-lg"></i> Cancelar</span> para excluir a atividade.
+                            Visitas pendentes agendadas na agenda. Use <span class="ass-hint-ok"><i class="bi bi-check-lg"></i> Feito</span> para preencher os atendimentos realizados e enviar ao assessoramento, ou <span class="ass-hint-no"><i class="bi bi-x-lg"></i> Cancelar</span> para excluir a atividade.
                         </p>
                     </div>
                     <span class="ass-pending">{{ total_visitas|default:0 }} pendente(s)</span>
@@ -487,6 +483,7 @@
                                             data-local="{{ visita.local|default:'Não informado' }}"
                                             data-data="{{ visita.data_inicio|date:'d/m/Y' }}{% if visita.data_fim and visita.data_fim != visita.data_inicio %} a {{ visita.data_fim|date:'d/m/Y' }}{% endif %}"
                                             data-atribuido="{% if visita.funcionario %}{{ visita.funcionario.nome }}{% else %}Equipe / Global{% endif %}"
+                                            data-descricao="{{ visita.descricao|default:'' }}"
                                             title="Marcar como realizada" aria-label="Marcar visita como realizada">
                                         <i class="bi bi-check-lg"></i><span class="ass-act-label">Feito</span>
                                     </button>
@@ -523,17 +520,56 @@
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="" class="modal-content" data-once>
             {% csrf_token %}
-            <div class="ass-modal-icon blue"><i class="bi bi-check2-circle"></i></div>
-            <h3 id="tituloConcluirVisita">Confirmar visita realizada?</h3>
-            <p class="ass-modal-text">A visita será registrada e enviada para a planilha de assessoramento.</p>
-            <div class="ass-modal-box">
-                <div><span>Local</span><span data-fill="local"></span></div>
-                <div><span>Data</span><span data-fill="data"></span></div>
-                <div><span>Atribuído a</span><span data-fill="atribuido"></span></div>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="ass-modal-icon blue mb-0">
+                    <i class="bi bi-clipboard-check"></i>
+                </div>
+                <div>
+                    <h3 id="tituloConcluirVisita">Concluir Visita Técnica</h3>
+                    <p class="text-muted mb-0" style="font-size: 0.82rem;">Selecione o que foi realizado na visita</p>
+                </div>
             </div>
+
+            <!-- Resumo da Visita -->
+            <div class="ass-modal-box">
+                <div><span>Local / Escola</span><span data-fill="local">—</span></div>
+                <div><span>Data da Visita</span><span data-fill="data">—</span></div>
+                <div><span>Atribuído a</span><span data-fill="atribuido">—</span></div>
+            </div>
+
+            <input type="hidden" name="origem" value="Presencial">
+
+            <!-- Demandas realizadas -->
+            <div class="mb-3">
+                <label class="ass-label mb-2" style="font-size: 0.85rem;">
+                    Demandas e Atividades Realizadas:
+                </label>
+                <div class="ass-options" style="max-height: 200px; overflow-y: auto; padding: 2px;">
+                    {% for demanda in demandas_opcoes %}
+                    <label class="ass-option" style="padding: 8px 10px; min-height: 42px;">
+                        <input type="checkbox" name="demandas" value="{{ demanda }}">
+                        <span class="ass-option-box" style="width: 18px; height: 18px;"><i class="bi bi-check-lg"></i></span>
+                        <span class="ass-option-text" style="font-size: 0.83rem;">{{ demanda }}</span>
+                    </label>
+                    {% empty %}
+                    <p class="text-muted small mb-0 p-2">Nenhuma opção de demanda cadastrada.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Outros detalhes -->
+            <div class="mb-2">
+                <label for="modal_outro" class="ass-label mb-1" style="font-size: 0.85rem;">
+                    Outras informações / Observações:
+                </label>
+                <textarea name="outro" id="modal_outro" class="form-control" rows="2" style="font-size: 0.85rem; min-height: 60px;" placeholder="Detalhes adicionais do atendimento..."></textarea>
+            </div>
+
             <div class="ass-modal-actions">
-                <button type="submit" class="btn-primary-gte"><i class="bi bi-check-lg"></i> Sim, confirmar</button>
-                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn-primary-gte">
+                    <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
+                </button>
             </div>
         </form>
     </div>
@@ -544,17 +580,25 @@
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="" class="modal-content" data-once>
             {% csrf_token %}
-            <div class="ass-modal-icon red"><i class="bi bi-trash3-fill"></i></div>
-            <h3 id="tituloCancelarVisita">Cancelar visita técnica?</h3>
-            <p class="ass-modal-text">A visita será excluída da agenda. Essa ação não pode ser desfeita.</p>
-            <div class="ass-modal-box">
-                <div><span>Local</span><span data-fill="local"></span></div>
-                <div><span>Data</span><span data-fill="data"></span></div>
-                <div><span>Atribuído a</span><span data-fill="atribuido"></span></div>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="ass-modal-icon red mb-0">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <div>
+                    <h3 id="tituloCancelarVisita">Cancelar Visita Técnica</h3>
+                    <p class="text-muted mb-0" style="font-size: 0.82rem;">Esta ação removerá a visita do agendamento.</p>
+                </div>
             </div>
+
+            <div class="ass-modal-box">
+                <div><span>Local / Escola</span><span data-fill="local">—</span></div>
+                <div><span>Data</span><span data-fill="data">—</span></div>
+                <div><span>Atribuído a</span><span data-fill="atribuido">—</span></div>
+            </div>
+
             <div class="ass-modal-actions">
-                <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
                 <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+                <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
             </div>
         </form>
     </div>
@@ -564,29 +608,41 @@
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        // Abre direto a aba de Visitas Técnicas quando a URL tem #visitas
+        // Abre direto a aba de Visitas Técnicas se houver o hash #visitas
         if (window.location.hash === '#visitas' || window.location.hash === '#visitas-panel') {
             const tabVisitas = document.getElementById('visitas-tab');
             if (tabVisitas) bootstrap.Tab.getOrCreateInstance(tabVisitas).show();
         }
 
-        // Modais de visita: preenche destino do formulário e resumo a partir do botão clicado
+        // Modais de visita: preenche ação, campos de resumo, descrição e desmarca caixinhas
         ['modalConcluirVisita', 'modalCancelarVisita'].forEach(function (id) {
             const modal = document.getElementById(id);
             if (!modal) return;
             modal.addEventListener('show.bs.modal', function (ev) {
                 const btn = ev.relatedTarget;
                 if (!btn) return;
+
                 modal.querySelector('form').action = btn.dataset.action;
                 ['local', 'data', 'atribuido'].forEach(function (campo) {
                     const alvo = modal.querySelector('[data-fill="' + campo + '"]');
                     if (alvo) alvo.textContent = btn.dataset[campo] || '—';
                 });
+
+                if (id === 'modalConcluirVisita') {
+                    const textareaOutro = modal.querySelector('#modal_outro');
+                    if (textareaOutro) {
+                        textareaOutro.value = btn.dataset.descricao || '';
+                    }
+                    modal.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+                        cb.checked = false;
+                    });
+                }
+
                 modal.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
             });
         });
 
-        // Evita envio duplicado nos modais e no formulário principal
+        // Evita duplo envio nos modais e formulário principal
         document.querySelectorAll('form[data-once], #formAssessoramento').forEach(function (f) {
             f.addEventListener('submit', function () {
                 const b = f.querySelector('button[type="submit"]');
@@ -594,7 +650,7 @@
             });
         });
 
-        // Contador de demandas selecionadas
+        // Contador de demandas selecionadas no formulário principal
         const contador = document.getElementById('assContador');
         const opcoes = document.querySelectorAll('#assOpcoes input[type="checkbox"]');
         function atualizarContador() {

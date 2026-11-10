@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from agenda.forms import AssessoramentoForm
-from agenda.models import Atividade, LogSistema, RespostaAssessoramento, TipoAtividade
+from agenda.models import Atividade, LogSistema, OpcaoAssessoramento, RespostaAssessoramento, TipoAtividade
 from agenda.utils import e_administrador, registrar_log
 
 SESSAO_ULTIMA = "assessoramento_ultima"
@@ -25,6 +25,7 @@ def _obter_visitas_tecnicas():
     """Retorna as atividades agendadas como visitas/assessoramento pendentes."""
     return (
         Atividade.objects.exclude(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
+        .filter(concluida=False)
         .filter(
             Q(tipo__nome__icontains="visita") |
             Q(tipo__nome__icontains="assessoramento") |
@@ -33,6 +34,14 @@ def _obter_visitas_tecnicas():
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "funcionario__nome")
     )
+
+
+def _obter_demandas_opcoes():
+    """Retorna as opções de demandas ativas para exibição nos formulários e modais."""
+    return OpcaoAssessoramento.objects.filter(
+        categoria=OpcaoAssessoramento.CATEGORIA_DEMANDA,
+        ativo=True
+    ).order_by("ordem", "nome").values_list("nome", flat=True)
 
 
 @login_required(login_url="login")
@@ -50,6 +59,7 @@ def assessoramento(request):
         form = AssessoramentoForm()
 
     visitas_tecnicas = _obter_visitas_tecnicas()
+    demandas_opcoes = _obter_demandas_opcoes()
 
     return render(request, "agenda/assessoramento_form.html", {
         "form": form,
@@ -57,6 +67,7 @@ def assessoramento(request):
         "pagina_atual": "assessoramento",
         "visitas_tecnicas": visitas_tecnicas,
         "total_visitas": visitas_tecnicas.count(),
+        "demandas_opcoes": demandas_opcoes,
     })
 
 
@@ -87,6 +98,7 @@ def assessoramento_editar(request, pk):
         form = AssessoramentoForm(instance=resposta)
 
     visitas_tecnicas = _obter_visitas_tecnicas()
+    demandas_opcoes = _obter_demandas_opcoes()
 
     return render(request, "agenda/assessoramento_form.html", {
         "form": form,
@@ -95,6 +107,7 @@ def assessoramento_editar(request, pk):
         "pagina_atual": "assessoramento",
         "visitas_tecnicas": visitas_tecnicas,
         "total_visitas": visitas_tecnicas.count(),
+        "demandas_opcoes": demandas_opcoes,
     })
 
 
@@ -102,7 +115,7 @@ def assessoramento_editar(request, pk):
 @require_POST
 @transaction.atomic
 def concluir_visita_tecnica(request, pk):
-    """Marca a visita técnica como realizada, gerando a resposta no assessoramento e removendo a atividade."""
+    """Marca a visita técnica como realizada, salva no assessoramento e mantém no calendário."""
     visita = get_object_or_404(Atividade.objects.select_related("funcionario", "tipo"), pk=pk)
     unidade = visita.local or "Unidade de Ensino"
     data_visita = visita.data_inicio
@@ -111,36 +124,35 @@ def concluir_visita_tecnica(request, pk):
     if visita.funcionario and getattr(visita.funcionario, "user", None):
         usuario_resp = visita.funcionario.user
 
-    demandas_lista = ["Visita a escola"]
-    if visita.tipo and visita.tipo.nome and "visita" not in visita.tipo.nome.lower():
-        demandas_lista.append(visita.tipo.nome)
+    demandas_selecionadas = request.POST.getlist("demandas")
+    outro_texto = request.POST.get("outro", "").strip()
+    origem = request.POST.get("origem", "Presencial")
 
-    outro_partes = []
-    if visita.funcionario and visita.funcionario.nome:
-        outro_partes.append(f"Atribuído a: {visita.funcionario.nome}")
-    if visita.descricao:
-        outro_partes.append(visita.descricao)
-    outro_texto = " - ".join(outro_partes)
+    if not demandas_selecionadas and not outro_texto:
+        demandas_selecionadas = ["Visita à escola"]
 
     RespostaAssessoramento.objects.create(
         usuario=usuario_resp,
         unidade=unidade,
         data=data_visita,
-        origem="Presencial",
-        demandas=demandas_lista,
+        origem=origem,
+        demandas=demandas_selecionadas,
         outro=outro_texto,
     )
+
+    visita.concluida = True
+    visita.save(update_fields=["concluida"])
 
     registrar_log(
         request.user,
         LogSistema.ACTION_CRIACAO,
         "Assessoramento",
-        f"Concluiu a visita técnica em '{unidade}' ({data_visita:%d/%m/%Y}) e enviou para a planilha de assessoramento."
+        f"Concluiu a visita técnica em '{unidade}' ({data_visita:%d/%m/%Y}) e registrou no assessoramento."
     )
 
     messages.success(
         request,
-        f"Visita técnica em '{unidade}' concluída com sucesso e enviada para a planilha de assessoramento!"
+        f"Visita técnica em '{unidade}' concluída com sucesso e enviada ao assessoramento!"
     )
 
     return redirect(f"{reverse('assessoramento')}#visitas")

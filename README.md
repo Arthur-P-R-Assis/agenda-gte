@@ -38,5 +38,5 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Assessoramento atualizado 5"
+git commit -m "Manter as atividades assessoradas"
 git push

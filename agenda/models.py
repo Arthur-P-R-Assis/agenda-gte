@@ -75,6 +75,11 @@ class Atividade(models.Model):
     )
     local = models.CharField(max_length=150, blank=True, null=True, verbose_name="Local / Escola")
     descricao = models.TextField(blank=True, null=True, verbose_name="Descrição")
+    concluida = models.BooleanField(
+        default=False,
+        verbose_name="Concluída / Assessorada",
+        help_text="Indica se a visita técnica/assessoramento já foi realizada."
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -82,7 +87,6 @@ class Atividade(models.Model):
         verbose_name = "Atividade"
         verbose_name_plural = "Atividades"
         indexes = [
-            # Consultas de sobreposição de período (calendário, agenda do dia, relatórios)
             models.Index(fields=["data_inicio", "data_fim"], name="atividade_periodo_idx"),
         ]
 
@@ -136,7 +140,6 @@ class LogSistema(models.Model):
     acao = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name="Ação")
     modelo = models.CharField(max_length=50, verbose_name="Item Modificado")
     descricao = models.TextField(verbose_name="Descrição da Alteração")
-    # db_index: a tabela só cresce e o Meta.ordering usa este campo
     data_hora = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Data/Hora")
 
     class Meta:
@@ -179,10 +182,6 @@ class ReservaSala(models.Model):
         return f"{self.titulo} ({self.solicitante}) - {self.data:%d/%m/%Y}"
 
 
-# ==============================================================================
-# ASSESSORAMENTO 
-# ==============================================================================
-
 class OpcaoAssessoramento(models.Model):
     """Opção editável do formulário de Assessoramento (demandas e origens do chamado)."""
 
@@ -215,11 +214,7 @@ class OpcaoAssessoramento(models.Model):
 
 
 class RespostaAssessoramento(models.Model):
-    """Resposta enviada no formulário de Assessoramento.
-
-    Os textos das opções escolhidas são guardados na própria resposta (e não por FK):
-    renomear ou excluir uma opção no painel não altera o histórico nem a planilha.
-    """
+    """Resposta enviada no formulário de Assessoramento."""
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
