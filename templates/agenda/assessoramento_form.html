@@ -5,6 +5,7 @@
 
 {% block extra_css %}
 <style>
+    /* Variáveis disponíveis na página E nos modais (que ficam fora de .ass-page) */
     .ass-page,
     #modalConcluirVisita,
     #modalCancelarVisita {
@@ -219,10 +220,15 @@
         width: 92vw;
         margin: 1.75rem auto;
     }
-    #modalConcluirVisita .modal-content {
+    #modalConcluirVisita .modal-content,
+    #modalCancelarVisita .modal-content {
         border: 0; border-radius: 18px; padding: 24px; text-align: left;
         max-height: 90vh; display: flex; flex-direction: column;
         box-shadow: 0 20px 50px rgba(17, 24, 39, .25);
+    }
+    #modalConcluirVisita h3,
+    #modalCancelarVisita h3 {
+        font-size: 1.3rem; font-weight: 700; color: var(--ass-text); letter-spacing: -.01em;
     }
     #modalConcluirVisita .modal-body {
         overflow-y: auto; padding-right: 4px;
@@ -269,11 +275,29 @@
     }
     .ass-btn-danger:hover { background: #b91c1c; }
 
+    /* ---------- MODAL CANCELAR VISITA ---------- */
+    #modalCancelarVisita .modal-dialog { max-width: 460px; width: 92vw; margin: 1.75rem auto; }
+    .ass-cancel-close { position: absolute; top: 16px; right: 16px; }
+    .ass-cancel-head { text-align: center; padding: 8px 8px 20px; }
+    .ass-cancel-icon {
+        width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        background: #fef2f2; color: #dc2626; font-size: 1.7rem;
+        box-shadow: 0 0 0 8px #fff5f5;
+    }
+    .ass-cancel-head h3 { margin: 0 0 6px; }
+    .ass-cancel-head p { margin: 0 auto; max-width: 34ch; font-size: .9rem; line-height: 1.5; color: var(--ass-muted); }
+    #modalCancelarVisita .ass-modal-box { border-left: 4px solid #fca5a5; margin-bottom: 0; }
+    #modalCancelarVisita .ass-modal-box div { padding: 5px 0; }
+    #modalCancelarVisita .ass-modal-actions { border-top: 0; margin-top: 22px; padding-top: 0; }
+    #modalCancelarVisita .ass-modal-actions > * { flex: 1 1 0; }
+
     /* Responsividade para telas menores */
     @media (max-width: 767.98px) {
         #modalConcluirVisita .modal-dialog { max-width: 95vw; margin: 12px auto; }
         .ass-options-grid { grid-template-columns: 1fr; max-height: 220px; }
         .ass-modal-actions { flex-direction: column-reverse; width: 100%; }
+        .ass-modal-actions.confirm-first { flex-direction: column; }
         .ass-modal-actions > * { width: 100%; justify-content: center; }
     }
 </style>
@@ -570,13 +594,13 @@
                 </div>
             </div>
 
-            <!-- Botões Alinhados no Lado DIREITO (Cancelar primeiro, Confirmar no canto direito) -->
-            <div class="ass-modal-actions">
-                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">
-                    Cancelar
-                </button>
+            <!-- Botões alinhados no lado DIREITO (Confirmar à esquerda de Cancelar) -->
+            <div class="ass-modal-actions confirm-first">
                 <button type="submit" class="btn-primary-gte">
                     <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
+                </button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">
+                    Cancelar
                 </button>
             </div>
         </form>
@@ -585,17 +609,15 @@
 
 <!-- MODAL: CANCELAR / EXCLUIR VISITA -->
 <div class="modal fade" id="modalCancelarVisita" tabindex="-1" aria-labelledby="tituloCancelarVisita" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+    <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="" class="modal-content" data-once>
             {% csrf_token %}
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="ass-modal-icon red">
-                    <i class="bi bi-trash3-fill"></i>
-                </div>
-                <div>
-                    <h3 id="tituloCancelarVisita" class="mb-0">Cancelar Visita Técnica</h3>
-                    <p class="text-muted mb-0" style="font-size: 0.82rem;">Esta ação removerá a visita do agendamento.</p>
-                </div>
+            <button type="button" class="btn-close ass-cancel-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+
+            <div class="ass-cancel-head">
+                <div class="ass-cancel-icon"><i class="bi bi-trash3"></i></div>
+                <h3 id="tituloCancelarVisita">Cancelar visita técnica?</h3>
+                <p>Esta ação removerá a visita do agendamento e não poderá ser desfeita.</p>
             </div>
 
             <div class="ass-modal-box">
