@@ -38,5 +38,5 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Embelezando o modal de exclusao"
+git commit -m "Relatorio de assessoramento"
 git push
