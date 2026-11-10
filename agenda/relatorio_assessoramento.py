@@ -3,6 +3,7 @@ from io import BytesIO
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.label import DataLabelList
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -18,8 +19,9 @@ CABECALHO = [
     "Origem do Chamado/ Atendimento",
     "Descrição das Atividades/Demandas",
 ]
-# Coluna A expandida para 28 para não cortar "Total de Assessoramentos:"
-LARGURAS = [28, 45, 14, 32, 75]
+
+# Largura ajustada da Coluna A (42) para acomodar "Total de Assessoramentos no Ano:" sem cortes
+LARGURAS = [42, 45, 14, 32, 75]
 
 COR_CABECALHO = "4C1D95"   # Roxo escuro institucional
 COR_SUB_CAB = "5B21B6"     # Roxo médio
@@ -113,7 +115,7 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
         total_row = last_data_row + 2
         c_lbl = ws.cell(row=total_row, column=1, value="Total de Assessoramentos:")
         c_lbl.font = fonte_bold
-        c_lbl.alignment = Alignment(horizontal="right", vertical="center")
+        c_lbl.alignment = Alignment(horizontal="left", vertical="center")
 
         c_tot = ws.cell(row=total_row, column=2)
         c_tot.value = len(resps_mes)
@@ -209,10 +211,16 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
         chart.type = "col"
         chart.style = 10
         chart.title = f"Demandas Atendidas - {nome_mes}"
-        chart.y_axis.title = "Quantidade"
-        chart.x_axis.title = "Demandas / Atividades"
         chart.width = 18
         chart.height = 11
+
+        # Exibe os números exatos sobre cada barra
+        chart.dataLabels = DataLabelList()
+        chart.dataLabels.showVal = True
+
+        # Remove rótulos genéricos dos eixos
+        chart.x_axis.title = None
+        chart.y_axis.title = None
 
         data_ref = Reference(ws, min_col=2, min_row=dem_start_row, max_row=dem_end_row)
         cats_ref = Reference(ws, min_col=1, min_row=dem_start_row + 1, max_row=dem_end_row)
@@ -250,7 +258,7 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
 
     total_ano_row = 17
     ws_ano.cell(row=total_ano_row, column=1, value="Total de Assessoramentos no Ano:").font = fonte_bold
-    ws_ano.cell(row=total_ano_row, column=1).alignment = Alignment(horizontal="right", vertical="center")
+    ws_ano.cell(row=total_ano_row, column=1).alignment = Alignment(horizontal="left", vertical="center")
     c_tot_ano = ws_ano.cell(row=total_ano_row, column=2, value=len(respostas_lista))
     c_tot_ano.font = Font(name="Calibri", size=12, bold=True, color="92400E")
     c_tot_ano.fill = fundo_total
@@ -262,10 +270,13 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
     chart_ano_mes.type = "col"
     chart_ano_mes.style = 11
     chart_ano_mes.title = f"Total de Assessoramentos por Mês ({ano})"
-    chart_ano_mes.y_axis.title = "Quantidade"
-    chart_ano_mes.x_axis.title = "Mês"
     chart_ano_mes.width = 18
     chart_ano_mes.height = 10
+
+    chart_ano_mes.dataLabels = DataLabelList()
+    chart_ano_mes.dataLabels.showVal = True
+    chart_ano_mes.x_axis.title = None
+    chart_ano_mes.y_axis.title = None
 
     data_ref_ano = Reference(ws_ano, min_col=2, min_row=4, max_row=16)
     cats_ref_ano = Reference(ws_ano, min_col=1, min_row=5, max_row=16)
@@ -321,10 +332,13 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
     chart_dem_ano.type = "col"
     chart_dem_ano.style = 10
     chart_dem_ano.title = f"Demandas Atendidas no Ano ({ano})"
-    chart_dem_ano.y_axis.title = "Quantidade"
-    chart_dem_ano.x_axis.title = "Demandas / Atividades"
     chart_dem_ano.width = 18
     chart_dem_ano.height = 11
+
+    chart_dem_ano.dataLabels = DataLabelList()
+    chart_dem_ano.dataLabels.showVal = True
+    chart_dem_ano.x_axis.title = None
+    chart_dem_ano.y_axis.title = None
 
     data_ref_dem_ano = Reference(ws_ano, min_col=2, min_row=start_dem_ano + 1, max_row=end_dem_ano)
     cats_ref_dem_ano = Reference(ws_ano, min_col=1, min_row=start_dem_ano + 2, max_row=end_dem_ano)
