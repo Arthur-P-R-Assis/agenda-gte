@@ -5,277 +5,604 @@
 
 {% block extra_css %}
 <style>
-    .admin-tabs-scroll {
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-        -webkit-overflow-scrolling: touch;
-        scroll-snap-type: x proximity;
+    .ass-page {
+        --ass-blue: #1e3a8a;
+        --ass-blue-soft: #eff4ff;
+        --ass-line: #e5e7eb;
+        --ass-text: #111827;
+        --ass-muted: #6b7280;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 8px 0 32px;
     }
-    .admin-tabs-scroll::-webkit-scrollbar { display: none; }
-    .admin-tabs-scroll .nav-link {
-        padding: 0.6rem 1rem;
-        font-size: 0.9rem;
-        white-space: nowrap;
+
+    /* ---------- Cabeçalho ---------- */
+    .ass-hero {
+        display: flex; align-items: center; gap: 16px;
+        background: #fff; border: 1px solid var(--ass-line);
+        border-top: 5px solid var(--ass-blue);
+        border-radius: 14px; padding: 22px 24px; margin-bottom: 18px;
+        box-shadow: 0 1px 2px rgba(17, 24, 39, .04);
+    }
+    .ass-hero-icon {
+        flex: 0 0 auto; width: 48px; height: 48px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--ass-blue-soft); color: var(--ass-blue); font-size: 1.4rem;
+    }
+    .ass-hero h1 { font-size: 1.5rem; font-weight: 700; color: var(--ass-text); margin: 0 0 2px; letter-spacing: -.01em; }
+    .ass-hero p { margin: 0; color: var(--ass-muted); font-size: .92rem; max-width: 62ch; }
+
+    /* ---------- Abas ---------- */
+    .ass-tabs-wrap { margin-bottom: 18px; }
+    .ass-tabs {
+        display: inline-flex; gap: 4px; padding: 4px; margin: 0;
+        background: #eef1f6; border: 0; border-radius: 12px; flex-wrap: nowrap;
+    }
+    .ass-tabs .nav-link {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 0 !important; border-radius: 9px !important;
+        padding: 9px 18px; min-height: 42px;
+        font-size: .9rem; font-weight: 600; color: #4b5563; background: transparent;
+        white-space: nowrap; transition: background .15s, color .15s;
+    }
+    .ass-tabs .nav-link:hover { color: var(--ass-text); }
+    .ass-tabs .nav-link.active {
+        background: #fff; color: var(--ass-blue);
+        box-shadow: 0 1px 3px rgba(17, 24, 39, .12);
+    }
+    .ass-tabs .nav-link:focus-visible { outline: 2px solid var(--ass-blue); outline-offset: 2px; }
+    .ass-count {
+        min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--ass-blue-soft); color: var(--ass-blue);
+        font-size: .74rem; font-weight: 700; line-height: 1;
+    }
+
+    /* ---------- Cartões do formulário ---------- */
+    .ass-card {
+        background: #fff; border: 1px solid var(--ass-line); border-radius: 14px;
+        padding: 24px; margin-bottom: 16px;
+        box-shadow: 0 1px 2px rgba(17, 24, 39, .04);
+    }
+    .ass-card-head { margin-bottom: 18px; }
+    .ass-card-title { font-size: 1.05rem; font-weight: 700; color: var(--ass-text); margin: 0; }
+    .ass-card-sub { font-size: .85rem; color: var(--ass-muted); margin: 2px 0 0; }
+
+    .ass-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .ass-field.full { grid-column: 1 / -1; }
+    .ass-label { display: block; font-size: .88rem; font-weight: 600; color: var(--ass-text); margin-bottom: 6px; }
+    .ass-label .req { color: #dc2626; margin-left: 2px; }
+
+    .ass-page .form-select,
+    .ass-page .form-control {
+        min-height: 46px; border-radius: 10px; border: 1px solid #d1d5db;
+        font-size: .95rem; color: var(--ass-text); background-color: #fff;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .ass-page .form-select:focus,
+    .ass-page .form-control:focus {
+        border-color: var(--ass-blue); box-shadow: 0 0 0 3px rgba(30, 58, 138, .14);
+    }
+    .ass-page .form-control::placeholder { color: #9ca3af; }
+    .ass-error { margin-top: 6px; font-size: .8rem; color: #b91c1c; display: flex; gap: 6px; align-items: flex-start; }
+
+    /* ---------- Lista de demandas ---------- */
+    .ass-demandas-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ass-selected-count {
+        flex: 0 0 auto; font-size: .78rem; font-weight: 600; color: var(--ass-muted);
+        background: #f3f4f6; border-radius: 999px; padding: 4px 12px; white-space: nowrap;
+    }
+    .ass-selected-count.has { background: var(--ass-blue-soft); color: var(--ass-blue); }
+
+    .ass-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ass-option {
+        position: relative; display: flex; align-items: flex-start; gap: 12px;
+        padding: 12px 14px; min-height: 52px; margin: 0; cursor: pointer;
+        border: 1px solid var(--ass-line); border-radius: 10px; background: #fff;
+        transition: border-color .15s, background-color .15s;
+    }
+    .ass-option:hover { border-color: #b6c2e1; background: #fafbfe; }
+    .ass-option input {
+        position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+    }
+    .ass-option-box {
+        flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px;
+        border: 1.5px solid #c3c9d4; border-radius: 6px; background: #fff;
+        display: flex; align-items: center; justify-content: center;
+        color: transparent; font-size: .8rem; transition: all .15s;
+    }
+    .ass-option-text { font-size: .9rem; line-height: 1.4; color: #1f2937; word-break: break-word; }
+    .ass-option:has(input:checked) { border-color: var(--ass-blue); background: var(--ass-blue-soft); }
+    .ass-option input:checked + .ass-option-box { background: var(--ass-blue); border-color: var(--ass-blue); color: #fff; }
+    .ass-option input:focus-visible + .ass-option-box { outline: 2px solid var(--ass-blue); outline-offset: 2px; }
+
+    .ass-outro { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--ass-line); }
+
+    /* ---------- Ações do formulário ---------- */
+    .ass-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
+    .ass-actions .btn-primary-gte,
+    .ass-actions .ass-btn-ghost { min-height: 46px; padding-left: 22px; padding-right: 22px; justify-content: center; }
+    .ass-btn-ghost {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid #d1d5db; background: #fff; color: #374151;
+        border-radius: 10px; font-size: .9rem; font-weight: 600; text-decoration: none;
+        transition: background .15s;
+    }
+    .ass-btn-ghost:hover { background: #f9fafb; color: #111827; }
+
+    /* ---------- Visitas técnicas ---------- */
+    .ass-visitas { padding: 0; overflow: hidden; }
+    .ass-visitas-head {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+        padding: 22px 24px 16px;
+    }
+    .ass-visitas-head h2 { font-size: 1.1rem; font-weight: 700; color: var(--ass-text); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+    .ass-visitas-head h2 i { color: var(--ass-blue); }
+    .ass-visitas-head p { margin: 0; font-size: .85rem; color: var(--ass-muted); max-width: 70ch; line-height: 1.5; }
+    .ass-pending {
+        flex: 0 0 auto; font-size: .78rem; font-weight: 600; color: var(--ass-blue);
+        background: var(--ass-blue-soft); border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+    }
+    .ass-hint-ok { color: #15803d; font-weight: 600; }
+    .ass-hint-no { color: #b91c1c; font-weight: 600; }
+
+    .ass-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .ass-table thead th {
+        padding: 11px 16px; background: #f8fafc; color: #4b5563;
+        font-size: .8rem; font-weight: 600; text-align: left; white-space: nowrap;
+        border-top: 1px solid var(--ass-line); border-bottom: 1px solid var(--ass-line);
+    }
+    .ass-table tbody td { padding: 14px 16px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; color: var(--ass-text); }
+    .ass-table tbody tr:last-child td { border-bottom: 0; }
+    .ass-table tbody tr:hover td { background: #fafbfe; }
+    .ass-table .c-data { white-space: nowrap; font-weight: 600; }
+    .ass-table .c-local { font-weight: 600; }
+    .ass-table .c-desc { color: var(--ass-muted); max-width: 220px; word-break: break-word; }
+    .ass-table .c-acoes { text-align: right; white-space: nowrap; }
+    .ass-table thead th.c-acoes { text-align: right; }
+
+    .ass-pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 10px; border-radius: 999px; font-size: .76rem; font-weight: 600; line-height: 1.5;
+    }
+    .ass-pill-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .ass-pill-neutral { background: #f3f4f6; color: #374151; }
+
+    .ass-act {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        width: 38px; height: 38px; padding: 0; border-radius: 10px;
+        font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: all .15s;
+        border: 1px solid transparent;
+    }
+    .ass-act + .ass-act { margin-left: 6px; }
+    .ass-act .ass-act-label { display: none; font-size: .85rem; }
+    .ass-act-ok { background: #15803d; color: #fff; }
+    .ass-act-ok:hover { background: #166534; }
+    .ass-act-no { background: #fff; color: #dc2626; border-color: #fca5a5; }
+    .ass-act-no:hover { background: #fef2f2; border-color: #dc2626; }
+    .ass-act:focus-visible { outline: 2px solid var(--ass-blue); outline-offset: 2px; }
+
+    .ass-empty { text-align: center; padding: 48px 16px !important; color: var(--ass-muted); }
+    .ass-empty i { display: block; font-size: 2rem; color: #9ca3af; margin-bottom: 8px; }
+    .ass-empty strong { display: block; color: #374151; font-size: .95rem; margin-bottom: 2px; }
+
+    /* ---------- Modais ---------- */
+    .ass-modal .modal-dialog { max-width: 440px; }
+    .ass-modal .modal-content {
+        border: 0; border-radius: 18px; padding: 28px 24px 24px; text-align: center;
+        box-shadow: 0 20px 50px rgba(17, 24, 39, .25);
+    }
+    .ass-modal-icon {
+        width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 16px;
+        display: flex; align-items: center; justify-content: center; font-size: 1.9rem;
+    }
+    .ass-modal-icon.blue { background: var(--ass-blue-soft); color: var(--ass-blue); }
+    .ass-modal-icon.red { background: #fef2f2; color: #dc2626; }
+    .ass-modal h3 { font-size: 1.2rem; font-weight: 700; color: var(--ass-text); margin: 0 0 8px; }
+    .ass-modal-text { font-size: .9rem; color: var(--ass-muted); margin: 0 0 16px; line-height: 1.55; }
+    .ass-modal-box {
+        background: #f8fafc; border: 1px solid var(--ass-line); border-radius: 12px;
+        padding: 12px 14px; margin-bottom: 20px; text-align: left; font-size: .86rem;
+    }
+    .ass-modal-box div { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; }
+    .ass-modal-box span:first-child { color: var(--ass-muted); flex: 0 0 auto; }
+    .ass-modal-box span:last-child { color: var(--ass-text); font-weight: 600; text-align: right; word-break: break-word; }
+    .ass-modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .ass-modal-actions > * { flex: 1 1 0; min-height: 46px; justify-content: center; }
+    .ass-btn-danger {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 0; border-radius: 10px; background: #dc2626; color: #fff;
+        font-size: .9rem; font-weight: 600; transition: background .15s;
+    }
+    .ass-btn-danger:hover { background: #b91c1c; }
+    .ass-modal button:disabled { opacity: .65; cursor: wait; }
+
+    /* ---------- Mensagens ---------- */
+    .ass-page .alert { border-radius: 12px; font-size: .9rem; }
+
+    /* ---------- Responsivo ---------- */
+    @media (max-width: 767.98px) {
+        .ass-hero { padding: 16px; gap: 12px; }
+        .ass-hero-icon { width: 42px; height: 42px; font-size: 1.2rem; }
+        .ass-hero h1 { font-size: 1.25rem; }
+        .ass-hero p { font-size: .85rem; }
+
+        .ass-tabs { display: flex; width: 100%; }
+        .ass-tabs .nav-item { flex: 1 1 0; }
+        .ass-tabs .nav-link { width: 100%; padding: 9px 10px; }
+
+        .ass-card { padding: 16px; border-radius: 14px; }
+        .ass-grid { grid-template-columns: 1fr; gap: 16px; }
+        .ass-options { grid-template-columns: 1fr; }
+        .ass-demandas-head { flex-direction: column; gap: 8px; }
+
+        .ass-actions { flex-direction: column-reverse; align-items: stretch; }
+        .ass-actions .btn-primary-gte,
+        .ass-actions .ass-btn-ghost { width: 100%; }
+
+        .ass-visitas-head { flex-direction: column; padding: 16px 16px 12px; gap: 10px; }
+        .ass-visitas-head h2 { font-size: 1rem; }
+
+        .ass-table, .ass-table tbody { display: block; width: 100%; }
+        .ass-table thead { display: none; }
+        .ass-table tbody { padding: 4px 12px 12px; }
+        .ass-table tbody tr {
+            display: block; background: #f9fafb; border: 1px solid #eef0f3;
+            border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+        }
+        .ass-table tbody tr:hover td { background: transparent; }
+        .ass-table tbody td {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 7px 0; border: 0; text-align: right; max-width: none;
+        }
+        .ass-table tbody td[data-label]::before {
+            content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
+            font-size: .75rem; font-weight: 600; color: var(--ass-muted);
+        }
+        .ass-table tbody td.c-data { font-size: .95rem; }
+        .ass-table tbody td.c-acoes {
+            justify-content: stretch; gap: 8px; margin-top: 6px; padding-top: 12px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .ass-table tbody td.c-acoes .ass-act { flex: 1 1 0; width: auto; height: 42px; margin: 0; }
+        .ass-table tbody td.c-acoes .ass-act-label { display: inline; }
+        .ass-table tbody tr.ass-empty-row { background: none; border: 0; padding: 0; }
+        .ass-table tbody tr.ass-empty-row td { justify-content: center; text-align: center; }
+
+        .ass-modal .modal-content { padding: 24px 18px 18px; }
+        .ass-modal-actions { flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ass-page * { transition: none !important; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto py-2">
+<div class="ass-page">
 
-    <!-- EXIBIÇÃO DE MENSAGENS -->
+    <!-- MENSAGENS -->
     {% if messages %}
         <div class="mb-3">
             {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show shadow-xs" role="alert">
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show d-flex align-items-center" role="alert">
                     {% if message.tags == 'error' %}
                         <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
                     {% else %}
                         <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                     {% endif %}
-                    <strong>{{ message }}</strong>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    <span class="fw-semibold">{{ message }}</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <!-- CABEÇALHO DA PÁGINA -->
-    <div class="card border-0 shadow-sm mb-4" style="border-top: 5px solid #1e3a8a !important; border-radius: 12px;">
-        <div class="card-body p-4">
-            <h1 class="fw-bold text-dark mb-1 fs-3">Assessoramento</h1>
-            <p class="text-muted mb-0">Registre o atendimento realizado ou acompanhe e confirme as visitas técnicas agendadas.</p>
+    <!-- CABEÇALHO -->
+    <header class="ass-hero">
+        <div class="ass-hero-icon"><i class="bi bi-clipboard2-check"></i></div>
+        <div>
+            <h1>{% if editando %}Editar assessoramento{% else %}Assessoramento{% endif %}</h1>
+            <p>Registre o atendimento realizado ou acompanhe e confirme as visitas técnicas agendadas.</p>
         </div>
-    </div>
+    </header>
 
-    <!-- ABAS NAVEGÁVEIS -->
-    <div class="admin-tabs-scroll overflow-x-auto overflow-y-hidden mb-4 border-b">
-        <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="assessoramentoTabs" role="tablist">
+    <!-- ABAS -->
+    <div class="ass-tabs-wrap">
+        <ul class="nav ass-tabs" id="assessoramentoTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active font-semibold text-dark" id="formulario-tab" data-bs-toggle="tab" data-bs-target="#formulario-panel" type="button" role="tab">
-                    <i class="bi bi-file-earmark-text me-1"></i> Formulário
+                <button class="nav-link active" id="formulario-tab" data-bs-toggle="tab" data-bs-target="#formulario-panel" type="button" role="tab" aria-controls="formulario-panel" aria-selected="true">
+                    <i class="bi bi-file-earmark-text"></i> Formulário
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link font-semibold text-dark" id="visitas-tab" data-bs-toggle="tab" data-bs-target="#visitas-panel" type="button" role="tab">
-                    <i class="bi bi-geo-alt me-1"></i> Visitas Técnicas
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill ms-1">{{ total_visitas|default:0 }}</span>
+                <button class="nav-link" id="visitas-tab" data-bs-toggle="tab" data-bs-target="#visitas-panel" type="button" role="tab" aria-controls="visitas-panel" aria-selected="false">
+                    <i class="bi bi-geo-alt"></i> Visitas Técnicas
+                    <span class="ass-count">{{ total_visitas|default:0 }}</span>
                 </button>
             </li>
         </ul>
     </div>
 
     <div class="tab-content" id="assessoramentoTabsContent">
+
         <!-- ABA 1: FORMULÁRIO -->
-        <div class="tab-pane fade show active" id="formulario-panel" role="tabpanel">
-            <div class="max-w-3xl mx-auto">
-                {% if form.errors %}
-                    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                        <strong>Atenção:</strong> Verifique os campos com erro abaixo.
-                        <ul class="mb-0 mt-2">
-                            {% for field in form %}
-                                {% for error in field.errors %}
-                                    <li><strong>{{ field.label }}:</strong> {{ error }}</li>
-                                {% endfor %}
+        <div class="tab-pane fade show active" id="formulario-panel" role="tabpanel" aria-labelledby="formulario-tab">
+
+            {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                    <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Verifique os campos abaixo.</strong>
+                    <ul class="mb-0 mt-2 ps-3">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
                             {% endfor %}
-                            {% for error in form.non_field_errors %}
-                                <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="" id="formAssessoramento" novalidate>
+                {% csrf_token %}
+
+                <!-- DADOS DO ATENDIMENTO -->
+                <section class="ass-card">
+                    <div class="ass-card-head">
+                        <h2 class="ass-card-title">Dados do atendimento</h2>
+                        <p class="ass-card-sub">Onde, quando e como o atendimento aconteceu.</p>
                     </div>
-                {% endif %}
-
-                <form method="POST" action="">
-                    {% csrf_token %}
-
-                    <!-- CAMPO 1: UNIDADE DE ENSINO / LOCAL (OBRIGATÓRIO) -->
-                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                        <div class="card-body p-4">
-                            <label for="{{ form.unidade.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                                {{ form.unidade.label }} <span class="text-danger">*</span>
+                    <div class="ass-grid">
+                        <div class="ass-field full">
+                            <label for="{{ form.unidade.id_for_label }}" class="ass-label">
+                                {{ form.unidade.label }}<span class="req">*</span>
                             </label>
                             {{ form.unidade }}
+                            {% for error in form.unidade.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
                         </div>
-                    </div>
 
-                    <!-- CAMPO 2: DATA -->
-                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                        <div class="card-body p-4">
-                            <label for="{{ form.data.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                                {{ form.data.label }} <span class="text-danger">*</span>
+                        <div class="ass-field">
+                            <label for="{{ form.data.id_for_label }}" class="ass-label">
+                                {{ form.data.label }}<span class="req">*</span>
                             </label>
-                            <div style="max-width: 240px;">
-                                {{ form.data }}
-                            </div>
+                            {{ form.data }}
+                            {% for error in form.data.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
                         </div>
-                    </div>
 
-                    <!-- CAMPO 3: ORIGEM DO CHAMADO -->
-                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                        <div class="card-body p-4">
-                            <label for="{{ form.origem.id_for_label }}" class="form-label fw-bold text-dark fs-6 mb-3">
-                                {{ form.origem.label }} <span class="text-danger">*</span>
+                        <div class="ass-field">
+                            <label for="{{ form.origem.id_for_label }}" class="ass-label">
+                                {{ form.origem.label }}<span class="req">*</span>
                             </label>
                             {{ form.origem }}
+                            {% for error in form.origem.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
                         </div>
                     </div>
+                </section>
 
-                    <!-- CAMPO 4: DESCRIÇÃO DAS ATIVIDADES / DEMANDAS -->
-                    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                        <div class="card-body p-4">
-                            <label class="form-label fw-bold text-dark fs-6 mb-3">
-                                {{ form.demandas.label }} <span class="text-danger">*</span>
-                            </label>
-                            <div class="d-flex flex-column gap-3">
-                                {% for value, label in form.demandas.field.choices %}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
-                                           {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
-                                    <label class="form-check-label text-dark" for="demanda_{{ forloop.counter }}" style="font-size: 0.95rem;">
-                                        {{ label }}
-                                    </label>
-                                </div>
-                                {% empty %}
-                                <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
-                                {% endfor %}
-                            </div>
-
-                            {% if form.outro %}
-                            <div class="mt-4 pt-3 border-top">
-                                <label for="{{ form.outro.id_for_label }}" class="form-label font-semibold text-xs text-gray-600 mb-2">
-                                    {{ form.outro.label }}
-                                </label>
-                                {{ form.outro }}
-                            </div>
-                            {% endif %}
+                <!-- DEMANDAS -->
+                <section class="ass-card">
+                    <div class="ass-card-head ass-demandas-head">
+                        <div>
+                            <h2 class="ass-card-title">{{ form.demandas.label }}<span class="req" style="color:#dc2626;margin-left:2px;">*</span></h2>
+                            <p class="ass-card-sub">Marque tudo o que foi feito. Se precisar, descreva outra demanda no campo ao final.</p>
                         </div>
+                        <span class="ass-selected-count" id="assContador" aria-live="polite">Nenhuma selecionada</span>
                     </div>
 
-                    <!-- BOTÕES DE AÇÃO -->
-                    <div class="d-flex justify-content-between align-items-center mt-4 mb-4">
-                        <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">
-                            {% if editando %}Salvar Alterações{% else %}Enviar Assessoramento{% endif %}
-                        </button>
-                        {% if editando %}
-                            <a href="{% url 'painel_admin' %}#assessoramento" class="btn btn-outline-secondary px-4 py-2 rounded-3">Cancelar</a>
-                        {% endif %}
+                    <div class="ass-options" id="assOpcoes">
+                        {% for value, label in form.demandas.field.choices %}
+                        <label class="ass-option" for="demanda_{{ forloop.counter }}">
+                            <input type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
+                                   {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
+                            <span class="ass-option-box"><i class="bi bi-check-lg"></i></span>
+                            <span class="ass-option-text">{{ label }}</span>
+                        </label>
+                        {% empty %}
+                        <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
+                        {% endfor %}
                     </div>
-                </form>
-            </div>
+                    {% for error in form.demandas.errors %}<div class="ass-error mt-3"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+
+                    {% if form.outro %}
+                    <div class="ass-outro">
+                        <label for="{{ form.outro.id_for_label }}" class="ass-label">{{ form.outro.label }}</label>
+                        {{ form.outro }}
+                        {% for error in form.outro.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+                </section>
+
+                <!-- AÇÕES -->
+                <div class="ass-actions">
+                    {% if editando %}
+                        <a href="{% url 'painel_admin' %}#assessoramento" class="ass-btn-ghost">Cancelar</a>
+                    {% endif %}
+                    <button type="submit" class="btn-primary-gte">
+                        <i class="bi bi-send"></i>
+                        {% if editando %}Salvar alterações{% else %}Enviar Assessoramento{% endif %}
+                    </button>
+                </div>
+            </form>
         </div>
 
         <!-- ABA 2: VISITAS TÉCNICAS -->
-        <div class="tab-pane fade" id="visitas-panel" role="tabpanel">
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                        <div>
-                            <h2 class="fw-bold text-dark mb-1 fs-5">
-                                <i class="bi bi-geo-alt text-primary me-2"></i>Visitas Técnicas Agendadas
-                            </h2>
-                            <p class="text-muted small mb-0">
-                                Visitas pendentes agendadas na agenda. Clique em <strong class="text-success"><i class="bi bi-check-lg"></i> (Feito)</strong> para confirmar a realização e enviar para a planilha de assessoramento, ou em <strong class="text-danger"><i class="bi bi-x-lg"></i> (Cancelar)</strong> para excluir a atividade.
-                            </p>
-                        </div>
-                        <span class="badge bg-light text-dark border font-semibold">
-                            {{ total_visitas|default:0 }} pendente(s)
-                        </span>
+        <div class="tab-pane fade" id="visitas-panel" role="tabpanel" aria-labelledby="visitas-tab">
+            <section class="ass-card ass-visitas">
+                <div class="ass-visitas-head">
+                    <div>
+                        <h2><i class="bi bi-geo-alt"></i>Visitas Técnicas Agendadas</h2>
+                        <p>
+                            Visitas pendentes agendadas na agenda. Use <span class="ass-hint-ok"><i class="bi bi-check-lg"></i> Feito</span> para confirmar a realização e enviar para a planilha de assessoramento, ou <span class="ass-hint-no"><i class="bi bi-x-lg"></i> Cancelar</span> para excluir a atividade.
+                        </p>
                     </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="table table-hover align-middle mb-0 min-w-[650px] table-mobile tbl-visitas">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Data</th>
-                                    <th>Local / Escola</th>
-                                    <th>Atribuído a</th>
-                                    <th>Tipo</th>
-                                    <th>Status</th>
-                                    <th>Descrição</th>
-                                    <th class="text-end">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for visita in visitas_tecnicas %}
-                                <tr>
-                                    <td class="fw-semibold text-nowrap" data-label="Data">
-                                        {{ visita.data_inicio|date:"d/m/Y" }}
-                                        {% if visita.data_fim and visita.data_fim != visita.data_inicio %}
-                                            a {{ visita.data_fim|date:"d/m/Y" }}
-                                        {% endif %}
-                                    </td>
-                                    <td class="fw-bold text-dark" data-label="Local / Escola">
-                                        {{ visita.local|default:"—" }}
-                                    </td>
-                                    <td data-label="Atribuído a">
-                                        {% if visita.funcionario %}
-                                            <span class="fw-medium text-dark">{{ visita.funcionario.nome }}</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary">Equipe / Global</span>
-                                        {% endif %}
-                                    </td>
-                                    <td data-label="Tipo">
-                                        <span class="badge" style="background-color: {{ visita.tipo.cor }}; color: {{ visita.tipo.cor_texto|default:'#111827' }};">
-                                            {{ visita.tipo.nome }}
-                                        </span>
-                                    </td>
-                                    <td data-label="Status">
-                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                                            <i class="bi bi-clock me-1"></i>Pendente
-                                        </span>
-                                    </td>
-                                    <td data-label="Descrição" class="text-muted small">
-                                        {{ visita.descricao|default:"—" }}
-                                    </td>
-                                    <td class="text-end text-nowrap">
-                                        <!-- ÍCONE DE CERTO (CONFIRMAR REALIZADA) -->
-                                        <form action="{% url 'concluir_visita_tecnica' visita.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Confirmar a realização desta visita técnica em {{ visita.local|default:'esta unidade'|escapejs }}? Ela será enviada para a planilha de assessoramento.');">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-success d-inline-flex align-items-center justify-content-center p-2 me-1" title="Marcar como realizada (Enviar para a planilha de assessoramento)">
-                                                <i class="bi bi-check-lg fs-6"></i>
-                                            </button>
-                                        </form>
-
-                                        <!-- ÍCONE DE X (CANCELAR / EXCLUIR) -->
-                                        <form action="{% url 'cancelar_visita_tecnica' visita.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Tem certeza que deseja cancelar e excluir esta visita técnica?');">
-                                            {% csrf_token %}
-                                            <button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2" title="Cancelar / Excluir visita técnica">
-                                                <i class="bi bi-x-lg fs-6"></i>
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr class="empty-row">
-                                    <td colspan="7" class="text-center py-5 text-muted">
-                                        <i class="bi bi-calendar-check text-secondary opacity-50 fs-2 d-block mb-2"></i>
-                                        Nenhuma visita técnica pendente agendada no momento.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    <span class="ass-pending">{{ total_visitas|default:0 }} pendente(s)</span>
                 </div>
-            </div>
+
+                <div style="overflow-x:auto;">
+                    <table class="ass-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Local / Escola</th>
+                                <th>Atribuído a</th>
+                                <th>Tipo</th>
+                                <th>Status</th>
+                                <th>Descrição</th>
+                                <th class="c-acoes">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for visita in visitas_tecnicas %}
+                            <tr>
+                                <td class="c-data" data-label="Data">
+                                    <span>{{ visita.data_inicio|date:"d/m/Y" }}{% if visita.data_fim and visita.data_fim != visita.data_inicio %} a {{ visita.data_fim|date:"d/m/Y" }}{% endif %}</span>
+                                </td>
+                                <td class="c-local" data-label="Local / Escola">
+                                    <span>{{ visita.local|default:"—" }}</span>
+                                </td>
+                                <td data-label="Atribuído a">
+                                    {% if visita.funcionario %}
+                                        <span>{{ visita.funcionario.nome }}</span>
+                                    {% else %}
+                                        <span class="ass-pill ass-pill-neutral">Equipe / Global</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Tipo">
+                                    <span class="ass-pill" style="background-color: {{ visita.tipo.cor }}; color: {{ visita.tipo.cor_texto|default:'#111827' }};">{{ visita.tipo.nome }}</span>
+                                </td>
+                                <td data-label="Status">
+                                    <span class="ass-pill ass-pill-warn"><i class="bi bi-clock"></i>Pendente</span>
+                                </td>
+                                <td class="c-desc" data-label="Descrição">{{ visita.descricao|default:"—" }}</td>
+                                <td class="c-acoes">
+                                    <button type="button" class="ass-act ass-act-ok"
+                                            data-bs-toggle="modal" data-bs-target="#modalConcluirVisita"
+                                            data-action="{% url 'concluir_visita_tecnica' visita.pk %}"
+                                            data-local="{{ visita.local|default:'Não informado' }}"
+                                            data-data="{{ visita.data_inicio|date:'d/m/Y' }}{% if visita.data_fim and visita.data_fim != visita.data_inicio %} a {{ visita.data_fim|date:'d/m/Y' }}{% endif %}"
+                                            data-atribuido="{% if visita.funcionario %}{{ visita.funcionario.nome }}{% else %}Equipe / Global{% endif %}"
+                                            title="Marcar como realizada" aria-label="Marcar visita como realizada">
+                                        <i class="bi bi-check-lg"></i><span class="ass-act-label">Feito</span>
+                                    </button>
+                                    <button type="button" class="ass-act ass-act-no"
+                                            data-bs-toggle="modal" data-bs-target="#modalCancelarVisita"
+                                            data-action="{% url 'cancelar_visita_tecnica' visita.pk %}"
+                                            data-local="{{ visita.local|default:'Não informado' }}"
+                                            data-data="{{ visita.data_inicio|date:'d/m/Y' }}{% if visita.data_fim and visita.data_fim != visita.data_inicio %} a {{ visita.data_fim|date:'d/m/Y' }}{% endif %}"
+                                            data-atribuido="{% if visita.funcionario %}{{ visita.funcionario.nome }}{% else %}Equipe / Global{% endif %}"
+                                            title="Cancelar e excluir visita" aria-label="Cancelar e excluir visita técnica">
+                                        <i class="bi bi-x-lg"></i><span class="ass-act-label">Cancelar</span>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr class="ass-empty-row">
+                                <td colspan="7" class="ass-empty">
+                                    <i class="bi bi-calendar-check"></i>
+                                    <strong>Nenhuma visita pendente</strong>
+                                    Quando uma visita técnica for agendada, ela aparece aqui para confirmação.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </div>
+</div>
 
+<!-- MODAL: CONFIRMAR VISITA REALIZADA -->
+<div class="modal fade ass-modal" id="modalConcluirVisita" tabindex="-1" aria-labelledby="tituloConcluirVisita" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="" class="modal-content" data-once>
+            {% csrf_token %}
+            <div class="ass-modal-icon blue"><i class="bi bi-check2-circle"></i></div>
+            <h3 id="tituloConcluirVisita">Confirmar visita realizada?</h3>
+            <p class="ass-modal-text">A visita será registrada e enviada para a planilha de assessoramento.</p>
+            <div class="ass-modal-box">
+                <div><span>Local</span><span data-fill="local"></span></div>
+                <div><span>Data</span><span data-fill="data"></span></div>
+                <div><span>Atribuído a</span><span data-fill="atribuido"></span></div>
+            </div>
+            <div class="ass-modal-actions">
+                <button type="submit" class="btn-primary-gte"><i class="bi bi-check-lg"></i> Sim, confirmar</button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: CANCELAR / EXCLUIR VISITA -->
+<div class="modal fade ass-modal" id="modalCancelarVisita" tabindex="-1" aria-labelledby="tituloCancelarVisita" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="" class="modal-content" data-once>
+            {% csrf_token %}
+            <div class="ass-modal-icon red"><i class="bi bi-trash3-fill"></i></div>
+            <h3 id="tituloCancelarVisita">Cancelar visita técnica?</h3>
+            <p class="ass-modal-text">A visita será excluída da agenda. Essa ação não pode ser desfeita.</p>
+            <div class="ass-modal-box">
+                <div><span>Local</span><span data-fill="local"></span></div>
+                <div><span>Data</span><span data-fill="data"></span></div>
+                <div><span>Atribuído a</span><span data-fill="atribuido"></span></div>
+            </div>
+            <div class="ass-modal-actions">
+                <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        // Se a URL contiver o hash #visitas, abre diretamente a aba de Visitas Técnicas
+        // Abre direto a aba de Visitas Técnicas quando a URL tem #visitas
         if (window.location.hash === '#visitas' || window.location.hash === '#visitas-panel') {
             const tabVisitas = document.getElementById('visitas-tab');
-            if (tabVisitas) {
-                bootstrap.Tab.getOrCreateInstance(tabVisitas).show();
-            }
+            if (tabVisitas) bootstrap.Tab.getOrCreateInstance(tabVisitas).show();
+        }
+
+        // Modais de visita: preenche destino do formulário e resumo a partir do botão clicado
+        ['modalConcluirVisita', 'modalCancelarVisita'].forEach(function (id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (ev) {
+                const btn = ev.relatedTarget;
+                if (!btn) return;
+                modal.querySelector('form').action = btn.dataset.action;
+                ['local', 'data', 'atribuido'].forEach(function (campo) {
+                    const alvo = modal.querySelector('[data-fill="' + campo + '"]');
+                    if (alvo) alvo.textContent = btn.dataset[campo] || '—';
+                });
+                modal.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
+            });
+        });
+
+        // Evita envio duplicado nos modais e no formulário principal
+        document.querySelectorAll('form[data-once], #formAssessoramento').forEach(function (f) {
+            f.addEventListener('submit', function () {
+                const b = f.querySelector('button[type="submit"]');
+                if (b) setTimeout(function () { b.disabled = true; }, 0);
+            });
+        });
+
+        // Contador de demandas selecionadas
+        const contador = document.getElementById('assContador');
+        const opcoes = document.querySelectorAll('#assOpcoes input[type="checkbox"]');
+        function atualizarContador() {
+            const n = Array.prototype.filter.call(opcoes, function (c) { return c.checked; }).length;
+            contador.textContent = n === 0 ? 'Nenhuma selecionada' : (n === 1 ? '1 selecionada' : n + ' selecionadas');
+            contador.classList.toggle('has', n > 0);
+        }
+        if (contador) {
+            opcoes.forEach(function (c) { c.addEventListener('change', atualizarContador); });
+            atualizarContador();
         }
     });
 </script>
