@@ -131,8 +131,6 @@ def concluir_visita_tecnica(request, pk):
         outro=outro_texto,
     )
 
-    visita.delete()
-
     registrar_log(
         request.user,
         LogSistema.ACTION_CRIACAO,
