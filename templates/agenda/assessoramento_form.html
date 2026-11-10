@@ -40,7 +40,7 @@
     }
     .ass-tabs .nav-link {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-        border: 0 !important; border-radius: 9px !important;
+        border: 0 !important; border-radius: 99px !important;
         padding: 9px 18px; min-height: 42px;
         font-size: .9rem; font-weight: 600; color: #4b5563; background: transparent;
         white-space: nowrap; transition: background .15s, color .15s;
@@ -86,7 +86,7 @@
     .ass-page .form-control::placeholder { color: #9ca3af; }
     .ass-error { margin-top: 6px; font-size: .8rem; color: #b91c1c; display: flex; gap: 6px; align-items: flex-start; }
 
-    /* ---------- Lista de demandas ---------- */
+    /* ---------- Opções de Demandas (Caixas de Seleção Estáveis) ---------- */
     .ass-demandas-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .ass-selected-count {
         flex: 0 0 auto; font-size: .78rem; font-weight: 600; color: var(--ass-muted);
@@ -95,30 +95,36 @@
     .ass-selected-count.has { background: var(--ass-blue-soft); color: var(--ass-blue); }
 
     .ass-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .ass-option {
-        position: relative; display: flex; align-items: flex-start; gap: 12px;
-        padding: 12px 14px; min-height: 52px; margin: 0; cursor: pointer;
-        border: 1px solid var(--ass-line); border-radius: 10px; background: #fff;
+    .ass-modal-opt {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+        background-color: #ffffff; cursor: pointer; user-select: none;
         transition: border-color .15s, background-color .15s;
     }
-    .ass-option:hover { border-color: #b6c2e1; background: #fafbfe; }
-    .ass-option input {
-        position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+    .ass-modal-opt:hover { border-color: #3b82f6; background-color: #f8fafc; }
+    
+    /* Checkbox Nativo Estilizado diretamente (Sem dependências quebráveis) */
+    .ass-modal-opt input[type="checkbox"] {
+        appearance: none; -webkit-appearance: none;
+        width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0;
+        border: 2px solid #64748b; border-radius: 5px;
+        background-color: #ffffff; cursor: pointer;
+        transition: all 0.15s ease-in-out;
     }
-    .ass-option-box {
-        flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px;
-        border: 1.5px solid #c3c9d4; border-radius: 6px; background: #fff;
-        display: flex; align-items: center; justify-content: center;
-        color: transparent; font-size: .8rem; transition: all .15s;
+    .ass-modal-opt input[type="checkbox"]:checked {
+        background-color: var(--ass-blue); border-color: var(--ass-blue);
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m5 10 3.5 3.5 6.5-7'/%3e%3c/svg%3e");
+        background-position: center; background-repeat: no-repeat; background-size: 14px;
     }
-    .ass-option-text { font-size: .9rem; line-height: 1.4; color: #1f2937; word-break: break-word; }
-    .ass-option:has(input:checked) { border-color: var(--ass-blue); background: var(--ass-blue-soft); }
-    .ass-option input:checked + .ass-option-box { background: var(--ass-blue); border-color: var(--ass-blue); color: #fff; }
-    .ass-option input:focus-visible + .ass-option-box { outline: 2px solid var(--ass-blue); outline-offset: 2px; }
+    .ass-modal-opt:has(input[type="checkbox"]:checked),
+    .ass-modal-opt.is-checked {
+        border-color: var(--ass-blue); background-color: var(--ass-blue-soft);
+    }
+    .ass-modal-opt-text { font-size: 0.85rem; line-height: 1.35; color: #1e293b; font-weight: 500; }
 
     .ass-outro { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--ass-line); }
 
-    /* ---------- Ações do formulário ---------- */
+    /* ---------- Ações ---------- */
     .ass-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
     .ass-actions .btn-primary-gte,
     .ass-actions .ass-btn-ghost { min-height: 46px; padding-left: 22px; padding-right: 22px; justify-content: center; }
@@ -130,7 +136,7 @@
     }
     .ass-btn-ghost:hover { background: #f9fafb; color: #111827; }
 
-    /* ---------- Visitas técnicas ---------- */
+    /* ---------- Visitas Técnicas ---------- */
     .ass-visitas { padding: 0; overflow: hidden; }
     .ass-visitas-head {
         display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
@@ -187,93 +193,69 @@
     .ass-empty i { display: block; font-size: 2rem; color: #9ca3af; margin-bottom: 8px; }
     .ass-empty strong { display: block; color: #374151; font-size: .95rem; margin-bottom: 2px; }
 
-    /* ---------- Modais ---------- */
-    .ass-modal .modal-dialog { max-width: 520px; }
-    .ass-modal .modal-content {
+    /* ---------- MODAL RESPONSIVO EXPANDIDO ---------- */
+    #modalConcluirVisita .modal-dialog {
+        max-width: 840px;
+        width: 92vw;
+        margin: 1.75rem auto;
+    }
+    #modalConcluirVisita .modal-content {
         border: 0; border-radius: 18px; padding: 24px; text-align: left;
+        max-height: 90vh; display: flex; flex-direction: column;
         box-shadow: 0 20px 50px rgba(17, 24, 39, .25);
     }
+    #modalConcluirVisita .modal-body {
+        overflow-y: auto; padding-right: 4px;
+    }
+
     .ass-modal-icon {
-        width: 48px; height: 48px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+        width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
     }
     .ass-modal-icon.blue { background: var(--ass-blue-soft); color: var(--ass-blue); }
     .ass-modal-icon.red { background: #fef2f2; color: #dc2626; }
-    .ass-modal h3 { font-size: 1.15rem; font-weight: 700; color: var(--ass-text); margin: 0; }
-    .ass-modal-text { font-size: .88rem; color: var(--ass-muted); margin: 0 0 16px; line-height: 1.5; }
+
     .ass-modal-box {
         background: #f8fafc; border: 1px solid var(--ass-line); border-radius: 12px;
-        padding: 12px 14px; margin-bottom: 16px; font-size: .86rem;
+        padding: 12px 16px; margin-bottom: 16px; font-size: .88rem;
     }
     .ass-modal-box div { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; }
     .ass-modal-box span:first-child { color: var(--ass-muted); flex: 0 0 auto; }
     .ass-modal-box span:last-child { color: var(--ass-text); font-weight: 600; text-align: right; word-break: break-word; }
-    .ass-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
-    .ass-modal-actions > * { min-height: 42px; padding: 0 18px; justify-content: center; }
+
+    /* Grade de opções de demandas expandida no computador */
+    .ass-options-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        max-height: 320px;
+        overflow-y: auto;
+        padding: 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #f8fafc;
+    }
+
+    /* Ações com o Botão Azul à Esquerda e Cinza à Direita */
+    .ass-modal-actions {
+        display: flex; gap: 12px; justify-content: flex-start; align-items: center;
+        margin-top: 18px; pt-2; border-top: 1px solid var(--ass-line);
+    }
+    .ass-modal-actions > * { min-height: 44px; padding: 0 22px; }
+
     .ass-btn-danger {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         border: 0; border-radius: 10px; background: #dc2626; color: #fff;
         font-size: .9rem; font-weight: 600; transition: background .15s;
     }
     .ass-btn-danger:hover { background: #b91c1c; }
-    .ass-modal button:disabled { opacity: .65; cursor: wait; }
 
-    /* ---------- Responsivo ---------- */
+    /* Responsividade para telas menores */
     @media (max-width: 767.98px) {
-        .ass-hero { padding: 16px; gap: 12px; }
-        .ass-hero-icon { width: 42px; height: 42px; font-size: 1.2rem; }
-        .ass-hero h1 { font-size: 1.25rem; }
-        .ass-hero p { font-size: .85rem; }
-
-        .ass-tabs { display: flex; width: 100%; }
-        .ass-tabs .nav-item { flex: 1 1 0; }
-        .ass-tabs .nav-link { width: 100%; padding: 9px 10px; }
-
-        .ass-card { padding: 16px; border-radius: 14px; }
-        .ass-grid { grid-template-columns: 1fr; gap: 16px; }
-        .ass-options { grid-template-columns: 1fr; }
-        .ass-demandas-head { flex-direction: column; gap: 8px; }
-
-        .ass-actions { flex-direction: column-reverse; align-items: stretch; }
-        .ass-actions .btn-primary-gte,
-        .ass-actions .ass-btn-ghost { width: 100%; }
-
-        .ass-visitas-head { flex-direction: column; padding: 16px 16px 12px; gap: 10px; }
-        .ass-visitas-head h2 { font-size: 1rem; }
-
-        .ass-table, .ass-table tbody { display: block; width: 100%; min-width: 0; }
-        .ass-table thead { display: none; }
-        .ass-table tbody { padding: 4px 12px 12px; }
-        .ass-table tbody tr {
-            display: block; background: #f9fafb; border: 1px solid #eef0f3;
-            border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
-        }
-        .ass-table tbody tr:hover td { background: transparent; }
-        .ass-table tbody td {
-            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-            padding: 7px 0; border: 0; text-align: right; max-width: none;
-        }
-        .ass-table tbody td[data-label]::before {
-            content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
-            font-size: .75rem; font-weight: 600; color: var(--ass-muted);
-        }
-        .ass-table tbody td.c-data { font-size: .95rem; }
-        .ass-table tbody td.c-acoes {
-            justify-content: stretch; gap: 8px; margin-top: 6px; padding-top: 12px;
-            border-top: 1px solid #e5e7eb;
-        }
-        .ass-table tbody td.c-acoes .ass-act { flex: 1 1 0; width: auto; height: 42px; margin: 0; }
-        .ass-table tbody td.c-acoes .ass-act-label { display: inline; }
-        .ass-table tbody tr.ass-empty-row { background: none; border: 0; padding: 0; }
-        .ass-table tbody tr.ass-empty-row td { justify-content: center; text-align: center; }
-
-        .ass-modal .modal-content { padding: 20px 16px; }
-        .ass-modal-actions { flex-direction: column-reverse; }
-        .ass-modal-actions > * { width: 100%; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .ass-page * { transition: none !important; }
+        #modalConcluirVisita .modal-dialog { max-width: 95vw; margin: 12px auto; }
+        .ass-options-grid { grid-template-columns: 1fr; max-height: 220px; }
+        .ass-modal-actions { flex-direction: column; width: 100%; }
+        .ass-modal-actions > * { width: 100%; justify-content: center; }
     }
 </style>
 {% endblock %}
@@ -393,11 +375,10 @@
 
                     <div class="ass-options" id="assOpcoes">
                         {% for value, label in form.demandas.field.choices %}
-                        <label class="ass-option" for="demanda_{{ forloop.counter }}">
+                        <label class="ass-modal-opt" for="demanda_{{ forloop.counter }}">
                             <input type="checkbox" name="demandas" value="{{ value }}" id="demanda_{{ forloop.counter }}"
                                    {% if form.demandas.value and value in form.demandas.value %}checked{% endif %}>
-                            <span class="ass-option-box"><i class="bi bi-check-lg"></i></span>
-                            <span class="ass-option-text">{{ label }}</span>
+                            <span class="ass-modal-opt-text">{{ label }}</span>
                         </label>
                         {% empty %}
                         <p class="text-muted small mb-0">Nenhuma opção de demanda disponível no momento.</p>
@@ -515,60 +496,68 @@
     </div>
 </div>
 
-<!-- MODAL: CONFIRMAR VISITA REALIZADA -->
-<div class="modal fade ass-modal" id="modalConcluirVisita" tabindex="-1" aria-labelledby="tituloConcluirVisita" aria-hidden="true">
+<!-- MODAL RESPONSIVO EXPANDIDO: CONFIRMAR VISITA REALIZADA -->
+<div class="modal fade" id="modalConcluirVisita" tabindex="-1" aria-labelledby="tituloConcluirVisita" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="" class="modal-content" data-once>
             {% csrf_token %}
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="ass-modal-icon blue mb-0">
-                    <i class="bi bi-clipboard-check"></i>
+            
+            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ass-modal-icon blue">
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <h3 id="tituloConcluirVisita" class="mb-0">Concluir Visita Técnica</h3>
+                        <p class="text-muted mb-0" style="font-size: 0.82rem;">Selecione o que foi realizado durante a visita</p>
+                    </div>
                 </div>
-                <div>
-                    <h3 id="tituloConcluirVisita">Concluir Visita Técnica</h3>
-                    <p class="text-muted mb-0" style="font-size: 0.82rem;">Selecione o que foi realizado na visita</p>
-                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
 
-            <!-- Resumo da Visita -->
-            <div class="ass-modal-box">
-                <div><span>Local / Escola</span><span data-fill="local">—</span></div>
-                <div><span>Data da Visita</span><span data-fill="data">—</span></div>
-                <div><span>Atribuído a</span><span data-fill="atribuido">—</span></div>
-            </div>
+            <div class="modal-body">
+                <!-- Resumo da Visita -->
+                <div class="ass-modal-box">
+                    <div><span>Local / Escola:</span><span data-fill="local">—</span></div>
+                    <div><span>Data da Visita:</span><span data-fill="data">—</span></div>
+                    <div><span>Atribuído a:</span><span data-fill="atribuido">—</span></div>
+                </div>
 
-            <input type="hidden" name="origem" value="Presencial">
+                <input type="hidden" name="origem" value="Presencial">
 
-            <!-- Demandas realizadas -->
-            <div class="mb-3">
-                <label class="ass-label mb-2" style="font-size: 0.85rem;">
-                    Demandas e Atividades Realizadas:
-                </label>
-                <div class="ass-options" style="max-height: 200px; overflow-y: auto; padding: 2px;">
-                    {% for demanda in demandas_opcoes %}
-                    <label class="ass-option" style="padding: 8px 10px; min-height: 42px;">
-                        <input type="checkbox" name="demandas" value="{{ demanda }}">
-                        <span class="ass-option-box" style="width: 18px; height: 18px;"><i class="bi bi-check-lg"></i></span>
-                        <span class="ass-option-text" style="font-size: 0.83rem;">{{ demanda }}</span>
+                <!-- Demandas em grade com barra de rolagem ampla no computador -->
+                <div class="mb-3">
+                    <label class="ass-label mb-2" style="font-size: 0.88rem;">
+                        Demandas e Atividades Realizadas:
                     </label>
-                    {% empty %}
-                    <p class="text-muted small mb-0 p-2">Nenhuma opção de demanda cadastrada.</p>
-                    {% endfor %}
+                    <div class="ass-options-grid">
+                        {% for demanda in demandas_opcoes %}
+                        <label class="ass-modal-opt">
+                            <input type="checkbox" name="demandas" value="{{ demanda }}">
+                            <span class="ass-modal-opt-text">{{ demanda }}</span>
+                        </label>
+                        {% empty %}
+                        <p class="text-muted small mb-0 p-2 col-span-2">Nenhuma opção de demanda cadastrada.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Outros detalhes -->
+                <div class="mb-1">
+                    <label for="modal_outro" class="ass-label mb-1" style="font-size: 0.88rem;">
+                        Outras informações / Observações:
+                    </label>
+                    <textarea name="outro" id="modal_outro" class="form-control" rows="2" style="font-size: 0.88rem;" placeholder="Detalhes adicionais do atendimento..."></textarea>
                 </div>
             </div>
 
-            <!-- Outros detalhes -->
-            <div class="mb-2">
-                <label for="modal_outro" class="ass-label mb-1" style="font-size: 0.85rem;">
-                    Outras informações / Observações:
-                </label>
-                <textarea name="outro" id="modal_outro" class="form-control" rows="2" style="font-size: 0.85rem; min-height: 60px;" placeholder="Detalhes adicionais do atendimento..."></textarea>
-            </div>
-
+            <!-- Botão Azul à Esquerda do Cinza -->
             <div class="ass-modal-actions">
-                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn-primary-gte">
                     <i class="bi bi-check-lg"></i> Confirmar e Enviar Assessoramento
+                </button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">
+                    Cancelar
                 </button>
             </div>
         </form>
@@ -576,16 +565,16 @@
 </div>
 
 <!-- MODAL: CANCELAR / EXCLUIR VISITA -->
-<div class="modal fade ass-modal" id="modalCancelarVisita" tabindex="-1" aria-labelledby="tituloCancelarVisita" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="modalCancelarVisita" tabindex="-1" aria-labelledby="tituloCancelarVisita" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
         <form method="POST" action="" class="modal-content" data-once>
             {% csrf_token %}
             <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="ass-modal-icon red mb-0">
+                <div class="ass-modal-icon red">
                     <i class="bi bi-trash3-fill"></i>
                 </div>
                 <div>
-                    <h3 id="tituloCancelarVisita">Cancelar Visita Técnica</h3>
+                    <h3 id="tituloCancelarVisita" class="mb-0">Cancelar Visita Técnica</h3>
                     <p class="text-muted mb-0" style="font-size: 0.82rem;">Esta ação removerá a visita do agendamento.</p>
                 </div>
             </div>
@@ -596,9 +585,9 @@
                 <div><span>Atribuído a</span><span data-fill="atribuido">—</span></div>
             </div>
 
-            <div class="ass-modal-actions">
-                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
+            <div class="ass-modal-actions" style="justify-content: flex-end;">
                 <button type="submit" class="ass-btn-danger"><i class="bi bi-trash3"></i> Sim, excluir</button>
+                <button type="button" class="ass-btn-ghost" data-bs-dismiss="modal">Voltar</button>
             </div>
         </form>
     </div>
@@ -614,7 +603,7 @@
             if (tabVisitas) bootstrap.Tab.getOrCreateInstance(tabVisitas).show();
         }
 
-        // Modais de visita: preenche ação, campos de resumo, descrição e desmarca caixinhas
+        // Modais de visita: preenche ação, campos de resumo e limpa as seleções
         ['modalConcluirVisita', 'modalCancelarVisita'].forEach(function (id) {
             const modal = document.getElementById(id);
             if (!modal) return;
@@ -635,11 +624,22 @@
                     }
                     modal.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
                         cb.checked = false;
+                        cb.closest('.ass-modal-opt')?.classList.remove('is-checked');
                     });
                 }
 
                 modal.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
             });
+        });
+
+        // Alterna o destaque visual das opções ao clicar no checkbox (Garante compatibilidade total)
+        document.addEventListener('change', function (ev) {
+            if (ev.target && ev.target.matches('.ass-modal-opt input[type="checkbox"]')) {
+                const label = ev.target.closest('.ass-modal-opt');
+                if (label) {
+                    label.classList.toggle('is-checked', ev.target.checked);
+                }
+            }
         });
 
         // Evita duplo envio nos modais e formulário principal
