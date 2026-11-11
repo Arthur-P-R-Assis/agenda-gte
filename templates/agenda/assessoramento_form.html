@@ -20,7 +20,11 @@
         max-width: 960px;
         margin: 0 auto;
         padding: 8px 0 32px;
+        /* Impede que filhos largos (tabela) estiquem a página além da tela */
+        width: 100%;
+        min-width: 0;
     }
+    .ass-visitas { min-width: 0; max-width: 100%; }
 
     /* ---------- Cabeçalho ---------- */
     .ass-hero {
@@ -299,6 +303,78 @@
         .ass-modal-actions { flex-direction: column-reverse; width: 100%; }
         .ass-modal-actions.confirm-first { flex-direction: column; }
         .ass-modal-actions > * { width: 100%; justify-content: center; }
+    }
+
+    /* ---------- MOBILE / TELAS PEQUENAS (formulário, abas e visitas) ---------- */
+    @media (max-width: 767.98px) {
+        .ass-page { padding: 0 0 24px; }
+
+        .ass-hero { padding: 16px; gap: 12px; border-radius: 12px; margin-bottom: 14px; }
+        .ass-hero-icon { width: 40px; height: 40px; font-size: 1.2rem; border-radius: 10px; }
+        .ass-hero h1 { font-size: 1.2rem; }
+        .ass-hero p { font-size: .85rem; line-height: 1.4; }
+
+        /* Abas ocupam a largura toda, divididas em partes iguais */
+        .ass-tabs-wrap { display: block; margin-bottom: 14px; }
+        .ass-tabs { display: flex; width: 100%; gap: 4px; }
+        .ass-tabs .nav-item { flex: 1 1 0; min-width: 0; }
+        .ass-tabs .nav-link { width: 100%; padding: 9px 8px; gap: 6px; font-size: .84rem; }
+
+        .ass-card { padding: 16px; border-radius: 12px; margin-bottom: 12px; }
+        .ass-card-head { margin-bottom: 14px; }
+
+        /* Tudo em uma coluna (antes: 2 colunas cortadas pela borda da tela) */
+        .ass-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .ass-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .ass-modal-opt { padding: 12px; align-items: center; }
+        .ass-modal-opt input[type="checkbox"] { margin-top: 0 !important; }
+        .ass-modal-opt-text { font-size: .9rem; }
+
+        .ass-demandas-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+        /* 16px evita o zoom automático do iOS ao focar os campos */
+        .ass-page .form-select,
+        .ass-page .form-control { font-size: 1rem; }
+
+        /* Ações: botão principal em cima, largura total */
+        .ass-actions { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+        .ass-actions .btn-primary-gte,
+        .ass-actions .ass-btn-ghost { width: 100%; white-space: nowrap; }
+
+        /* Visitas técnicas: cabeçalho e tabela viram cartões */
+        .ass-visitas-head { flex-wrap: wrap; gap: 10px; padding: 16px 16px 8px; }
+        .ass-visitas-head > div { flex: 1 1 100%; min-width: 0; }
+        .ass-visitas-head h2 { font-size: 1.02rem; }
+
+        .ass-table { min-width: 0; display: block; }
+        .ass-table thead { display: none; }
+        .ass-table tbody { display: block; padding: 4px 12px 14px; }
+        .ass-table tbody tr {
+            display: block; background: #fff; border: 1px solid var(--ass-line);
+            border-radius: 12px; padding: 6px 14px; margin-top: 10px;
+        }
+        .ass-table tbody tr:hover td { background: transparent; }
+        .ass-table tbody td,
+        .ass-table tbody tr:last-child td {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 8px 0; border-bottom: 0; text-align: right; word-break: break-word;
+        }
+        .ass-table tbody td[data-label]::before {
+            content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
+            font-size: .7rem; font-weight: 600; letter-spacing: .04em;
+            text-transform: uppercase; color: var(--ass-muted);
+        }
+        .ass-table .c-desc { max-width: none; }
+        .ass-table tbody td.c-acoes {
+            gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid #eef0f3;
+        }
+        .ass-table .c-acoes .ass-act { flex: 1 1 0; width: auto; height: 44px; }
+        .ass-table .c-acoes .ass-act + .ass-act { margin-left: 0; }
+        .ass-table .c-acoes .ass-act-label { display: inline; }
+
+        /* Estado vazio continua centralizado, sem moldura de cartão */
+        .ass-table tbody tr.ass-empty-row { border: 0; padding: 0; margin: 0; background: transparent; }
+        .ass-table tbody td.ass-empty { display: block; text-align: center; padding: 32px 8px !important; }
     }
 </style>
 {% endblock %}

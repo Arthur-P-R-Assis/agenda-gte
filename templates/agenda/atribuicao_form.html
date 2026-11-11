@@ -42,6 +42,26 @@
     .ts-dropdown .no-results, .ts-dropdown .create {
         display: none !important;
     }
+
+    /* Botões de ação: nunca quebram o texto em duas linhas e têm a mesma altura */
+    .atrib-actions .btn-primary-gte,
+    .atrib-actions .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 46px; padding: 0 24px !important; border-radius: 10px;
+        font-size: 0.95rem; font-weight: 600; line-height: 1;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 575.98px) {
+        .form-card { padding: 20px 18px; border-radius: 14px; }
+        .form-card h2 { font-size: 1.3rem !important; line-height: 1.25; }
+        /* Empilha: Salvar em cima (principal), Cancelar embaixo, ambos largura total */
+        .atrib-actions { flex-direction: column; align-items: stretch; }
+        .atrib-actions .btn-primary-gte,
+        .atrib-actions .btn { width: 100%; }
+        /* 16px evita o zoom automático do iOS ao focar o campo */
+        .form-control, .ts-control, .ts-control input { font-size: 1rem !important; }
+    }
 </style>
 {% endblock %}
 
@@ -73,7 +93,7 @@
                 </div>
 
                 <!-- Botões de Ação Padronizados (Salvar à esquerda do Cancelar, ambos alinhados à direita) -->
-                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                <div class="atrib-actions d-flex justify-content-end gap-2 pt-3 border-top">
                     <button type="submit" class="btn-primary-gte px-4 py-2">
                         <i class="bi bi-check-lg me-1"></i> Salvar Atribuições
                     </button>

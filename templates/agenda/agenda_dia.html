@@ -62,6 +62,8 @@
         .card-gte { padding: 16px; margin-bottom: 14px; border-radius: 14px; }
         .card-title { font-size: 0.98rem; margin-bottom: 12px; gap: 10px; }
         .card-title > span:first-child { display: flex; align-items: center; min-width: 0; line-height: 1.25; }
+        /* Título curto com botão ao lado: nunca quebra em duas linhas */
+        .card-title > span.title-nowrap { white-space: nowrap; }
         .card-title > a, .card-title > .btn-primary-gte {
             flex-shrink: 0; white-space: nowrap;
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -181,9 +183,9 @@
 
 <div class="card-gte">
     <div class="card-title">
-        <span><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
-        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm">
-            <i class="bi bi-plus-lg"></i> Adicionar atividade
+        <span class="title-nowrap"><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
+        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm" aria-label="Adicionar atividade">
+            <i class="bi bi-plus-lg"></i> Adicionar<span class="hide-xs">&nbsp;atividade</span>
         </a>
     </div>
 

@@ -55,6 +55,13 @@
     }
     .btn-relatorio:hover { background-color: #f3f4f6; color: #111827; border-color: #9ca3af; }
 
+    /* Cabeçalho da página: título à esquerda e botões SEMPRE à direita.
+       flex-wrap em vez de breakpoints fixos: se couber, ficam lado a lado;
+       se não couber, os botões descem e continuam alinhados à direita. */
+    .cal-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .cal-page-head > div:first-child { flex: 1 1 22rem; min-width: 0; }
+    .cal-actions { flex: 0 0 auto; margin-left: auto; }
+
     .only-xs { display: none; }
     .mobile-agenda { display: none; }
     .print-header-title { display: none; }
@@ -69,7 +76,7 @@
        ========================================================= */
     @media (min-width: 640px) {
         .cal-page-head > div:first-child { min-width: 0; }
-        .cal-actions { flex-wrap: wrap; }
+        .cal-actions { flex-wrap: nowrap; }
         .cal-actions > button,
         .cal-actions > a { white-space: nowrap; flex: 0 0 auto; min-height: 40px; }
         .calendar-title { white-space: nowrap; }
@@ -88,7 +95,9 @@
         .only-xs { display: inline !important; }
         .hide-xs { display: none !important; }
 
-        .cal-page-head { gap: 12px !important; }
+        .cal-page-head { gap: 12px !important; flex-direction: column; align-items: stretch; }
+        .cal-page-head > div:first-child { flex: 0 0 auto; }
+        .cal-actions { width: 100%; margin-left: 0; }
         .cal-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .cal-page-head p { font-size: 0.85rem; }
         .cal-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -329,7 +338,7 @@
 {% url 'agenda_dia' as url_agenda_dia %}
 
 <!-- Page Header -->
-<div class="cal-page-head mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+<div class="cal-page-head mb-4 gap-3">
     <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Calendário</h1>
         <p class="text-sm text-gray-500 mb-0">Uma visão completa dos compromissos, atividades, feriados e aniversários da equipe.</p>
