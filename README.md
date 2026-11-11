@@ -38,5 +38,5 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Melhorando planilha de assessoramento"
+git commit -m "Melhorando responsividade"
 git push
