@@ -6,7 +6,7 @@
     "tailwindcss": "^4.3.4"
   },
   "scripts": {
-    "build:css": "npx @tailwindcss/cli -i ./static/src/tw.css -o ./static/css/tailwind.css --minify"
+    "build:css": "npx @tailwindcss/cli -i ./src/tw.css -o ./static/css/tailwind.css --minify"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0"
