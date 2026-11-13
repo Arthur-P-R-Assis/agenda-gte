@@ -1,7 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -22,14 +21,12 @@ def _resposta_do_usuario(request, pk):
 
 
 def _obter_visitas_tecnicas():
-    """Retorna as atividades agendadas como visitas/assessoramento pendentes."""
+    """Retorna apenas as atividades pendentes cujo tipo contenha 'visita' no nome."""
     return (
         Atividade.objects.exclude(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
-        .filter(concluida=False)
         .filter(
-            Q(tipo__nome__icontains="visita") |
-            Q(tipo__nome__icontains="assessoramento") |
-            (~Q(local="") & Q(local__isnull=False))
+            concluida=False,
+            tipo__nome__icontains="visita",
         )
         .select_related("funcionario", "tipo")
         .order_by("data_inicio", "funcionario__nome")
