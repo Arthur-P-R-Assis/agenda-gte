@@ -12,7 +12,6 @@ DB_PASSWORD=gte@123456
 DB_HOST=localhost
 DB_PORT=5432
 
-DATABASE_URL=postgresql://neondb_owner:npg_xS1lrU0wDcfK@ep-divine-lake-bfcxrdvl-pooler.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 LDAP_BIND_USER=sandro.angeli
 LDAP_BIND_PASSWORD='123456'
 
@@ -71,6 +70,9 @@ python manage.py runserver
 
 Acesse http://127.0.0.1:8000
 
+#### BD NEON ####
+DATABASE_URL=postgresql://neondb_owner:npg_xS1lrU0wDcfK@ep-divine-lake-bfcxrdvl-pooler.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
 #### Comprimir css ####
 npm run build:css
 
@@ -78,8 +80,56 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Embelezando o modal de exclusao"
+git commit -m "Melhorando responsividade"
 git push
+
+SECRET_KEY=l%=ml$zkeeo$ppj!*4el0ks@q2ev@y^7q9d#n=5q8(^-8+0w+g
+DEBUG=True
+
+# Configurações do SQL Server da Prefeitura
+DB_ENGINE=mssql
+DB_NAME=agenda_gte
+DB_USER=seu_usuario_sql
+DB_PASSWORD=sua_senha_sql
+DB_HOST=172.21.X.X  # IP do servidor SQL Server da Serra ou localhost
+DB_PORT=1433
+DB_DRIVER=ODBC Driver 17 for SQL Server
+
+
+# ==============================================================================
+# Banco de dados (SQL Server / PostgreSQL Fallback)
+# ==============================================================================
+
+Substitua o bloco de configuração do banco de dados no seu config/settings.py para suportar tanto o SQL Server quanto conexões por DATABASE_URL:
+
+DB_ENGINE_ENV = os.getenv('DB_ENGINE', 'mssql')
+
+if DB_ENGINE_ENV == 'mssql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'mssql',
+            'NAME': os.getenv('DB_NAME', 'agenda_gte'),
+            'USER': os.getenv('DB_USER', ''),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '1433'),
+            'OPTIONS': {
+                'driver': os.getenv('DB_DRIVER', 'ODBC Driver 17 for SQL Server'),
+                'extra_params': {
+                    'TrustServerCertificate': 'yes',
+                }
+            },
+        }
+    }
+elif DATABASE_URL_ENV:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL_ENV,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
+    }
 
 ========================================
 ARQUIVO: contexto_total.py
@@ -296,6 +346,44 @@ EMEF Valeriana Rosa Cezar
 ECEB Belvedere
 ECEB Parque Residencial de Nova Almeida
 ECEB Cidade Nova da Serra
+Arquivo
+Assessoria Técnica
+CACS/FUNDEB
+Comissão de Desenvolvimento Funcional do Magistério - CDFM
+Comissão Permanente de Sindicância - CPS
+Conselho Alimentar Escolar - CAE
+Conselho Municipal de Educação - CMES
+Coordenação de Apoio à Segurança Escolar
+Coordenação de Educação de Jovens e Adultos - CEJA
+Coordenação de Estudos Étnicos Raciais - CEER
+Coordenação de Gestão de Contas e Captação de Recursos - CGCCR
+Coordenação de Planejamento e Controle de Matrículas
+Coordenação de Transporte
+Gerência de Alimentação Escolar - GAE
+Gerência de Assessoramento e Controle de Fluxos Escolares - GEAF
+Gerência de Educação Especial - GEE
+Gerência de Educação Infantil - GEI
+Gerência de Ensino Fundamental - GEF
+Gerência de Formação Continuada - GEFOR
+Gerência de Gestão de Contratos - GGC
+Gerência de Infraestrutura e Manutenção - GIM
+Gerência de Programas de Apoio Pedagógico - GPAP
+Gerência de Recursos Descentralizados e Prestação de Contas - GREDPC
+Gerência de Recursos Humanos - GRH
+Gerência de Recursos Materiais - GRM
+Gerência de Tecnologia Educacional - GTE
+Gerência do Fundo Municipal de Educação - FME
+Inservíveis/Inventário
+Polo UAB
+Protocolo
+Recepção Gabinete
+Secretaria de Educação
+Subsecretaria de Gestão Administrativo e Recursos Humanos
+Subsecretária Pedagógica - SP
+SESA
+SEGEPLAN
+SEICIT
+Assessoria de Avaliação Institucional
 
 ========================================
 ARQUIVO: manage.py
@@ -1503,7 +1591,9 @@ D j a n g o = = 6 . 1 . 2 
  
  p y t h o n - d o t e n v = = 1 . 2 . 4 
  
- p s y c o p g 2 - b i n a r y = = 2 . 9 . 1 3 
+ m s s q l - d j a n g o = = 1 . 5 . 0 
+ 
+ p y o d b c = = 5 . 1 . 0 
  
  w h i t e n o i s e = = 6 . 9 . 0 
  
@@ -2110,13 +2200,42 @@ class RespostaAssessoramento(models.Model):
 ========================================
 ARQUIVO: agenda\relatorio_assessoramento.py
 ========================================
-"""Planilha Excel das respostas de Assessoramento, no mesmo formato da planilha do Google Forms."""
+"""Planilha Excel das respostas de Assessoramento: painel anual, listagem e abas mensais.
+
+Abas geradas
+    1. "Ano Todo"        painel do ano: indicadores, tabelas e gráficos
+    2. "Listagem Anual"  todas as respostas do ano, com cabeçalho fixo e filtro
+    3. "Janeiro" ... "Dezembro"  indicadores, resumos, gráfico e registros de cada mês
+
+Todos os números são gravados como valores (e não fórmulas) de propósito: o arquivo é um
+relatório gerado pelo servidor e precisa abrir correto mesmo em "Modo Protegido" do Excel
+e em visualizadores (celular, e-mail, navegador), que não recalculam fórmulas.
+"""
 from io import BytesIO
+from math import ceil
 
 from django.utils import timezone
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.chart import BarChart, DoughnutChart, Reference
+from openpyxl.chart.label import DataLabelList
+from openpyxl.chart.layout import Layout, ManualLayout
+from openpyxl.chart.series import DataPoint, SeriesLabel
+from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.chart.text import RichText, Text
+from openpyxl.chart.title import Title
+from openpyxl.drawing.line import LineProperties
+from openpyxl.drawing.text import (
+    CharacterProperties, Font as FonteDesenho, Paragraph, ParagraphProperties, RegularTextRun,
+)
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
+from openpyxl.worksheet.properties import PageSetupProperties
+
+MESES_NOMES = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+]
 
 CABECALHO = [
     "Carimbo de data/hora",
@@ -2125,58 +2244,626 @@ CABECALHO = [
     "Origem do Chamado/ Atendimento",
     "Descrição das Atividades/Demandas",
 ]
-LARGURAS = [22, 46, 13, 32, 110]
 
-COR_CABECALHO = "5B3A8E"   # roxo do cabeçalho
-COR_ZEBRA = "F3F3F3"       # linhas alternadas
+# Larguras das colunas da listagem (também usadas nas abas mensais)
+LARGURAS_LISTA = [20, 42, 13, 30, 70]
+
+NOME_PAINEL = "Ano Todo"
+NOME_LISTAGEM = "Listagem Anual"
+
+ROTULO_SEM_ORIGEM = "Outros / Não informado"
+ROTULO_SEM_UNIDADE = "Não informada"
+
+# Itens que NÃO são demandas e por isso ficam fora das contagens/gráficos de demanda
+# (ex.: "Atribuído a: Fulano"). Compara o início do texto, sem diferenciar maiúsculas.
+# Para contar tudo, deixe a tupla vazia: ().
+# Obs.: um item igual à própria origem do atendimento (ex.: "Visita a escola") também é
+# ignorado nas demandas, pois já aparece no resumo por Tipo / Origem.
+DEMANDAS_IGNORAR_PREFIXOS = ("Atribuído a:",)
+
+TOP_GRAFICO = 10  # nº máximo de barras nos gráficos de ranking
+
+# Paleta (roxo institucional)
+COR_ESCURA = "1E1B4B"
+COR_CABECALHO = "4C1D95"
+COR_SUB_CAB = "5B21B6"
+COR_DESTAQUE = "6D28D9"
+COR_CLARA = "DDD6FE"
+COR_SUAVE = "F5F3FF"
+COR_ZEBRA = "F9FAFB"
+COR_LINHA = "E5E7EB"
+COR_TEXTO = "111827"
+COR_MUTED = "6B7280"
+COR_TOTAL = "FEF3C7"
+COR_TOTAL_TXT = "92400E"
+PALETA_ROSCA = ["4C1D95", "7C3AED", "A78BFA", "C4B5FD", "F59E0B", "9CA3AF", "DDD6FE", "6D28D9"]
+
+PT_POR_CM = 28.3465
 
 
-def gerar_xlsx_assessoramento(respostas):
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Respostas ao formulário 1"
-    ws.sheet_view.showGridLines = False
+# ---------------------------------------------------------------------------
+# Utilitários de estilo
+# ---------------------------------------------------------------------------
+def _f(tam=10, negrito=False, cor=COR_TEXTO, italico=False, sublinhado=None):
+    return Font(name="Calibri", size=tam, bold=negrito, italic=italico, color=cor, underline=sublinhado)
 
-    fonte = Font(name="Arial", size=10, color="000000")
-    fonte_cab = Font(name="Arial", size=10, bold=True, color="FFFFFF")
-    fundo_cab = PatternFill("solid", fgColor=COR_CABECALHO)
-    fundo_zebra = PatternFill("solid", fgColor=COR_ZEBRA)
 
-    ws.append(CABECALHO)
-    for col in range(1, len(CABECALHO) + 1):
-        c = ws.cell(row=1, column=col)
-        c.font = fonte_cab
-        c.fill = fundo_cab
-        c.alignment = Alignment(horizontal="left", vertical="center")
-        ws.column_dimensions[get_column_letter(col)].width = LARGURAS[col - 1]
-    ws.row_dimensions[1].height = 24
+def _fundo(cor):
+    return PatternFill("solid", fgColor=cor)
 
-    linha = 1
-    for r in respostas:
+
+def _lado(estilo="thin", cor=COR_LINHA):
+    return Side(style=estilo, color=cor)
+
+
+BORDA_LINHA = Border(bottom=_lado())
+BORDA_TOTAL = Border(top=_lado("thin", "D97706"), bottom=_lado("double", "D97706"))
+
+
+def _altura_texto(texto, largura_col, minimo=22):
+    """Estima a altura (pt) de uma linha com texto quebrado, para os gráficos não colidirem."""
+    texto = "" if texto is None else str(texto)
+    por_linha = max(int(largura_col * 1.05), 1)
+    linhas = sum(max(1, ceil(len(p) / por_linha)) for p in texto.split("\n"))
+    return max(minimo, linhas * 13.5 + 8)
+
+
+def _linha_fim_grafico(ws, lin_ini, altura_cm):
+    """Última linha coberta por um gráfico ancorado em lin_ini com a altura dada."""
+    alvo, soma, lin = altura_cm * PT_POR_CM, 0.0, lin_ini
+    while True:
+        soma += ws.row_dimensions[lin].height or 15
+        if soma >= alvo:
+            return lin
+        lin += 1
+
+
+def _soma_alturas(ws, lin_ini, lin_fim):
+    return sum(ws.row_dimensions[r].height or 15 for r in range(lin_ini, lin_fim + 1))
+
+
+def _rotulo(valor, padrao):
+    texto = str(valor).strip() if valor else ""
+    return texto or padrao
+
+
+def _contar(rotulos):
+    """Conta rótulos sem diferenciar maiúsculas; devolve [(rótulo, qtd)] do maior p/ o menor."""
+    contagem, nomes = {}, {}
+    for rot in rotulos:
+        chave = rot.casefold()
+        nomes.setdefault(chave, rot)
+        contagem[chave] = contagem.get(chave, 0) + 1
+    return sorted(((nomes[k], v) for k, v in contagem.items()), key=lambda x: (-x[1], x[0].casefold()))
+
+
+def _demandas_da_resposta(r):
+    itens = list(r.demandas or [])
+    if r.outro:
+        itens.append(r.outro)
+    origem = _rotulo(r.origem, "").casefold()
+    prefixos = tuple(p.casefold() for p in DEMANDAS_IGNORAR_PREFIXOS)
+    saida = []
+    for item in itens:
+        texto = str(item or "").strip()
+        chave = texto.casefold()
+        if not texto or (prefixos and chave.startswith(prefixos)) or (origem and chave == origem):
+            continue
+        saida.append(texto)
+    return saida
+
+
+def _carimbo(r):
+    return timezone.localtime(r.criado_em).replace(tzinfo=None, microsecond=0) if r.criado_em else r.data
+
+
+# ---------------------------------------------------------------------------
+# Blocos de layout
+# ---------------------------------------------------------------------------
+def _banner(ws, titulo, subtitulo, ate_col):
+    ws.row_dimensions[1].height = 38
+    ws.row_dimensions[2].height = 22
+    ws.row_dimensions[3].height = 10
+    for col in range(1, ate_col + 1):
+        ws.cell(row=1, column=col).fill = _fundo(COR_CABECALHO)
+        ws.cell(row=2, column=col).fill = _fundo(COR_CABECALHO)
+    c = ws.cell(row=1, column=1, value=titulo)
+    c.font = _f(18, True, "FFFFFF")
+    c.alignment = Alignment(vertical="center", indent=1)
+    c = ws.cell(row=2, column=1, value=subtitulo)
+    c.font = _f(10, False, COR_CLARA)
+    c.alignment = Alignment(vertical="center", indent=1)
+
+
+def _link_painel(ws, coord):
+    c = ws[coord]
+    c.value = "← Painel anual"
+    c.hyperlink = Hyperlink(ref=coord, location=f"'{NOME_PAINEL}'!A1", display="← Painel anual")
+    c.font = _f(10, True, "FFFFFF", sublinhado="single")
+    c.alignment = Alignment(horizontal="right", vertical="center", indent=1)
+
+
+def _secao(ws, lin, col_ini, col_fim, texto):
+    for col in range(col_ini, col_fim + 1):
+        ws.cell(row=lin, column=col).border = Border(bottom=_lado("medium", COR_SUB_CAB))
+    c = ws.cell(row=lin, column=col_ini, value=texto)
+    c.font = _f(12, True, COR_ESCURA)
+    c.alignment = Alignment(vertical="center")
+    ws.row_dimensions[lin].height = 26
+
+
+def _cartao(ws, lin_rot, lin_val_ini, lin_val_fim, col_ini, col_fim, rotulo, valor,
+            tam=20, formato=None, separador=False, quebra=False):
+    """Cartão de indicador: rótulo pequeno em cima, valor grande embaixo."""
+    lados = dict(top=_lado("thick", COR_DESTAQUE))
+    lados_val = {}
+    if separador:
+        lados.update(left=_lado("thick", "FFFFFF"), right=_lado("thick", "FFFFFF"))
+        lados_val.update(left=_lado("thick", "FFFFFF"), right=_lado("thick", "FFFFFF"))
+    rot = ws.cell(row=lin_rot, column=col_ini, value=rotulo.upper())
+    rot.font = _f(9, True, COR_MUTED)
+    rot.fill = _fundo(COR_SUAVE)
+    rot.alignment = Alignment(horizontal="center", vertical="center")
+    rot.border = Border(**lados)
+    val = ws.cell(row=lin_val_ini, column=col_ini, value=valor)
+    val.font = _f(tam, True, COR_CABECALHO)
+    val.fill = _fundo(COR_SUAVE)
+    val.alignment = Alignment(horizontal="center", vertical="center", wrap_text=quebra)
+    val.border = Border(**lados_val)
+    if formato:
+        val.number_format = formato
+    if col_fim > col_ini:
+        ws.merge_cells(start_row=lin_rot, start_column=col_ini, end_row=lin_rot, end_column=col_fim)
+    if col_fim > col_ini or lin_val_fim > lin_val_ini:
+        ws.merge_cells(start_row=lin_val_ini, start_column=col_ini, end_row=lin_val_fim, end_column=col_fim)
+
+
+def _tabela(ws, lin, titulo, cab, itens, larg_label, total_ref, rotulo_total=None,
+            pct_total=False, links=None):
+    """Tabela de ranking nas colunas A:D -> [#, rótulo, quantidade, %]. Devolve o layout usado."""
+    _secao(ws, lin, 1, 4, titulo)
+    hdr = lin + 1
+    ws.row_dimensions[hdr].height = 24
+    for col, texto in enumerate(("#", cab[0], cab[1], cab[2]), start=1):
+        c = ws.cell(row=hdr, column=col, value=texto)
+        c.font = _f(10, True, "FFFFFF")
+        c.fill = _fundo(COR_SUB_CAB)
+        c.alignment = Alignment(horizontal="left" if col == 2 else "center", vertical="center",
+                                indent=1 if col == 2 else 0, wrap_text=True)
+
+    linha = hdr
+    for i, (rot, qtd) in enumerate(itens, start=1):
         linha += 1
-        carimbo = timezone.localtime(r.criado_em).replace(tzinfo=None, microsecond=0)
-        ws.append([carimbo, r.unidade, r.data, r.origem, r.descricao_texto])
-
-        for col in range(1, 6):
-            c = ws.cell(row=linha, column=col)
-            c.font = fonte
-            if linha % 2 == 1:  # linhas 3, 5, 7... recebem o cinza claro
-                c.fill = fundo_zebra
+        ws.row_dimensions[linha].height = _altura_texto(rot, larg_label)
+        zebra = _fundo(COR_ZEBRA) if i % 2 == 0 else None
+        pct = (qtd / total_ref) if total_ref else 0
+        for col, valor in enumerate((i, rot, qtd, pct), start=1):
+            c = ws.cell(row=linha, column=col, value=valor)
+            c.border = BORDA_LINHA
+            if zebra:
+                c.fill = zebra
+            c.font = _f(10, negrito=(col == 3), cor=COR_MUTED if (col in (3, 4) and not qtd) else COR_TEXTO)
             c.alignment = Alignment(
-                horizontal="right" if col == 1 else "left",
-                vertical="center",
-                wrap_text=(col in (2, 5)),
-            )
-        ws.cell(row=linha, column=1).number_format = "m/d/yyyy hh:mm:ss"
+                horizontal="left" if col == 2 else "center", vertical="center",
+                wrap_text=(col == 2), indent=1 if col == 2 else 0)
+        ws.cell(row=linha, column=4).number_format = "0.0%"
+        if links and rot in links:
+            c = ws.cell(row=linha, column=2)
+            c.hyperlink = Hyperlink(ref=c.coordinate, location=f"'{links[rot]}'!A1", display=rot)
+            c.font = _f(10, False, COR_DESTAQUE, sublinhado="single")
+
+    fim_itens = linha
+    if rotulo_total:
+        linha += 1
+        ws.row_dimensions[linha].height = 26
+        total = sum(q for _, q in itens)
+        valores = (None, rotulo_total, total, (total / total_ref if (pct_total and total_ref) else None))
+        for col, valor in enumerate(valores, start=1):
+            c = ws.cell(row=linha, column=col, value=valor)
+            c.font = _f(11, True, COR_TOTAL_TXT)
+            c.fill = _fundo(COR_TOTAL)
+            c.border = BORDA_TOTAL
+            c.alignment = Alignment(horizontal="left" if col == 2 else "center", vertical="center",
+                                    indent=1 if col == 2 else 0)
+        ws.cell(row=linha, column=4).number_format = "0.0%"
+
+    return {"sec": lin, "hdr": hdr, "ini": hdr + 1, "fim": fim_itens, "ultima": linha}
+
+
+def _configurar_impressao(ws, rodape_esq):
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+    ws.print_options.horizontalCentered = True
+    ws.page_margins.left = ws.page_margins.right = 0.4
+    ws.page_margins.top = 0.5
+    ws.page_margins.bottom = 0.6
+    ws.oddFooter.left.text = rodape_esq
+    ws.oddFooter.left.size = 8
+    ws.oddFooter.right.text = "Página &P de &N"
+    ws.oddFooter.right.size = 8
+
+
+# ---------------------------------------------------------------------------
+# Gráficos
+# ---------------------------------------------------------------------------
+def _txt(tam=900, negrito=False, cor="374151"):
+    cp = CharacterProperties(sz=tam, b=negrito, solidFill=cor, latin=FonteDesenho(typeface="Calibri"))
+    return RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=cp), endParaRPr=cp)])
+
+
+def _titulo_grafico(texto):
+    cp = CharacterProperties(sz=1200, b=True, solidFill=COR_ESCURA, latin=FonteDesenho(typeface="Calibri"))
+    par = Paragraph(pPr=ParagraphProperties(defRPr=cp), r=[RegularTextRun(rPr=cp, t=texto)])
+    return Title(tx=Text(rich=RichText(p=[par])), overlay=False)
+
+
+def _moldura(ch, titulo, largura, altura):
+    ch.title = _titulo_grafico(titulo)
+    ch.width, ch.height = largura, altura
+    ch.roundedCorners = False
+    ch.graphical_properties = GraphicalProperties(solidFill="FFFFFF", ln=LineProperties(solidFill=COR_LINHA, w=9525))
+
+
+def _rotulos_valor(serie, posicao="outEnd"):
+    """Rótulos de dados só com o NÚMERO (sem nome da série/categoria) e sem exibir zeros."""
+    d = DataLabelList()
+    d.showVal = True
+    d.showSerName = False
+    d.showCatName = False
+    d.showLegendKey = False
+    d.showPercent = False
+    d.showBubbleSize = False
+    d.position = posicao
+    d.numFmt = "0;;;"
+    d.txPr = _txt(1000, True, COR_ESCURA)
+    serie.dLbls = d
+
+
+def _grafico_barras(ws, titulo, col_cat, col_val, lin_ini, lin_fim, largura, altura,
+                    horizontal=False, cor=COR_DESTAQUE, nome_serie="Quantidade"):
+    valores = [ws.cell(row=r, column=col_val).value or 0 for r in range(lin_ini, lin_fim + 1)]
+    maximo = max(valores) if valores else 0
+
+    ch = BarChart()
+    ch.type = "bar" if horizontal else "col"
+    ch.legend = None
+    ch.gapWidth = 45
+    _moldura(ch, titulo, largura, altura)
+
+    ch.add_data(Reference(ws, min_col=col_val, min_row=lin_ini, max_row=lin_fim), titles_from_data=False)
+    ch.set_categories(Reference(ws, min_col=col_cat, min_row=lin_ini, max_row=lin_fim))
+    s = ch.series[0]
+    s.tx = SeriesLabel(v=nome_serie)
+    s.graphicalProperties = GraphicalProperties(solidFill=cor)
+    s.graphicalProperties.line.noFill = True
+    s.invertIfNegative = False
+    _rotulos_valor(s)
+
+    # Eixo de valores oculto (os números já estão sobre as barras) e sem grade: visual limpo
+    ch.y_axis.delete = True
+    ch.y_axis.majorGridlines = None
+    ch.y_axis.scaling.min = 0
+    ch.y_axis.scaling.max = maximo + max(1, ceil(maximo * 0.18))
+    ch.y_axis.number_format = "0"
+
+    ch.x_axis.delete = False
+    ch.x_axis.majorTickMark = "none"
+    ch.x_axis.txPr = _txt(900, False, "374151")
+    ch.x_axis.spPr = GraphicalProperties(ln=LineProperties(solidFill="D1D5DB", w=9525))
+    if horizontal:
+        ch.x_axis.scaling.orientation = "maxMin"  # maior valor no topo
+        ch.plot_area.layout = Layout(manualLayout=ManualLayout(
+            layoutTarget="inner", xMode="edge", yMode="edge", x=0.42, y=0.15, w=0.52, h=0.80))
+    return ch
+
+
+def _grafico_rosca(ws, titulo, col_cat, col_val, lin_ini, lin_fim, largura, altura):
+    ch = DoughnutChart(holeSize=58)
+    _moldura(ch, titulo, largura, altura)
+    ch.add_data(Reference(ws, min_col=col_val, min_row=lin_ini, max_row=lin_fim), titles_from_data=False)
+    ch.set_categories(Reference(ws, min_col=col_cat, min_row=lin_ini, max_row=lin_fim))
+    s = ch.series[0]
+    s.tx = SeriesLabel(v="Assessoramentos")
+    for i in range(lin_fim - lin_ini + 1):
+        pt = DataPoint(idx=i)
+        pt.graphicalProperties = GraphicalProperties(solidFill=PALETA_ROSCA[i % len(PALETA_ROSCA)])
+        pt.graphicalProperties.line.solidFill = "FFFFFF"
+        s.dPt.append(pt)
+    d = DataLabelList()
+    d.showPercent = True
+    d.showVal = False
+    d.showCatName = False
+    d.showSerName = False
+    d.showLegendKey = False
+    d.showLeaderLines = False
+    d.numFmt = "0%"
+    d.txPr = _txt(1000, True, "FFFFFF")
+    s.dLbls = d
+    ch.legend.position = "r"
+    ch.legend.txPr = _txt(900, False, "374151")
+    return ch
+
+
+def _altura_ranking(n_barras):
+    return min(14.0, max(7.0, 3.0 + 1.05 * n_barras))
+
+
+# ---------------------------------------------------------------------------
+# Listagem (usada na aba "Listagem Anual" e nas abas mensais)
+# ---------------------------------------------------------------------------
+def _escrever_listagem(ws, lin_cab, respostas):
+    for col, nome in enumerate(CABECALHO, start=1):
+        c = ws.cell(row=lin_cab, column=col, value=nome)
+        c.font = _f(10, True, "FFFFFF")
+        c.fill = _fundo(COR_CABECALHO)
+        c.alignment = Alignment(horizontal="center" if col in (1, 3) else "left", vertical="center",
+                                wrap_text=True, indent=1 if col not in (1, 3) else 0)
+    ws.row_dimensions[lin_cab].height = 30
+
+    linha = lin_cab
+    for i, r in enumerate(respostas, start=1):
+        linha += 1
+        valores = [
+            _carimbo(r),
+            _rotulo(r.unidade, ROTULO_SEM_UNIDADE),
+            r.data,
+            _rotulo(r.origem, ROTULO_SEM_ORIGEM),
+            r.descricao_texto or "",
+        ]
+        zebra = _fundo(COR_ZEBRA) if i % 2 == 0 else None
+        for col, valor in enumerate(valores, start=1):
+            c = ws.cell(row=linha, column=col, value=valor)
+            c.font = _f(10)
+            c.border = BORDA_LINHA
+            if zebra:
+                c.fill = zebra
+            c.alignment = Alignment(horizontal="center" if col in (1, 3) else "left", vertical="center",
+                                    wrap_text=(col in (2, 4, 5)), indent=1 if col not in (1, 3) else 0)
+        ws.cell(row=linha, column=1).number_format = "dd/mm/yyyy hh:mm:ss"
         ws.cell(row=linha, column=3).number_format = "dd/mm/yyyy"
+        ws.row_dimensions[linha].height = max(
+            _altura_texto(valores[1], LARGURAS_LISTA[1]),
+            _altura_texto(valores[3], LARGURAS_LISTA[3]),
+            _altura_texto(valores[4], LARGURAS_LISTA[4]),
+        )
+    return lin_cab + 1, linha
 
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:{get_column_letter(len(CABECALHO))}{max(linha, 2)}"
 
+# ---------------------------------------------------------------------------
+# Abas
+# ---------------------------------------------------------------------------
+def _montar_aba_mes(ws, nome_mes, ano, resps, agora):
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.tabColor = COR_DESTAQUE if resps else "D1D5DB"
+    for col, larg in enumerate(LARGURAS_LISTA, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = larg
+
+    _banner(ws, f"Assessoramentos · {nome_mes} de {ano}", f"Indicadores e registros do mês  ·  gerado em {agora}", 10)
+    _link_painel(ws, "E2")
+    ws.row_dimensions[4].height = 22
+    ws.row_dimensions[5].height = 44
+    ws.row_dimensions[6].height = 14
+    _configurar_impressao(ws, f"Assessoramentos · {nome_mes}/{ano}")
+
+    if not resps:
+        _cartao(ws, 4, 5, 5, 1, 1, "Total no mês", 0, separador=True)
+        _cartao(ws, 4, 5, 5, 2, 2, "Unidades atendidas", 0, separador=True)
+        _cartao(ws, 4, 5, 5, 3, 4, "Origem mais frequente", "—", tam=13, separador=True)
+        _cartao(ws, 4, 5, 5, 5, 5, "Demanda mais frequente", "—", tam=13, separador=True)
+        c = ws.cell(row=8, column=1, value="Nenhum assessoramento registrado neste mês.")
+        c.font = _f(12, False, COR_MUTED, italico=True)
+        c.fill = _fundo(COR_ZEBRA)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        ws.merge_cells("A8:E8")
+        ws.row_dimensions[8].height = 48
+        return
+
+    total = len(resps)
+    origem_itens = _contar(_rotulo(r.origem, ROTULO_SEM_ORIGEM) for r in resps)
+    demanda_itens = _contar(d for r in resps for d in _demandas_da_resposta(r))
+    unidades = {_rotulo(r.unidade, ROTULO_SEM_UNIDADE).casefold() for r in resps}
+
+    _cartao(ws, 4, 5, 5, 1, 1, "Total no mês", total, separador=True)
+    _cartao(ws, 4, 5, 5, 2, 2, "Unidades atendidas", len(unidades), separador=True)
+    _cartao(ws, 4, 5, 5, 3, 4, "Origem mais frequente", origem_itens[0][0], tam=13, separador=True, quebra=True)
+    _cartao(ws, 4, 5, 5, 5, 5, "Demanda mais frequente",
+            demanda_itens[0][0] if demanda_itens else "—", tam=12, separador=True, quebra=True)
+
+    # Resumos (A:D) + gráfico de demandas à direita
+    plano_or = _tabela(ws, 8, "Resumo por tipo / origem", ("Tipo / Origem", "Quantidade", "% do mês"),
+                       origem_itens, LARGURAS_LISTA[1], total, rotulo_total="Total", pct_total=True)
+    ws.row_dimensions[plano_or["ultima"] + 1].height = 14
+    plano_dem = _tabela(
+        ws, plano_or["ultima"] + 2, "Resumo por demanda / atividade",
+        ("Demanda / Atividade", "Quantidade", "% dos atend."),
+        demanda_itens or [("Nenhuma demanda marcada", 0)], LARGURAS_LISTA[1], total,
+        rotulo_total="Total de demandas registradas")
+
+    fim_graficos = plano_dem["ultima"]
+    if demanda_itens:
+        n = min(TOP_GRAFICO, len(demanda_itens))
+        alt = _altura_ranking(n)
+        titulo = f"Demandas atendidas — {nome_mes}" if len(demanda_itens) <= TOP_GRAFICO \
+            else f"Top {TOP_GRAFICO} demandas — {nome_mes}"
+        ch = _grafico_barras(ws, titulo, 2, 3, plano_dem["ini"], plano_dem["ini"] + n - 1,
+                             20, alt, horizontal=True)
+        ws.add_chart(ch, f"E8")
+        fim_graficos = max(fim_graficos, _linha_fim_grafico(ws, 8, alt))
+
+    # Registros do mês
+    lin_lista = fim_graficos + 2
+    _secao(ws, lin_lista, 1, 5, "Registros do mês")
+    ini, fim = _escrever_listagem(ws, lin_lista + 1, resps)
+    ws.auto_filter.ref = f"A{lin_lista + 1}:E{fim}"
+
+
+def _montar_aba_listagem(ws, ano, respostas, agora):
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.tabColor = COR_MUTED
+    for col, larg in enumerate(LARGURAS_LISTA, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = larg
+    _banner(ws, f"Listagem de Assessoramentos · {ano}",
+            f"{len(respostas)} registro(s)  ·  gerado em {agora}", 5)
+    ws.row_dimensions[3].height = 10
+    ini, fim = _escrever_listagem(ws, 4, respostas)
+    if not respostas:
+        c = ws.cell(row=5, column=1, value="Nenhum assessoramento registrado neste ano.")
+        c.font = _f(11, False, COR_MUTED, italico=True)
+        ws.merge_cells("A5:E5")
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        ws.row_dimensions[5].height = 40
+        fim = 5
+    ws.freeze_panes = "A5"
+    ws.auto_filter.ref = f"A4:E{max(fim, 5)}"
+    ws.print_title_rows = "4:4"
+    _configurar_impressao(ws, f"Listagem de Assessoramentos · {ano}")
+
+
+def _montar_painel(ws, ano, todas, por_mes, agora):
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.tabColor = COR_CABECALHO
+
+    larguras = {"A": 5, "B": 48, "C": 15, "D": 13, "E": 3}
+    for letra, larg in larguras.items():
+        ws.column_dimensions[letra].width = larg
+    for letra in "FGHJKLNOPRST":
+        ws.column_dimensions[letra].width = 8.7
+    for letra in "IMQ":
+        ws.column_dimensions[letra].width = 1.5
+
+    total_ano = len(todas)
+    _banner(ws, f"Informações e consolidado de assessoramentos · {ano}",
+            f"Painel anual  ·  gerado em {agora}", 20)
+    _configurar_impressao(ws, f"Assessoramentos · {ano}")
+
+    contagem_mes = [len(por_mes[m]) for m in range(1, 13)]
+    meses_com_registro = sum(1 for q in contagem_mes if q)
+    media = total_ano / meses_com_registro if meses_com_registro else 0
+    mes_pico = MESES_NOMES[contagem_mes.index(max(contagem_mes))] if total_ano else "—"
+    unidades = {_rotulo(r.unidade, ROTULO_SEM_UNIDADE).casefold() for r in todas}
+
+    # ---- Faixa 1: indicadores + assessoramentos por mês -------------------------------
+    _secao(ws, 4, 6, 20, "Indicadores do ano")
+    plano_m = _tabela(
+        ws, 4, "Assessoramentos por mês", ("Mês", "Assessoramentos", "% do ano"),
+        list(zip(MESES_NOMES, contagem_mes)), larguras["B"], total_ano,
+        rotulo_total="Total no ano", pct_total=True, links={n: n for n in MESES_NOMES})
+    cartoes = [
+        (6, "Total no ano", total_ano, None),
+        (10, "Média mensal", round(media, 1), "0.0"),
+        (14, "Mês de maior movimento", mes_pico, None),
+        (18, "Unidades atendidas", len(unidades), None),
+    ]
+    for col, rotulo, valor, formato in cartoes:
+        _cartao(ws, 5, 6, 7, col, col + 2, rotulo, valor, tam=22 if rotulo != "Mês de maior movimento" else 16,
+                formato=formato)
+
+    if total_ano:
+        alt = _soma_alturas(ws, 9, plano_m["ultima"]) / PT_POR_CM - 0.1
+        ch = _grafico_barras(ws, f"Assessoramentos por mês ({ano})", 2, 3, plano_m["ini"], plano_m["fim"],
+                             20, alt, horizontal=False)
+        ws.add_chart(ch, "F9")
+    else:
+        c = ws.cell(row=9, column=6, value=f"Nenhum assessoramento registrado em {ano}.")
+        c.font = _f(12, False, COR_MUTED, italico=True)
+
+    # ---- Faixa 2: demandas -------------------------------------------------------------
+    demandas = _contar(d for r in todas for d in _demandas_da_resposta(r))
+    lin = plano_m["ultima"] + 2
+    plano_d = _tabela(
+        ws, lin, "Demandas e atividades realizadas", ("Demanda / Atividade", "Quantidade", "% dos atend."),
+        demandas or [("Nenhuma demanda registrada", 0)], larguras["B"], total_ano,
+        rotulo_total="Total de demandas registradas")
+    fim_faixa = plano_d["ultima"]
+    if demandas:
+        n = min(TOP_GRAFICO, len(demandas))
+        alt = _altura_ranking(n)
+        titulo = "Demandas atendidas" if len(demandas) <= TOP_GRAFICO else f"Top {TOP_GRAFICO} demandas do ano"
+        ws.add_chart(_grafico_barras(ws, titulo, 2, 3, plano_d["ini"], plano_d["ini"] + n - 1, 20, alt,
+                                     horizontal=True), f"F{lin}")
+        fim_faixa = max(fim_faixa, _linha_fim_grafico(ws, lin, alt))
+
+    # ---- Faixa 3: tipo / origem --------------------------------------------------------
+    origens = _contar(_rotulo(r.origem, ROTULO_SEM_ORIGEM) for r in todas)
+    lin = fim_faixa + 2
+    plano_o = _tabela(
+        ws, lin, "Assessoramentos por tipo / origem", ("Tipo / Origem", "Quantidade", "% do ano"),
+        origens or [("Sem registros", 0)], larguras["B"], total_ano, rotulo_total="Total", pct_total=True)
+    fim_faixa = plano_o["ultima"]
+    if origens:
+        alt = 7.5
+        ws.add_chart(_grafico_rosca(ws, "Distribuição por tipo / origem", 2, 3,
+                                    plano_o["ini"], plano_o["fim"], 15, alt), f"F{lin}")
+        fim_faixa = max(fim_faixa, _linha_fim_grafico(ws, lin, alt))
+
+    # ---- Faixa 4: unidades mais atendidas ----------------------------------------------
+    unidades_cont = _contar(_rotulo(r.unidade, ROTULO_SEM_UNIDADE) for r in todas)
+    top_unid = unidades_cont[:TOP_GRAFICO]
+    itens_unid = list(top_unid)
+    restantes = len(unidades_cont) - len(top_unid)
+    if restantes > 0:
+        itens_unid.append((f"Demais unidades ({restantes})", sum(q for _, q in unidades_cont[TOP_GRAFICO:])))
+    lin = fim_faixa + 2
+    plano_u = _tabela(
+        ws, lin, f"Unidades mais atendidas (top {TOP_GRAFICO})", ("Unidade de ensino / setor", "Atendimentos", "% do ano"),
+        itens_unid or [("Sem registros", 0)], larguras["B"], total_ano)
+    fim_faixa = plano_u["ultima"]
+    if top_unid:
+        alt = _altura_ranking(len(top_unid))
+        ws.add_chart(_grafico_barras(ws, "Unidades mais atendidas", 2, 3, plano_u["ini"],
+                                     plano_u["ini"] + len(top_unid) - 1, 20, alt, horizontal=True,
+                                     cor="7C3AED", nome_serie="Atendimentos"), f"F{lin}")
+        fim_faixa = max(fim_faixa, _linha_fim_grafico(ws, lin, alt))
+
+    # ---- Nota de rodapé ----------------------------------------------------------------
+    lin = fim_faixa + 2
+    notas = [
+        "Notas: cada atendimento pode ter várias demandas, por isso o total de demandas pode superar o total de "
+        "atendimentos e os percentuais de demanda não somam 100%.",
+        "Origem e unidade em branco aparecem como \"Outros / Não informado\" e \"Não informada\". "
+        "Clique em um mês da tabela para abrir a aba correspondente.",
+    ]
+    for i, nota in enumerate(notas):
+        c = ws.cell(row=lin + i, column=1, value=nota)
+        c.font = _f(9, False, COR_MUTED, italico=True)
+
+
+# ---------------------------------------------------------------------------
+# Função principal
+# ---------------------------------------------------------------------------
+def gerar_xlsx_assessoramento(respostas, ano=None):
+    if ano is None:
+        ano = timezone.localdate().year
+
+    # Considera somente o ano pedido, para que painel, listagem e meses fechem entre si
+    todas = [r for r in respostas if r.data and r.data.year == ano]
+    por_mes = {m: [] for m in range(1, 13)}
+    for r in todas:
+        por_mes[r.data.month].append(r)
+
+    agora = timezone.localtime().strftime("%d/%m/%Y às %H:%M")
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    wb.properties.title = f"Assessoramentos {ano}"
+
+    # Ordem das abas: painel, listagem, janeiro..dezembro
+    ws_painel = wb.create_sheet(NOME_PAINEL)
+    ws_lista = wb.create_sheet(NOME_LISTAGEM)
+    abas_meses = [wb.create_sheet(nome) for nome in MESES_NOMES]
+
+    for mes_num, ws in enumerate(abas_meses, start=1):
+        _montar_aba_mes(ws, MESES_NOMES[mes_num - 1], ano, por_mes[mes_num], agora)
+    _montar_aba_listagem(ws_lista, ano, todas, agora)
+    _montar_painel(ws_painel, ano, todas, por_mes, agora)
+
+    wb.active = 0
     buffer = BytesIO()
     wb.save(buffer)
     return buffer.getvalue()
-
 
 ========================================
 ARQUIVO: agenda\relatorios.py
@@ -4119,7 +4806,10 @@ def dashboard(request):
         elif funcionario.turno == Funcionario.TURNO_MATUTINO and hora_atual >= 12:
             situacao = "fora"
             texto_situacao = "Fora do expediente"
-        elif funcionario.turno == Funcionario.TURNO_VESPERTINO and hora_atual < 12:
+        elif funcionario.turno == Funcionario.TURNO_VESPERTINO and (hora_atual < 12 or hora_atual >= 18):
+            situacao = "fora"
+            texto_situacao = "Fora do expediente"
+        elif hasattr(Funcionario, "TURNO_INTEGRAL") and funcionario.turno == Funcionario.TURNO_INTEGRAL and hora_atual >= 18:
             situacao = "fora"
             texto_situacao = "Fora do expediente"
         elif atividade_trabalho:
@@ -4213,7 +4903,7 @@ from django.views.decorators.http import require_POST
 from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.models import LogSistema, OpcaoAssessoramento, RespostaAssessoramento
 from agenda.relatorio_assessoramento import gerar_xlsx_assessoramento
-from agenda.utils import e_administrador, limites_mes, parse_mes, registrar_log
+from agenda.utils import e_administrador, registrar_log
 
 TAG_MENSAGEM = "assessoramento"
 CATEGORIAS_VALIDAS = {c for c, _ in OpcaoAssessoramento.CATEGORIA_CHOICES}
@@ -4305,18 +4995,24 @@ def gerenciar_opcoes_assessoramento(request):
 
 @user_passes_test(e_administrador, login_url="login")
 def baixar_planilha_assessoramento(request):
-    """Baixa as respostas de Assessoramento apenas do mês selecionado/corrente em .xlsx."""
+    """Baixa as respostas de Assessoramento de todo o ano em .xlsx, com abas mensais, gráficos e consolidado do ano."""
     hoje = timezone.localdate()
-    data_mes = parse_mes(request.GET.get("mes"), hoje)
-    primeiro_dia, ultimo_dia = limites_mes(data_mes)
+    ano_str = request.GET.get("ano") or request.GET.get("mes")
+    if ano_str:
+        try:
+            ano = int(str(ano_str).split("-")[0])
+        except (ValueError, AttributeError, IndexError):
+            ano = hoje.year
+    else:
+        ano = hoje.year
 
     respostas = RespostaAssessoramento.objects.filter(
-        data__range=(primeiro_dia, ultimo_dia)
+        data__year=ano
     ).order_by("data", "criado_em")
 
-    conteudo = gerar_xlsx_assessoramento(respostas.iterator())
+    conteudo = gerar_xlsx_assessoramento(respostas, ano=ano)
 
-    nome_arquivo = f"assessoramento_gte_{data_mes:%Y_%m}.xlsx"
+    nome_arquivo = f"assessoramento_gte_{ano}.xlsx"
     resposta = HttpResponse(
         conteudo,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -4327,7 +5023,7 @@ def baixar_planilha_assessoramento(request):
         request.user,
         LogSistema.ACTION_CRIACAO,
         "Assessoramento",
-        f"Efetuou o download da planilha de Assessoramento do mês {data_mes:%m/%Y}"
+        f"Efetuou o download da planilha de Assessoramento do ano {ano}"
     )
     return resposta
 
@@ -4813,8 +5509,6 @@ from django.views.decorators.http import require_POST
 from agenda.models import ReservaSala, LogSistema
 from agenda.utils import e_administrador, limites_mes, parse_mes, registrar_log
 
-# As mensagens desta tela levam esta tag. Assim, mensagens geradas em outras
-# telas (ex.: painel do administrador) nunca aparecem aqui por engano.
 TAG_MENSAGEM = "sala"
 
 
@@ -4825,9 +5519,6 @@ def _msg(request, nivel, texto):
 def _mensagens_da_sala(request):
     """
     Devolve só as mensagens da Sala de Reunião.
-
-    Percorrer o storage marca todas as mensagens pendentes como lidas; as que
-    pertencem a outras telas são descartadas aqui em vez de vazarem para esta.
     """
     return [
         m for m in messages.get_messages(request)
@@ -4865,10 +5556,10 @@ def sala_reuniao(request):
     calendario = espacos_inicio + dias + [None] * espacos_fim
     semanas = [calendario[i:i + 7] for i in range(0, len(calendario), 7)]
 
-    # Lista de gestão: últimos 60 dias em diante, para não crescer sem limite.
+    # Lista de gestão: exibe exclusivamente os agendamentos do mês selecionado
     todas_reservas = ReservaSala.objects.filter(
-        data__gte=hoje - timedelta(days=60)
-    ).order_by("-data", "-hora_inicio")
+        data__range=(primeiro_dia, ultimo_dia)
+    ).order_by("data", "hora_inicio")
 
     contexto = {
         "data_mes": data_mes,
@@ -4964,7 +5655,8 @@ def salvar_reserva_sala(request):
         )
         _msg(request, messages.SUCCESS, "Reunião agendada com sucesso!")
 
-    return redirect("sala_reuniao")
+    mes_param = data_obj.strftime("%Y-%m")
+    return redirect(f"{reverse('sala_reuniao')}?mes={mes_param}")
 
 
 @login_required(login_url="login")
@@ -4973,17 +5665,19 @@ def salvar_reserva_sala(request):
 def excluir_reserva_sala(request, pk):
     reserva = get_object_or_404(ReservaSala, pk=pk)
     titulo = reserva.titulo
-    data_res = reserva.data.strftime("%d/%m/%Y")
+    data_res = reserva.data
+    data_res_str = data_res.strftime("%d/%m/%Y")
+    mes_param = data_res.strftime("%Y-%m")
     reserva.delete()
 
     registrar_log(
         request.user,
         LogSistema.ACTION_EXCLUSAO,
         "Sala de Reunião",
-        f"Excluiu a reserva '{titulo}' do dia {data_res}"
+        f"Excluiu a reserva '{titulo}' do dia {data_res_str}"
     )
     _msg(request, messages.SUCCESS, "Reserva excluída com sucesso.")
-    return redirect(f"{reverse('sala_reuniao')}#gestao")
+    return redirect(f"{reverse('sala_reuniao')}?mes={mes_param}#gestao")
 
 ========================================
 ARQUIVO: config\__init__.py
@@ -5904,6 +6598,8 @@ ARQUIVO: templates\agenda\agenda_dia.html
         .card-gte { padding: 16px; margin-bottom: 14px; border-radius: 14px; }
         .card-title { font-size: 0.98rem; margin-bottom: 12px; gap: 10px; }
         .card-title > span:first-child { display: flex; align-items: center; min-width: 0; line-height: 1.25; }
+        /* Título curto com botão ao lado: nunca quebra em duas linhas */
+        .card-title > span.title-nowrap { white-space: nowrap; }
         .card-title > a, .card-title > .btn-primary-gte {
             flex-shrink: 0; white-space: nowrap;
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -6023,9 +6719,9 @@ ARQUIVO: templates\agenda\agenda_dia.html
 
 <div class="card-gte">
     <div class="card-title">
-        <span><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
-        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm">
-            <i class="bi bi-plus-lg"></i> Adicionar atividade
+        <span class="title-nowrap"><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
+        <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm" aria-label="Adicionar atividade">
+            <i class="bi bi-plus-lg"></i> Adicionar<span class="hide-xs">&nbsp;atividade</span>
         </a>
     </div>
 
@@ -6220,7 +6916,11 @@ ARQUIVO: templates\agenda\assessoramento_form.html
         max-width: 960px;
         margin: 0 auto;
         padding: 8px 0 32px;
+        /* Impede que filhos largos (tabela) estiquem a página além da tela */
+        width: 100%;
+        min-width: 0;
     }
+    .ass-visitas { min-width: 0; max-width: 100%; }
 
     /* ---------- Cabeçalho ---------- */
     .ass-hero {
@@ -6499,6 +7199,82 @@ ARQUIVO: templates\agenda\assessoramento_form.html
         .ass-modal-actions { flex-direction: column-reverse; width: 100%; }
         .ass-modal-actions.confirm-first { flex-direction: column; }
         .ass-modal-actions > * { width: 100%; justify-content: center; }
+    }
+
+    /* ---------- MOBILE / TELAS PEQUENAS (formulário, abas e visitas) ---------- */
+    @media (max-width: 767.98px) {
+        .ass-page { padding: 0 0 24px; }
+
+        .ass-hero { padding: 16px; gap: 12px; border-radius: 12px; margin-bottom: 14px; }
+        .ass-hero-icon { width: 40px; height: 40px; font-size: 1.2rem; border-radius: 10px; }
+        .ass-hero h1 { font-size: 1.2rem; }
+        .ass-hero p { font-size: .85rem; line-height: 1.4; }
+
+        /* Abas ocupam a largura toda, divididas em partes iguais */
+        .ass-tabs-wrap { display: block; margin-bottom: 14px; }
+        .ass-tabs { display: flex; width: 100%; gap: 4px; }
+        .ass-tabs .nav-item { flex: 1 1 0; min-width: 0; }
+        .ass-tabs .nav-link { width: 100%; padding: 9px 8px; gap: 6px; font-size: .84rem; }
+
+        .ass-card { padding: 16px; border-radius: 12px; margin-bottom: 12px; }
+        .ass-card-head { margin-bottom: 14px; }
+
+        /* Tudo em uma coluna (antes: 2 colunas cortadas pela borda da tela) */
+        .ass-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .ass-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .ass-modal-opt { padding: 12px; align-items: center; }
+        .ass-modal-opt input[type="checkbox"] { margin-top: 0 !important; }
+        .ass-modal-opt-text { font-size: .9rem; }
+
+        .ass-demandas-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+        /* 16px evita o zoom automático do iOS ao focar os campos */
+        .ass-page .form-select,
+        .ass-page .form-control { font-size: 1rem; }
+
+        /* Ações: botão principal em cima, largura total */
+        .ass-actions { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+        .ass-actions .btn-primary-gte,
+        .ass-actions .ass-btn-ghost { width: 100%; white-space: nowrap; }
+
+        /* Visitas técnicas: cabeçalho e tabela viram cartões */
+        .ass-visitas-head { flex-wrap: wrap; gap: 10px; padding: 16px 16px 8px; }
+        .ass-visitas-head > div { flex: 1 1 100%; min-width: 0; }
+        .ass-visitas-head h2 { font-size: 1.02rem; }
+
+        .ass-table { min-width: 0; display: block; }
+        .ass-table thead { display: none; }
+        .ass-table tbody { display: block; padding: 4px 12px 14px; }
+        .ass-table tbody tr {
+            display: block; background: #fff; border: 1px solid var(--ass-line);
+            border-radius: 12px; padding: 6px 14px; margin-top: 10px;
+        }
+        .ass-table tbody tr:hover td { background: transparent; }
+        .ass-table tbody td,
+        .ass-table tbody tr:last-child td {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 8px 0; border-bottom: 0; text-align: right; word-break: break-word;
+        }
+        .ass-table tbody td[data-label]::before {
+            content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
+            font-size: .7rem; font-weight: 600; letter-spacing: .04em;
+            text-transform: uppercase; color: var(--ass-muted);
+        }
+        .ass-table .c-desc { max-width: none; }
+        .ass-table tbody td.c-acoes {
+            gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid #eef0f3;
+        }
+        .ass-table .c-acoes .ass-act { flex: 1 1 0; width: auto; height: 44px; }
+        .ass-table .c-acoes .ass-act + .ass-act { margin-left: 0; }
+        .ass-table .c-acoes .ass-act-label { display: inline; }
+
+        /* Estado vazio continua centralizado, sem moldura de cartão */
+        .ass-table tbody tr.ass-empty-row { border: 0; padding: 0; margin: 0; background: transparent; }
+        /* Seletor mais específico que "tbody tr:last-child td" (que usa flex) */
+        .ass-table tbody tr.ass-empty-row td.ass-empty {
+            display: block; text-align: center; padding: 32px 12px !important; word-break: normal;
+        }
+        .ass-table tbody tr.ass-empty-row td.ass-empty i { margin: 0 auto 8px; }
     }
 </style>
 {% endblock %}
@@ -7163,6 +7939,26 @@ ARQUIVO: templates\agenda\atribuicao_form.html
     .ts-dropdown .no-results, .ts-dropdown .create {
         display: none !important;
     }
+
+    /* Botões de ação: nunca quebram o texto em duas linhas e têm a mesma altura */
+    .atrib-actions .btn-primary-gte,
+    .atrib-actions .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 46px; padding: 0 24px !important; border-radius: 10px;
+        font-size: 0.95rem; font-weight: 600; line-height: 1;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 575.98px) {
+        .form-card { padding: 20px 18px; border-radius: 14px; }
+        .form-card h2 { font-size: 1.3rem !important; line-height: 1.25; }
+        /* Empilha: Salvar em cima (principal), Cancelar embaixo, ambos largura total */
+        .atrib-actions { flex-direction: column; align-items: stretch; }
+        .atrib-actions .btn-primary-gte,
+        .atrib-actions .btn { width: 100%; }
+        /* 16px evita o zoom automático do iOS ao focar o campo */
+        .form-control, .ts-control, .ts-control input { font-size: 1rem !important; }
+    }
 </style>
 {% endblock %}
 
@@ -7194,7 +7990,7 @@ ARQUIVO: templates\agenda\atribuicao_form.html
                 </div>
 
                 <!-- Botões de Ação Padronizados (Salvar à esquerda do Cancelar, ambos alinhados à direita) -->
-                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                <div class="atrib-actions d-flex justify-content-end gap-2 pt-3 border-top">
                     <button type="submit" class="btn-primary-gte px-4 py-2">
                         <i class="bi bi-check-lg me-1"></i> Salvar Atribuições
                     </button>
@@ -7820,6 +8616,13 @@ ARQUIVO: templates\agenda\calendario_mes.html
     }
     .btn-relatorio:hover { background-color: #f3f4f6; color: #111827; border-color: #9ca3af; }
 
+    /* Cabeçalho da página: título à esquerda e botões SEMPRE à direita.
+       flex-wrap em vez de breakpoints fixos: se couber, ficam lado a lado;
+       se não couber, os botões descem e continuam alinhados à direita. */
+    .cal-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .cal-page-head > div:first-child { flex: 1 1 22rem; min-width: 0; }
+    .cal-actions { flex: 0 0 auto; margin-left: auto; }
+
     .only-xs { display: none; }
     .mobile-agenda { display: none; }
     .print-header-title { display: none; }
@@ -7834,7 +8637,7 @@ ARQUIVO: templates\agenda\calendario_mes.html
        ========================================================= */
     @media (min-width: 640px) {
         .cal-page-head > div:first-child { min-width: 0; }
-        .cal-actions { flex-wrap: wrap; }
+        .cal-actions { flex-wrap: nowrap; }
         .cal-actions > button,
         .cal-actions > a { white-space: nowrap; flex: 0 0 auto; min-height: 40px; }
         .calendar-title { white-space: nowrap; }
@@ -7853,7 +8656,9 @@ ARQUIVO: templates\agenda\calendario_mes.html
         .only-xs { display: inline !important; }
         .hide-xs { display: none !important; }
 
-        .cal-page-head { gap: 12px !important; }
+        .cal-page-head { gap: 12px !important; flex-direction: column; align-items: stretch; }
+        .cal-page-head > div:first-child { flex: 0 0 auto; }
+        .cal-actions { width: 100%; margin-left: 0; }
         .cal-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .cal-page-head p { font-size: 0.85rem; }
         .cal-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -8094,7 +8899,7 @@ ARQUIVO: templates\agenda\calendario_mes.html
 {% url 'agenda_dia' as url_agenda_dia %}
 
 <!-- Page Header -->
-<div class="cal-page-head mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+<div class="cal-page-head mb-4 gap-3">
     <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Calendário</h1>
         <p class="text-sm text-gray-500 mb-0">Uma visão completa dos compromissos, atividades, feriados e aniversários da equipe.</p>
@@ -8102,9 +8907,6 @@ ARQUIVO: templates\agenda\calendario_mes.html
     <div class="cal-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <button type="button" id="btn-baixar-imagem" class="btn-relatorio text-sm" title="Baixar o calendário do mês como imagem (PNG)">
             <i class="bi bi-image fs-6"></i> <span class="btn-label">Baixar imagem</span>
-        </button>
-        <button type="button" onclick="window.print()" class="btn-relatorio hide-xs text-sm" title="Imprimir calendário em folha A4 ou salvar PDF">
-            <i class="bi bi-printer fs-6"></i> Imprimir Calendário
         </button>
         <a href="{% url 'adicionar_atividade' %}?next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm">
             <i class="bi bi-plus-lg"></i> Nova atividade
@@ -9023,9 +9825,9 @@ ARQUIVO: templates\agenda\sala_reuniao.html
         }
         .table-mobile > tbody > tr:last-child { margin-bottom: 0; }
         .table-mobile > tbody > tr > td {
-            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
             padding: 7px 0; border: 0; background: transparent !important; box-shadow: none !important;
-            text-align: right; font-size: 0.85rem; word-break: break-word;
+            text-align: right; font-size: 0.85rem; word-break: normal;
         }
         .table-mobile > tbody > tr > td::before {
             content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
@@ -9035,23 +9837,48 @@ ARQUIVO: templates\agenda\sala_reuniao.html
         .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
         .table-mobile > tbody > tr.empty-row > td { justify-content: center; text-align: center; }
 
-        .tbl-reservas > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-reservas > tbody > tr { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
         .tbl-reservas > tbody > tr > td { grid-column: 1 / -1; }
         .tbl-reservas > tbody > tr > td:nth-child(1),
         .tbl-reservas > tbody > tr > td:nth-child(2) {
             grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
         }
-        .tbl-reservas > tbody > tr > td:nth-child(1) { grid-column: 1; justify-content: flex-start; text-align: left; font-size: 0.95rem; font-weight: 600; color: #111827; }
-        .tbl-reservas > tbody > tr > td:nth-child(2) { grid-column: 2; justify-content: flex-end; }
+        .tbl-reservas > tbody > tr > td:nth-child(1) { 
+            grid-column: 1; justify-content: flex-start; text-align: left; 
+            font-size: 0.88rem; font-weight: 600; color: #111827; 
+            white-space: nowrap; word-break: normal; gap: 6px;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(2) { 
+            grid-column: 2; justify-content: flex-end; 
+            white-space: nowrap; word-break: normal; gap: 6px;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(2) .badge {
+            font-size: 0.73rem; padding: 4px 6px; white-space: nowrap;
+        }
         .tbl-reservas > tbody > tr > td.td-acoes {
             justify-content: flex-end; margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
-        .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+        .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; }
 
         #modalNovaReserva .modal-footer { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
         #modalNovaReserva .modal-footer > div { width: 100%; margin: 0; }
         #modalNovaReserva .modal-footer > div.flex .btn { flex: 1 1 0; }
         #btnExcluirReserva { width: 100%; }
+    }
+
+    /* Ajuste para telas ultra-estreitas (< 380px) */
+    @media (max-width: 380px) {
+        .tbl-reservas > tbody > tr { grid-template-columns: 1fr; }
+        .tbl-reservas > tbody > tr > td:nth-child(1),
+        .tbl-reservas > tbody > tr > td:nth-child(2) {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(1) {
+            border-bottom: none;
+            padding-bottom: 2px;
+            margin-bottom: 0;
+        }
     }
 </style>
 {% endblock %}
@@ -9067,7 +9894,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
     </button>
 </div>
 
-{# Só as mensagens desta tela (filtradas na view): avisos do painel admin não aparecem aqui #}
 {% if mensagens_sala %}
     <div class="mb-4">
         {% for message in mensagens_sala %}
@@ -9188,7 +10014,23 @@ ARQUIVO: templates\agenda\sala_reuniao.html
     <!-- ABA 2: ADMINISTRAR -->
     <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
         <div class="gestao-box bg-white border rounded-xl p-4 shadow-xs">
-            <h5 class="font-bold mb-3 text-base">Histórico e Gestão de Agendamentos</h5>
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                <h5 class="font-bold text-base mb-0">Histórico e Gestão de Agendamentos</h5>
+
+                <!-- Seletor de Mês da Lista de Gestão -->
+                <div class="flex items-center gap-2">
+                    <label for="filtro_mes_gestao" class="text-xs font-semibold text-gray-600 mb-0 whitespace-nowrap">Filtrar por Mês:</label>
+                    <input 
+                        type="month" 
+                        id="filtro_mes_gestao" 
+                        name="mes" 
+                        value="{{ data_mes|date:'Y-m' }}" 
+                        onchange="location.href='{% url 'sala_reuniao' %}?mes=' + this.value + '#gestao';"
+                        class="form-control form-control-sm w-auto text-xs"
+                    >
+                </div>
+            </div>
+
             <div class="overflow-x-auto">
                 <table class="table table-hover align-middle min-w-[600px] table-mobile tbl-reservas">
                     <thead class="table-light">
@@ -9197,7 +10039,7 @@ ARQUIVO: templates\agenda\sala_reuniao.html
                             <th>Horário</th>
                             <th>Setor</th>
                             <th>Solicitante</th>
-                            <th>Ações</th>
+                            <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -9208,14 +10050,23 @@ ARQUIVO: templates\agenda\sala_reuniao.html
                             <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
                             <td data-label="Solicitante">{{ item.solicitante }}</td>
                             <td class="td-acoes">
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
-                                    <i class="bi bi-trash"></i> Cancelar
-                                </button>
+                                <div class="d-flex align-items-center justify-content-end gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            onclick="editarReserva('{{ item.pk }}', '{{ item.titulo|escapejs }}', '{{ item.solicitante|escapejs }}', '{{ item.data|date:'Y-m-d' }}', '{{ item.hora_inicio|time:'H:i' }}', '{{ item.hora_fim|time:'H:i' }}', '{{ item.observacao|default_if_none:''|escapejs }}')"
+                                            title="Editar Agendamento">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
+                                        <i class="bi bi-trash"></i> Cancelar
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr class="empty-row">
-                            <td colspan="5" class="text-center py-4 text-muted">Nenhum agendamento cadastrado.</td>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                Nenhum agendamento cadastrado para {{ data_mes|date:"F \d\e Y"|title }}.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -9262,7 +10113,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraInicio" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraInicio" class="text-muted">Selecione...</span>
                                 </button>
-                                <!-- Opções geradas por JavaScript (07:00 a 18:00, de 30 em 30 min) -->
                                 <ul class="dropdown-menu dropdown-time-menu" id="menuHoraInicio" aria-labelledby="btnHoraInicio"></ul>
                             </div>
                         </div>
@@ -9273,7 +10123,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraFim" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraFim" class="text-muted">Selecione...</span>
                                 </button>
-                                <!-- Opções geradas por JavaScript (07:30 a 19:00, de 30 em 30 min) -->
                                 <ul class="dropdown-menu dropdown-time-menu" id="menuHoraFim" aria-labelledby="btnHoraFim"></ul>
                             </div>
                         </div>
@@ -9300,7 +10149,7 @@ ARQUIVO: templates\agenda\sala_reuniao.html
     </div>
 </div>
 
-<!-- Modal Próprio de Confirmação de Exclusão (Ampliado e Responsivo) -->
+<!-- Modal Confirmação Exclusão -->
 <div class="modal fade" id="modalConfirmarExclusaoReserva" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 440px; width: 92%;">
         <div class="modal-content border-0 shadow-lg rounded-xl">
@@ -9316,7 +10165,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
                 <p class="text-muted text-xs mb-0" id="textoDetalhesExclusao">Esta ação não poderá ser desfeita.</p>
             </div>
 
-            <!-- Footer Responsivo: Lado a Lado no Desktop / Empilhado no Mobile -->
             <div class="modal-footer border-0 d-flex flex-column flex-sm-row justify-content-center align-items-stretch align-items-sm-center gap-2 pt-0 pb-4 px-4">
                 <form id="formConfirmarExclusaoModal" method="POST" action="" class="w-100 w-sm-auto m-0">
                     {% csrf_token %}
@@ -9335,7 +10183,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
 
 {% block extra_js %}
 <script>
-    /* URL de exclusão gerada pelo Django (pk 0 é só um marcador, trocado pelo id real) */
     const URL_EXCLUIR_RESERVA = "{% url 'excluir_reserva_sala' 0 %}";
 
     /* ---------- Horários ---------- */
@@ -9406,7 +10253,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
 
     document.getElementById('modalNovaReserva').addEventListener('hidden.bs.modal', resetarModal);
 
-    /* Impede salvar sem horários (os campos são hidden e o navegador não os valida) */
     document.getElementById('formReserva').addEventListener('submit', function (e) {
         if (!document.getElementById('input_hora_inicio').value || !document.getElementById('input_hora_fim').value) {
             e.preventDefault();
@@ -9460,7 +10306,6 @@ ARQUIVO: templates\agenda\sala_reuniao.html
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        /* Após excluir, a view redireciona para #gestao: abre a aba de administração */
         if (window.location.hash === '#gestao') {
             const abaGestao = document.getElementById('gestao-tab');
             if (abaGestao) {
@@ -10070,6 +10915,17 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
 
     .nav-tabs .nav-link { white-space: nowrap; }
 
+    /* Cabeçalho: título à esquerda, botões sempre à direita e sempre na mesma linha
+       (3 lado a lado). Se não houver espaço, o grupo inteiro desce, ainda à direita. */
+    .admin-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .admin-page-head > div:first-child { flex: 1 1 20rem; min-width: 0; }
+    .admin-actions { flex: 0 0 auto; margin-left: auto; }
+    @media (min-width: 640px) {
+        .admin-actions { flex-wrap: nowrap; }
+        .admin-actions > .btn,
+        .admin-actions > .btn-primary-gte { white-space: nowrap; min-height: 44px; }
+    }
+
     .admin-tabs-scroll {
         overflow-x: auto !important;
         overflow-y: hidden !important;
@@ -10083,7 +10939,9 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
     @media (max-width: 639.98px) {
         .hide-xs { display: none !important; }
 
-        .admin-page-head { gap: 14px !important; margin-bottom: 16px !important; }
+        .admin-page-head { gap: 14px !important; margin-bottom: 16px !important; flex-direction: column; align-items: stretch; }
+        .admin-page-head > div:first-child { flex: 0 0 auto; }
+        .admin-actions { width: 100%; margin-left: 0; }
         .admin-page-head h1 { font-size: 1.4rem !important; line-height: 1.25; letter-spacing: -0.01em; }
         .admin-page-head p { font-size: 0.85rem; }
         .admin-page-head > a,
@@ -10211,12 +11069,12 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
 {% endblock %}
 
 {% block content %}
-<div class="admin-page-head flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-6">
+<div class="admin-page-head gap-3 mb-6">
     <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Painel de Controle Administrativo</h1>
         <p class="text-gray-500 text-sm mb-0">Gestão centralizada do sistema e auditoria de alterações.</p>
     </div>
-    <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+    <div class="admin-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <a href="{% url 'exportar_backup_json' %}" class="btn btn-outline-secondary text-sm font-semibold rounded-xl px-4 py-2.5 d-inline-flex align-items-center justify-content-center gap-2">
             <i class="bi bi-database-down"></i> Backup JSON
         </a>
@@ -10451,7 +11309,7 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
         </div>
     </div>
 
-    <!-- ABA 5: ASSESSORAMENTO (COM DESIGN IGUAL ÀS ABAS PRINCIPAIS) -->
+    <!-- ABA 5: ASSESSORAMENTO -->
     <div class="tab-pane fade" id="assessoramento" role="tabpanel">
         {% for m in mensagens_assessoramento %}
         <div class="alert {% if m.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2 text-sm">{{ m }}</div>
@@ -10491,18 +11349,20 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                                     <th>Origem</th>
                                     <th>Demandas</th>
                                     <th>Registrado Por</th>
-                                    <th class="text-end">Ações</th>
+                                    <th class="text-end text-nowrap">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for resp in respostas_assessoramento_mes %}
                                 <tr>
                                     <td class="fw-semibold text-nowrap" data-label="Data">{{ resp.data|date:"d/m/Y" }}</td>
-                                    <td data-label="Unidade">{{ resp.unidade|default:"—" }}</td>
+                                    <td data-label="Unidade" class="fw-medium text-xs text-gray-800" style="max-width: 220px; font-size: 0.82rem; line-height: 1.3;">
+                                        {{ resp.unidade|default:"—" }}
+                                    </td>
                                     <td data-label="Origem"><span class="badge bg-light text-dark border">{{ resp.origem }}</span></td>
-                                    <td data-label="Demandas" style="max-width: 300px;" class="text-truncate">{{ resp.descricao_texto }}</td>
-                                    <td data-label="Servidor" class="small text-muted">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
-                                    <td class="text-end">
+                                    <td data-label="Demandas" style="max-width: 260px;" class="text-truncate text-xs">{{ resp.descricao_texto }}</td>
+                                    <td data-label="Servidor" class="small text-muted text-nowrap">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
+                                    <td class="text-end text-nowrap">
                                         <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
                                         <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
 

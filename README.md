@@ -31,6 +31,9 @@ python manage.py runserver
 
 Acesse http://127.0.0.1:8000
 
+#### BD NEON ####
+DATABASE_URL=postgresql://neondb_owner:npg_xS1lrU0wDcfK@ep-divine-lake-bfcxrdvl-pooler.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
 #### Comprimir css ####
 npm run build:css
 
@@ -40,3 +43,51 @@ npm run build:css
 git add .
 git commit -m "Melhorando responsividade"
 git push
+
+SECRET_KEY=l%=ml$zkeeo$ppj!*4el0ks@q2ev@y^7q9d#n=5q8(^-8+0w+g
+DEBUG=True
+
+# Configurações do SQL Server da Prefeitura
+DB_ENGINE=mssql
+DB_NAME=agenda_gte
+DB_USER=seu_usuario_sql
+DB_PASSWORD=sua_senha_sql
+DB_HOST=172.21.X.X  # IP do servidor SQL Server da Serra ou localhost
+DB_PORT=1433
+DB_DRIVER=ODBC Driver 17 for SQL Server
+
+
+# ==============================================================================
+# Banco de dados (SQL Server / PostgreSQL Fallback)
+# ==============================================================================
+
+Substitua o bloco de configuração do banco de dados no seu config/settings.py para suportar tanto o SQL Server quanto conexões por DATABASE_URL:
+
+DB_ENGINE_ENV = os.getenv('DB_ENGINE', 'mssql')
+
+if DB_ENGINE_ENV == 'mssql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'mssql',
+            'NAME': os.getenv('DB_NAME', 'agenda_gte'),
+            'USER': os.getenv('DB_USER', ''),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '1433'),
+            'OPTIONS': {
+                'driver': os.getenv('DB_DRIVER', 'ODBC Driver 17 for SQL Server'),
+                'extra_params': {
+                    'TrustServerCertificate': 'yes',
+                }
+            },
+        }
+    }
+elif DATABASE_URL_ENV:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL_ENV,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
+    }

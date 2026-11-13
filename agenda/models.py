@@ -247,3 +247,39 @@ class RespostaAssessoramento(models.Model):
         if self.outro:
             itens.append(self.outro)
         return ", ".join(itens)
+
+
+class ProgressoTutorial(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="progressos_tutoriais",
+        verbose_name="Usuário",
+    )
+    tutorial_slug = models.SlugField(max_length=120, verbose_name="Módulo (Slug)")
+    concluido = models.BooleanField(default=True, verbose_name="Concluído")
+    melhor_percentual = models.PositiveSmallIntegerField(
+        default=0, verbose_name="Melhor Aproveitamento (%)"
+    )
+    ultimo_percentual = models.PositiveSmallIntegerField(
+        default=0, verbose_name="Último Aproveitamento (%)"
+    )
+    acertos = models.PositiveSmallIntegerField(default=0, verbose_name="Acertos de 1ª")
+    total_etapas = models.PositiveSmallIntegerField(default=0, verbose_name="Total de Etapas")
+    tentativas = models.PositiveSmallIntegerField(default=1, verbose_name="Tentativas")
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name="Atualizado em")
+
+    class Meta:
+        verbose_name = "Progresso de Tutorial"
+        verbose_name_plural = "Progressos de Tutoriais"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "tutorial_slug"],
+                name="unique_progresso_tutorial_usuario",
+            )
+        ]
+        ordering = ["-atualizado_em"]
+
+    def __str__(self):
+        return f"{self.usuario} - {self.tutorial_slug} ({self.melhor_percentual}%)"

@@ -1,0 +1,329 @@
+{% extends "agenda/base.html" %}
+
+{% block title %}Tutoriais e Simulador - Agenda GTE{% endblock %}
+{% block breadcrumb %}Tutoriais & Simulador{% endblock %}
+
+{% block content %}
+<style>
+    /* ---- Base segura da página de tutoriais ----
+       Garante o mesmo visual mesmo quando o CSS global do projeto
+       injeta estilos padrão em botões/links (borda 3D, sublinhado). */
+    .tut-page,
+    .tut-page *,
+    .tut-page *::before,
+    .tut-page *::after { box-sizing: border-box; }
+
+    .tut-page a,
+    .tut-page a:hover,
+    .tut-page a:focus { text-decoration: none; }
+
+    .tut-page button,
+    .tut-page input {
+        font-family: inherit;
+        -webkit-appearance: none;
+        appearance: none;
+        border-style: solid;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .tut-page a:focus-visible,
+    .tut-page button:focus-visible {
+        outline: 2px solid #1e40af;
+        outline-offset: 2px;
+    }
+
+    /* Rolagem horizontal sem barra (chips de categoria no mobile) */
+    .tp-noscroll { scrollbar-width: none; -ms-overflow-style: none; }
+    .tp-noscroll::-webkit-scrollbar { display: none; }
+
+    /* Card inteiro clicável a partir do botão principal */
+    .tp-stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+    /* Quebra de linha mais harmônica (melhora progressiva) */
+    .tp-balance { text-wrap: balance; }
+    .tp-pretty  { text-wrap: pretty; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tut-page * { transition: none !important; }
+    }
+</style>
+
+<div class="tut-page max-w-6xl mx-auto pb-10">
+
+    <!-- CABEÇALHO -->
+    <header class="bg-white border border-solid border-gray-200 border-t-4 border-t-blue-900 rounded-2xl p-4 sm:p-6 mb-5 shadow-2xs">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+
+            <div class="flex items-start gap-3.5 sm:gap-4 min-w-0 lg:max-w-2xl">
+                <div class="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-blue-50 text-blue-900 text-xl sm:text-2xl">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-tight tp-balance">
+                        Tutoriais e Simulador de Atendimento
+                    </h1>
+                    <p class="mt-1.5 text-sm text-gray-600 leading-relaxed tp-pretty">
+                        Treinamento prático baseado no <strong class="font-semibold text-gray-800">Guia de Rotinas e Procedimentos da GTE</strong>.
+                        Seu progresso fica salvo automaticamente na sua conta do Agenda GTE.
+                    </p>
+                </div>
+            </div>
+
+            <div class="w-full lg:w-[300px] shrink-0 rounded-xl bg-slate-50 border border-solid border-slate-200 p-4">
+                <div class="flex items-baseline justify-between gap-3 mb-2.5">
+                    <span class="text-sm font-semibold text-slate-700">Seu progresso</span>
+                    <span class="text-sm font-bold text-blue-900 whitespace-nowrap">{{ concluidos_count }} de {{ total_tutoriais }} concluídos</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden" role="progressbar"
+                     aria-label="Progresso geral" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percentual_geral }}">
+                    <div class="h-full bg-gradient-to-r from-blue-800 to-blue-600 rounded-full transition-all duration-300"
+                         style="width: {{ percentual_geral }}%;"></div>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-500">
+                    <span>{{ percentual_geral }}% concluído</span>
+                    <span>{{ total_etapas }} cenários práticos</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- BUSCA E FILTROS -->
+    <section class="bg-white border border-solid border-gray-200 rounded-2xl p-3 sm:p-4 mb-4 shadow-2xs" aria-label="Filtros de tutoriais">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+
+            <div class="relative flex-1 min-w-0">
+                <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none"></i>
+                <input type="text" id="tutSearchInput"
+                       class="w-full min-h-[44px] pl-10 pr-10 py-2 border border-solid border-gray-300 rounded-xl text-base sm:text-sm text-gray-900 bg-white placeholder:text-gray-400 text-ellipsis focus:outline-none focus:border-blue-900 focus:ring-3 focus:ring-blue-900/15 transition"
+                       placeholder="Buscar procedimento (ex.: GLPI, GRM, Zabbix, vmps-043, @prof...)"
+                       data-placeholder-short="Buscar procedimento..."
+                       aria-label="Buscar tutoriais"
+                       autocomplete="off">
+                <button type="button" id="tutClearSearch"
+                        class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center rounded-lg border-0 bg-transparent text-gray-400 hover:text-gray-700 cursor-pointer"
+                        title="Limpar busca" aria-label="Limpar busca">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl w-full lg:w-auto lg:inline-grid" role="group" aria-label="Filtrar por status">
+                <button type="button"
+                        class="tut-status-btn min-h-[40px] px-1.5 sm:px-4 rounded-lg border-0 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap bg-white text-blue-900 shadow-2xs"
+                        data-status="todos">
+                    Todos ({{ total_tutoriais }})
+                </button>
+                <button type="button"
+                        class="tut-status-btn min-h-[40px] px-1.5 sm:px-4 rounded-lg border-0 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap bg-transparent text-gray-600 hover:text-gray-900"
+                        data-status="pendentes">
+                    Pendentes
+                </button>
+                <button type="button"
+                        class="tut-status-btn min-h-[40px] px-1.5 sm:px-4 rounded-lg border-0 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap bg-transparent text-gray-600 hover:text-gray-900"
+                        data-status="concluidos">
+                    Concluídos ({{ concluidos_count }})
+                </button>
+            </div>
+        </div>
+
+        <!-- Categorias: uma linha rolável no mobile, quebra de linha no desktop -->
+        <div class="tp-noscroll flex gap-2 mt-3 -mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-0.5"
+             id="tutCategoryList" role="group" aria-label="Filtrar por categoria">
+            {% for cat in categorias %}
+            <button type="button"
+                    class="tut-cat-pill shrink-0 inline-flex items-center gap-1.5 min-h-[36px] border border-solid text-xs sm:text-[13px] font-semibold px-3.5 py-1.5 rounded-full transition cursor-pointer whitespace-nowrap {% if cat.slug == 'todas' %}bg-blue-900 border-blue-900 text-white{% else %}border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-900{% endif %}"
+                    data-category="{{ cat.slug }}">
+                <i class="bi {{ cat.icone }}"></i>
+                <span>{{ cat.nome }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </section>
+
+    <p class="px-1 mb-3 text-xs sm:text-sm text-gray-500" id="tutResultCount" aria-live="polite">
+        Exibindo {{ total_tutoriais }} módulos
+    </p>
+
+    <!-- GRID DE MÓDULOS -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="tutCardsGrid">
+        {% for tut in tutoriais %}
+        <article class="tut-card relative flex flex-col h-full rounded-2xl border border-solid p-4 sm:p-5 transition shadow-2xs hover:shadow-md {% if tut.progresso %}border-green-300 bg-gradient-to-b from-green-50/70 via-white to-white hover:border-green-400{% else %}bg-white border-gray-200 hover:border-blue-300{% endif %}"
+                 data-slug="{{ tut.slug }}"
+                 data-completed="{% if tut.progresso %}true{% else %}false{% endif %}"
+                 data-category="{{ tut.categoria }}"
+                 data-search="{{ tut.titulo|lower }} {{ tut.subtitulo|lower }} {{ tut.resumo|lower }} {{ tut.categoria|lower }} {{ tut.tags|join:' '|lower }}">
+
+            <!-- Topo: número do módulo + status -->
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+                <span class="text-xs font-semibold text-gray-500">Módulo {{ tut.numero|stringformat:"02d" }}</span>
+                {% if tut.progresso %}
+                <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-700 border border-solid border-green-200 whitespace-nowrap">
+                    <i class="bi bi-check-circle-fill"></i> Concluído &bull; {{ tut.progresso.melhor_percentual }}%
+                </span>
+                {% else %}
+                <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">
+                    <i class="bi bi-circle"></i> Pendente
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Título -->
+            <div class="flex items-start gap-3 mb-3">
+                <div class="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-xl {% if tut.progresso %}bg-green-100 text-green-700{% else %}bg-blue-50 text-blue-900{% endif %}">
+                    <i class="bi {{ tut.icone }}"></i>
+                </div>
+                <div class="min-w-0">
+                    <h2 class="text-base font-bold text-gray-900 leading-snug tp-balance">{{ tut.titulo }}</h2>
+                    <p class="mt-1 text-xs font-medium text-blue-800">{{ tut.categoria }}</p>
+                </div>
+            </div>
+
+            <!-- Resumo (ocupa o espaço livre para alinhar os botões entre cards) -->
+            <p class="flex-1 text-sm text-gray-600 leading-relaxed mb-4 tp-pretty">{{ tut.resumo }}</p>
+
+            <!-- Metadados -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3.5 border-t border-solid border-slate-100 mb-4 text-xs font-medium text-slate-600">
+                <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><i class="bi bi-controller text-blue-800"></i> {{ tut.simulador.etapas|length }} etapas</span>
+                <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><i class="bi bi-clock text-blue-800"></i> {{ tut.tempo_estimado }}</span>
+                <span class="inline-flex items-center gap-1.5 basis-full min-w-0"><i class="bi bi-bar-chart text-blue-800 shrink-0"></i> <span class="truncate">{{ tut.nivel }}</span></span>
+            </div>
+
+            <a href="{% url 'tutorial_detalhe' tut.slug %}"
+               class="tp-stretched w-full min-h-[44px] px-4 rounded-xl border border-solid text-sm font-semibold inline-flex items-center justify-center gap-2 transition {% if tut.progresso %}bg-white text-blue-900 border-blue-200 hover:bg-blue-50{% else %}bg-blue-800 text-white border-blue-800 hover:bg-blue-900 hover:border-blue-900{% endif %}">
+                {% if tut.progresso %}
+                <i class="bi bi-arrow-repeat"></i> Revisar módulo
+                {% else %}
+                <i class="bi bi-play-circle-fill"></i> Iniciar treinamento
+                {% endif %}
+            </a>
+        </article>
+        {% endfor %}
+    </section>
+
+    <!-- ESTADO VAZIO -->
+    <div class="hidden text-center bg-white border border-dashed border-slate-300 rounded-2xl px-5 py-11 text-gray-500" id="tutEmptyState">
+        <i class="bi bi-search text-4xl text-slate-400 block mb-2"></i>
+        <h3 class="text-base font-bold text-gray-900 mb-1">Nenhum tutorial encontrado</h3>
+        <p class="text-sm mb-4">Tente buscar por outro termo ou limpar os filtros selecionados.</p>
+        <button type="button" id="tutResetFiltersBtn"
+                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl border-0 bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold transition cursor-pointer">
+            <i class="bi bi-arrow-counterclockwise"></i> Mostrar todos os módulos
+        </button>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const cards = Array.from(document.querySelectorAll(".tut-card"));
+    const searchInput = document.getElementById("tutSearchInput");
+    const clearSearchBtn = document.getElementById("tutClearSearch");
+    const catButtons = document.querySelectorAll(".tut-cat-pill");
+    const statusButtons = document.querySelectorAll(".tut-status-btn");
+    const emptyState = document.getElementById("tutEmptyState");
+    const resetFiltersBtn = document.getElementById("tutResetFiltersBtn");
+    const resultCount = document.getElementById("tutResultCount");
+
+    let categoriaAtiva = "todas";
+    let statusAtivo = "todos";
+
+    const CAT_ACTIVE = ["bg-blue-900", "border-blue-900", "text-white"];
+    const CAT_INACTIVE = ["border-slate-200", "bg-slate-50", "text-slate-600", "hover:border-blue-200", "hover:bg-blue-50", "hover:text-blue-900"];
+
+    const STATUS_ACTIVE = ["bg-white", "text-blue-900", "shadow-2xs"];
+    const STATUS_INACTIVE = ["bg-transparent", "text-gray-600", "hover:text-gray-900"];
+
+    // Placeholder curto em telas pequenas (evita texto cortado no campo)
+    const fullPlaceholder = searchInput.getAttribute("placeholder");
+    const shortPlaceholder = searchInput.dataset.placeholderShort || fullPlaceholder;
+    const mqSmall = window.matchMedia("(max-width: 639px)");
+    function ajustarPlaceholder() {
+        searchInput.placeholder = mqSmall.matches ? shortPlaceholder : fullPlaceholder;
+    }
+    ajustarPlaceholder();
+    if (mqSmall.addEventListener) mqSmall.addEventListener("change", ajustarPlaceholder);
+
+    function atualizarEstiloCategorias() {
+        catButtons.forEach(function (btn) {
+            const ativo = btn.dataset.category === categoriaAtiva;
+            btn.classList.remove(...(ativo ? CAT_INACTIVE : CAT_ACTIVE));
+            btn.classList.add(...(ativo ? CAT_ACTIVE : CAT_INACTIVE));
+            btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+        });
+    }
+
+    function atualizarEstiloStatus() {
+        statusButtons.forEach(function (btn) {
+            const ativo = btn.dataset.status === statusAtivo;
+            btn.classList.remove(...(ativo ? STATUS_INACTIVE : STATUS_ACTIVE));
+            btn.classList.add(...(ativo ? STATUS_ACTIVE : STATUS_INACTIVE));
+            btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+        });
+    }
+
+    function filtrarCards() {
+        const termo = (searchInput.value || "").trim().toLowerCase();
+        clearSearchBtn.classList.toggle("hidden", termo.length === 0);
+        clearSearchBtn.classList.toggle("flex", termo.length > 0);
+
+        let visiveis = 0;
+        cards.forEach(function (card) {
+            const matchTexto = !termo || card.dataset.search.includes(termo);
+            const matchCategoria = categoriaAtiva === "todas" || card.dataset.category === categoriaAtiva;
+            const isDone = card.dataset.completed === "true";
+            const matchStatus =
+                statusAtivo === "todos" ||
+                (statusAtivo === "concluidos" && isDone) ||
+                (statusAtivo === "pendentes" && !isDone);
+
+            const mostrar = matchTexto && matchCategoria && matchStatus;
+            card.classList.toggle("hidden", !mostrar);
+            if (mostrar) visiveis++;
+        });
+
+        emptyState.classList.toggle("hidden", visiveis !== 0);
+        resultCount.textContent = visiveis === 1
+            ? "Exibindo 1 módulo"
+            : "Exibindo " + visiveis + " módulos";
+    }
+
+    searchInput.addEventListener("input", filtrarCards);
+
+    clearSearchBtn.addEventListener("click", function () {
+        searchInput.value = "";
+        filtrarCards();
+        searchInput.focus();
+    });
+
+    catButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            categoriaAtiva = btn.dataset.category;
+            atualizarEstiloCategorias();
+            filtrarCards();
+        });
+    });
+
+    statusButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            statusAtivo = btn.dataset.status;
+            atualizarEstiloStatus();
+            filtrarCards();
+        });
+    });
+
+    resetFiltersBtn.addEventListener("click", function () {
+        searchInput.value = "";
+        categoriaAtiva = "todas";
+        statusAtivo = "todos";
+        atualizarEstiloCategorias();
+        atualizarEstiloStatus();
+        filtrarCards();
+    });
+
+    atualizarEstiloCategorias();
+    atualizarEstiloStatus();
+});
+</script>
+{% endblock %}

@@ -12,8 +12,6 @@ from django.views.decorators.http import require_POST
 from agenda.models import ReservaSala, LogSistema
 from agenda.utils import e_administrador, limites_mes, parse_mes, registrar_log
 
-# As mensagens desta tela levam esta tag. Assim, mensagens geradas em outras
-# telas (ex.: painel do administrador) nunca aparecem aqui por engano.
 TAG_MENSAGEM = "sala"
 
 
@@ -24,9 +22,6 @@ def _msg(request, nivel, texto):
 def _mensagens_da_sala(request):
     """
     Devolve só as mensagens da Sala de Reunião.
-
-    Percorrer o storage marca todas as mensagens pendentes como lidas; as que
-    pertencem a outras telas são descartadas aqui em vez de vazarem para esta.
     """
     return [
         m for m in messages.get_messages(request)
@@ -64,10 +59,10 @@ def sala_reuniao(request):
     calendario = espacos_inicio + dias + [None] * espacos_fim
     semanas = [calendario[i:i + 7] for i in range(0, len(calendario), 7)]
 
-    # Lista de gestão: últimos 60 dias em diante, para não crescer sem limite.
+    # Lista de gestão: exibe exclusivamente os agendamentos do mês selecionado
     todas_reservas = ReservaSala.objects.filter(
-        data__gte=hoje - timedelta(days=60)
-    ).order_by("-data", "-hora_inicio")
+        data__range=(primeiro_dia, ultimo_dia)
+    ).order_by("data", "hora_inicio")
 
     contexto = {
         "data_mes": data_mes,
@@ -163,7 +158,8 @@ def salvar_reserva_sala(request):
         )
         _msg(request, messages.SUCCESS, "Reunião agendada com sucesso!")
 
-    return redirect("sala_reuniao")
+    mes_param = data_obj.strftime("%Y-%m")
+    return redirect(f"{reverse('sala_reuniao')}?mes={mes_param}")
 
 
 @login_required(login_url="login")
@@ -172,14 +168,16 @@ def salvar_reserva_sala(request):
 def excluir_reserva_sala(request, pk):
     reserva = get_object_or_404(ReservaSala, pk=pk)
     titulo = reserva.titulo
-    data_res = reserva.data.strftime("%d/%m/%Y")
+    data_res = reserva.data
+    data_res_str = data_res.strftime("%d/%m/%Y")
+    mes_param = data_res.strftime("%Y-%m")
     reserva.delete()
 
     registrar_log(
         request.user,
         LogSistema.ACTION_EXCLUSAO,
         "Sala de Reunião",
-        f"Excluiu a reserva '{titulo}' do dia {data_res}"
+        f"Excluiu a reserva '{titulo}' do dia {data_res_str}"
     )
     _msg(request, messages.SUCCESS, "Reserva excluída com sucesso.")
-    return redirect(f"{reverse('sala_reuniao')}#gestao")
+    return redirect(f"{reverse('sala_reuniao')}?mes={mes_param}#gestao")

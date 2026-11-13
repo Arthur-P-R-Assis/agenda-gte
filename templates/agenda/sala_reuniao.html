@@ -117,9 +117,9 @@
         }
         .table-mobile > tbody > tr:last-child { margin-bottom: 0; }
         .table-mobile > tbody > tr > td {
-            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
             padding: 7px 0; border: 0; background: transparent !important; box-shadow: none !important;
-            text-align: right; font-size: 0.85rem; word-break: break-word;
+            text-align: right; font-size: 0.85rem; word-break: normal;
         }
         .table-mobile > tbody > tr > td::before {
             content: attr(data-label); flex: 0 0 auto; padding-top: 2px; text-align: left;
@@ -129,23 +129,48 @@
         .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
         .table-mobile > tbody > tr.empty-row > td { justify-content: center; text-align: center; }
 
-        .tbl-reservas > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+        .tbl-reservas > tbody > tr { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
         .tbl-reservas > tbody > tr > td { grid-column: 1 / -1; }
         .tbl-reservas > tbody > tr > td:nth-child(1),
         .tbl-reservas > tbody > tr > td:nth-child(2) {
             grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
         }
-        .tbl-reservas > tbody > tr > td:nth-child(1) { grid-column: 1; justify-content: flex-start; text-align: left; font-size: 0.95rem; font-weight: 600; color: #111827; }
-        .tbl-reservas > tbody > tr > td:nth-child(2) { grid-column: 2; justify-content: flex-end; }
+        .tbl-reservas > tbody > tr > td:nth-child(1) { 
+            grid-column: 1; justify-content: flex-start; text-align: left; 
+            font-size: 0.88rem; font-weight: 600; color: #111827; 
+            white-space: nowrap; word-break: normal; gap: 6px;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(2) { 
+            grid-column: 2; justify-content: flex-end; 
+            white-space: nowrap; word-break: normal; gap: 6px;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(2) .badge {
+            font-size: 0.73rem; padding: 4px 6px; white-space: nowrap;
+        }
         .tbl-reservas > tbody > tr > td.td-acoes {
             justify-content: flex-end; margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
-        .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; }
+        .tbl-reservas .td-acoes .btn { height: 36px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; }
 
         #modalNovaReserva .modal-footer { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
         #modalNovaReserva .modal-footer > div { width: 100%; margin: 0; }
         #modalNovaReserva .modal-footer > div.flex .btn { flex: 1 1 0; }
         #btnExcluirReserva { width: 100%; }
+    }
+
+    /* Ajuste para telas ultra-estreitas (< 380px) */
+    @media (max-width: 380px) {
+        .tbl-reservas > tbody > tr { grid-template-columns: 1fr; }
+        .tbl-reservas > tbody > tr > td:nth-child(1),
+        .tbl-reservas > tbody > tr > td:nth-child(2) {
+            grid-column: 1 / -1;
+            grid-row: auto;
+        }
+        .tbl-reservas > tbody > tr > td:nth-child(1) {
+            border-bottom: none;
+            padding-bottom: 2px;
+            margin-bottom: 0;
+        }
     }
 </style>
 {% endblock %}
@@ -161,7 +186,6 @@
     </button>
 </div>
 
-{# Só as mensagens desta tela (filtradas na view): avisos do painel admin não aparecem aqui #}
 {% if mensagens_sala %}
     <div class="mb-4">
         {% for message in mensagens_sala %}
@@ -282,7 +306,23 @@
     <!-- ABA 2: ADMINISTRAR -->
     <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
         <div class="gestao-box bg-white border rounded-xl p-4 shadow-xs">
-            <h5 class="font-bold mb-3 text-base">Histórico e Gestão de Agendamentos</h5>
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                <h5 class="font-bold text-base mb-0">Histórico e Gestão de Agendamentos</h5>
+
+                <!-- Seletor de Mês da Lista de Gestão -->
+                <div class="flex items-center gap-2">
+                    <label for="filtro_mes_gestao" class="text-xs font-semibold text-gray-600 mb-0 whitespace-nowrap">Filtrar por Mês:</label>
+                    <input 
+                        type="month" 
+                        id="filtro_mes_gestao" 
+                        name="mes" 
+                        value="{{ data_mes|date:'Y-m' }}" 
+                        onchange="location.href='{% url 'sala_reuniao' %}?mes=' + this.value + '#gestao';"
+                        class="form-control form-control-sm w-auto text-xs"
+                    >
+                </div>
+            </div>
+
             <div class="overflow-x-auto">
                 <table class="table table-hover align-middle min-w-[600px] table-mobile tbl-reservas">
                     <thead class="table-light">
@@ -291,7 +331,7 @@
                             <th>Horário</th>
                             <th>Setor</th>
                             <th>Solicitante</th>
-                            <th>Ações</th>
+                            <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -302,14 +342,23 @@
                             <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
                             <td data-label="Solicitante">{{ item.solicitante }}</td>
                             <td class="td-acoes">
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
-                                    <i class="bi bi-trash"></i> Cancelar
-                                </button>
+                                <div class="d-flex align-items-center justify-content-end gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            onclick="editarReserva('{{ item.pk }}', '{{ item.titulo|escapejs }}', '{{ item.solicitante|escapejs }}', '{{ item.data|date:'Y-m-d' }}', '{{ item.hora_inicio|time:'H:i' }}', '{{ item.hora_fim|time:'H:i' }}', '{{ item.observacao|default_if_none:''|escapejs }}')"
+                                            title="Editar Agendamento">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
+                                        <i class="bi bi-trash"></i> Cancelar
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr class="empty-row">
-                            <td colspan="5" class="text-center py-4 text-muted">Nenhum agendamento cadastrado.</td>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                Nenhum agendamento cadastrado para {{ data_mes|date:"F \d\e Y"|title }}.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -356,7 +405,6 @@
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraInicio" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraInicio" class="text-muted">Selecione...</span>
                                 </button>
-                                <!-- Opções geradas por JavaScript (07:00 a 18:00, de 30 em 30 min) -->
                                 <ul class="dropdown-menu dropdown-time-menu" id="menuHoraInicio" aria-labelledby="btnHoraInicio"></ul>
                             </div>
                         </div>
@@ -367,7 +415,6 @@
                                 <button class="btn btn-dropdown-select dropdown-toggle" type="button" id="btnHoraFim" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span id="labelHoraFim" class="text-muted">Selecione...</span>
                                 </button>
-                                <!-- Opções geradas por JavaScript (07:30 a 19:00, de 30 em 30 min) -->
                                 <ul class="dropdown-menu dropdown-time-menu" id="menuHoraFim" aria-labelledby="btnHoraFim"></ul>
                             </div>
                         </div>
@@ -394,7 +441,7 @@
     </div>
 </div>
 
-<!-- Modal Próprio de Confirmação de Exclusão (Ampliado e Responsivo) -->
+<!-- Modal Confirmação Exclusão -->
 <div class="modal fade" id="modalConfirmarExclusaoReserva" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 440px; width: 92%;">
         <div class="modal-content border-0 shadow-lg rounded-xl">
@@ -410,7 +457,6 @@
                 <p class="text-muted text-xs mb-0" id="textoDetalhesExclusao">Esta ação não poderá ser desfeita.</p>
             </div>
 
-            <!-- Footer Responsivo: Lado a Lado no Desktop / Empilhado no Mobile -->
             <div class="modal-footer border-0 d-flex flex-column flex-sm-row justify-content-center align-items-stretch align-items-sm-center gap-2 pt-0 pb-4 px-4">
                 <form id="formConfirmarExclusaoModal" method="POST" action="" class="w-100 w-sm-auto m-0">
                     {% csrf_token %}
@@ -429,7 +475,6 @@
 
 {% block extra_js %}
 <script>
-    /* URL de exclusão gerada pelo Django (pk 0 é só um marcador, trocado pelo id real) */
     const URL_EXCLUIR_RESERVA = "{% url 'excluir_reserva_sala' 0 %}";
 
     /* ---------- Horários ---------- */
@@ -500,7 +545,6 @@
 
     document.getElementById('modalNovaReserva').addEventListener('hidden.bs.modal', resetarModal);
 
-    /* Impede salvar sem horários (os campos são hidden e o navegador não os valida) */
     document.getElementById('formReserva').addEventListener('submit', function (e) {
         if (!document.getElementById('input_hora_inicio').value || !document.getElementById('input_hora_fim').value) {
             e.preventDefault();
@@ -554,7 +598,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        /* Após excluir, a view redireciona para #gestao: abre a aba de administração */
         if (window.location.hash === '#gestao') {
             const abaGestao = document.getElementById('gestao-tab');
             if (abaGestao) {

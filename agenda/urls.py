@@ -30,6 +30,11 @@ from .views.assessoramento_admin_views import (
     baixar_planilha_assessoramento,
     excluir_resposta_assessoramento,
 )
+from .views.tutorial_views import (
+    lista_tutoriais,
+    detalhe_tutorial,
+    salvar_progresso_tutorial,
+)
 
 urlpatterns = [
     # Autenticação
@@ -61,6 +66,11 @@ urlpatterns = [
     path("assessoramento/<int:pk>/editar/", assessoramento_editar, name="assessoramento_editar"),
     path("assessoramento/visita/<int:pk>/concluir/", concluir_visita_tecnica, name="concluir_visita_tecnica"),
     path("assessoramento/visita/<int:pk>/cancelar/", cancelar_visita_tecnica, name="cancelar_visita_tecnica"),
+
+    # Tutoriais e Simulador de Atendimento
+    path("tutoriais/", lista_tutoriais, name="tutoriais"),
+    path("tutoriais/<slug:slug>/", detalhe_tutorial, name="tutorial_detalhe"),
+    path("tutoriais/<slug:slug>/salvar-progresso/", salvar_progresso_tutorial, name="salvar_progresso_tutorial"),
 
     # Painel do Administrador
     path("painel-admin/", painel_admin, name="painel_admin"),
