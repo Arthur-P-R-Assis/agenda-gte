@@ -15,13 +15,45 @@
     .card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
     .obs-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 8px; color: #92400e; font-size: 0.9rem; }
-    
+
     .table-gte { width: 100%; border-collapse: collapse; min-width: 600px; }
     .table-gte th { text-align: left; padding: 10px 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
     .table-gte td { padding: 12px 14px; border-bottom: 1px solid #f3f4f6; font-size: 0.85rem; color: #374151; vertical-align: middle; }
     .table-gte tr:last-child td { border-bottom: none; }
-    
+
     .badge-tipo { padding: 3px 8px; border-radius: 16px; font-weight: 600; font-size: 0.725rem; display: inline-block; }
+
+    /* Botões de ação: sempre lado a lado, mesmo tamanho, nunca empilham */
+    .acoes { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; }
+    .acoes .btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 34px; height: 34px; padding: 0; margin: 0 !important; flex-shrink: 0;
+    }
+
+    /* Botão "Adicionar atividade": texto num único bloco (sem gap extra) */
+    .btn-add-label { display: inline-flex; align-items: center; white-space: nowrap; }
+
+    /* ---------- DESKTOP / TABLET ----------
+       Colunas "curtas" (tipo, período, ações) nunca quebram linha.
+       Colunas "longas" (funcionário, local, descrição) quebram com
+       largura mínima, e a tabela rola na horizontal se faltar espaço. */
+    @media (min-width: 640px) {
+        .table-gte { min-width: 820px; }
+
+        .table-gte td[data-label="Tipo"],
+        .table-gte td[data-label="Período"],
+        .table-gte th:last-child,
+        .table-gte td.col-acoes { white-space: nowrap; }
+
+        .table-gte td[data-label="Tipo"] .badge-tipo { white-space: nowrap; }
+
+        .table-gte td[data-label="Funcionário"] { min-width: 170px; }
+        .table-gte td[data-label="Local"]       { min-width: 180px; }
+        .table-gte td[data-label="Descrição"]   { min-width: 220px; }
+
+        /* coluna de ações ocupa só o necessário */
+        .table-gte td.col-acoes, .table-gte th:last-child { width: 1%; }
+    }
 
     @media (max-width: 639.98px) {
         .agenda-header {
@@ -185,7 +217,8 @@
     <div class="card-title">
         <span class="title-nowrap"><i class="bi bi-list-task text-primary me-2"></i> Atividades do dia</span>
         <a href="{% url 'adicionar_atividade' %}?data={{ data|date:'Y-m-d' }}&next={{ request.get_full_path|urlencode }}" class="btn-primary-gte text-sm" aria-label="Adicionar atividade">
-            <i class="bi bi-plus-lg"></i> Adicionar<span class="hide-xs">&nbsp;atividade</span>
+            <i class="bi bi-plus-lg"></i>
+            <span class="btn-add-label">Adicionar<span class="hide-xs">&nbsp;atividade</span></span>
         </a>
     </div>
 
@@ -225,9 +258,11 @@
                         </td>
                         <td data-label="Local">{{ atividade.local|default:"—" }}</td>
                         <td data-label="Descrição">{{ atividade.descricao|default:"—" }}</td>
-                        <td class="text-end">
-                            <a href="{% url 'editar_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                            <a href="{% url 'excluir_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                        <td class="col-acoes text-end">
+                            <div class="acoes">
+                                <a href="{% url 'editar_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_atividade' atividade.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -280,9 +315,11 @@
                             </span>
                         </td>
                         <td data-label="Descrição">{{ evento.descricao|default:"—" }}</td>
-                        <td class="text-end">
-                            <a href="{% url 'editar_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                            <a href="{% url 'excluir_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                        <td class="col-acoes text-end">
+                            <div class="acoes">
+                                <a href="{% url 'editar_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-dark" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_atividade' evento.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-light border text-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
