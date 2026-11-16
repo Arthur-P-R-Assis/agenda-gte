@@ -8,7 +8,7 @@ class ZabbixAPIError(Exception):
     pass
 
 
-def _zabbix_rpc(method: str, params: dict):
+def _zabbix_rpc(method: str, params: dict, timeout: int = 15):
     """Executa uma chamada JSON-RPC autenticada na API do Zabbix."""
     headers = {
         "Content-Type": "application/json-rpc",
@@ -26,7 +26,7 @@ def _zabbix_rpc(method: str, params: dict):
             settings.ZABBIX_URL,
             json=payload,
             headers=headers,
-            timeout=10,
+            timeout=timeout,
         )
         response.raise_for_status()
         data = response.json()
@@ -344,6 +344,7 @@ def testar_ping_host(hostid: str) -> dict:
                     "scriptid": script_ping["scriptid"],
                     "hostid": str(hostid),
                 },
+                timeout=25,
             )
             if execucao.get("response") == "success":
                 saida_ping = (execucao.get("value") or "").strip()
@@ -363,17 +364,20 @@ def testar_ping_host(hostid: str) -> dict:
 
     metricas = {}
     for item in itens:
-        chave = item.get("key_", "")
+        chave = (item.get("key_") or "").strip().lower()
         valor = item.get("lastvalue")
-        if chave == "icmpping":
-            metricas["ativo"] = valor == "1"
-        elif chave == "icmppingsec" and valor is not None:
+        if valor is None:
+            continue
+
+        if chave == "icmpping" or chave.startswith("icmpping["):
+            metricas["ativo"] = str(valor) == "1"
+        elif chave == "icmppingsec" or chave.startswith("icmppingsec["):
             try:
                 ms = float(valor) * 1000 if item.get("units") == "s" else float(valor)
                 metricas["latencia_ms"] = round(ms, 2)
             except ValueError:
                 pass
-        elif chave == "icmppingloss" and valor is not None:
+        elif chave == "icmppingloss" or chave.startswith("icmppingloss["):
             try:
                 metricas["perda_pct"] = round(float(valor), 1)
             except ValueError:

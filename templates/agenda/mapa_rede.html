@@ -99,7 +99,7 @@
     }
 
     .zabbix-btn:disabled {
-        opacity: 0.6;
+        opacity: 0.7;
         cursor: not-allowed;
     }
 
@@ -112,6 +112,21 @@
     .zabbix-btn-primary:hover:not(:disabled) {
         background: #1d4ed8;
         border-color: #1d4ed8;
+    }
+
+    .zbx-spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        display: inline-block;
+        animation: zbxSpin 0.7s linear infinite;
+        flex-shrink: 0;
+    }
+
+    @keyframes zbxSpin {
+        to { transform: rotate(360deg); }
     }
 
     .zabbix-status-pill {
@@ -351,6 +366,16 @@
         margin-bottom: 16px;
     }
 
+    .zbx-ping-loading {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e40af;
+        font-size: 0.85rem;
+    }
+
     .zbx-ping-terminal {
         margin-top: 10px;
         padding: 12px;
@@ -489,6 +514,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let zoomAtual = ZOOM_PADRAO;
     let primeiraCarga = true;
     let elementoSelecionadoId = null;
+    let hostSelecionadoId = null;
+    const pingsEmAndamento = new Set();
     const resultadosPingCache = new Map();
     const dimensoesIconesCache = new Map();
 
@@ -502,6 +529,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return el;
     }
 
+    function escapeHtml(texto) {
+        return String(texto ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function abrirModal() {
         modalBackdrop.classList.add('aberto');
         document.body.style.overflow = 'hidden';
@@ -511,6 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modalBackdrop.classList.remove('aberto');
         document.body.style.overflow = '';
         elementoSelecionadoId = null;
+        hostSelecionadoId = null;
     }
 
     btnFecharX.addEventListener('click', fecharModal);
@@ -577,57 +614,109 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    async function executarPing(hostid, btnEl, containerEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = 'Pingando...';
-        containerEl.innerHTML = `<p style="font-size: 0.85rem; color: #6b7280; margin: 10px 0 0;">Executando teste ICMP via Zabbix...</p>`;
+    function htmlCarregandoPing() {
+        return `<div class="zbx-ping-loading">Executando teste ICMP via Zabbix, aguarde...</div>`;
+    }
+
+    function setBotaoPingCarregando(btnEl, carregando) {
+        if (!btnEl) return;
+        btnEl.disabled = carregando;
+        btnEl.innerHTML = carregando
+            ? `<span class="zbx-spinner" aria-hidden="true"></span> Pingando...`
+            : 'Testar Ping';
+    }
+
+    async function executarPing(hostid) {
+        const hid = String(hostid);
+        if (pingsEmAndamento.has(hid)) return;
+
+        pingsEmAndamento.add(hid);
+
+        const btnInicial = document.getElementById('btn-testar-ping');
+        const containerInicial = document.getElementById('resultado-ping');
+        setBotaoPingCarregando(btnInicial, true);
+        if (containerInicial) {
+            containerInicial.innerHTML = htmlCarregandoPing();
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
 
         try {
-            const url = `{% url 'mapa_rede_ping' %}?hostid=${encodeURIComponent(hostid)}`;
-            const resp = await fetch(url);
-            const json = await resp.json();
+            const url = `{% url 'mapa_rede_ping' %}?hostid=${encodeURIComponent(hid)}`;
+            const resp = await fetch(url, {
+                headers: { 'Accept': 'application/json' },
+                signal: controller.signal,
+            });
+
+            let json;
+            try {
+                json = await resp.json();
+            } catch {
+                throw new Error('Resposta inválida do servidor ao executar o ping. Tente atualizar a página.');
+            }
 
             if (!resp.ok || !json.ok) {
                 throw new Error(json.erro || 'Falha ao executar o ping.');
             }
 
-            const { saida_terminal, metricas } = json.resultado;
+            const { saida_terminal, metricas } = json.resultado || {};
             let html = '';
 
-            if (metricas && typeof metricas.ativo === 'boolean') {
-                const badgeClass = metricas.ativo ? 'zbx-badge-ok' : 'zbx-badge-problem';
-                const statusTxt = metricas.ativo ? 'Ping OK (Respondendo)' : 'Sem resposta ICMP';
+            if (metricas && (typeof metricas.ativo === 'boolean' || metricas.latencia_ms !== undefined || metricas.perda_pct !== undefined)) {
                 const extras = [];
                 if (metricas.latencia_ms !== undefined) extras.push(`Latência: <strong>${metricas.latencia_ms} ms</strong>`);
                 if (metricas.perda_pct !== undefined) extras.push(`Perda: <strong>${metricas.perda_pct}%</strong>`);
 
+                let badgeHtml = '';
+                if (typeof metricas.ativo === 'boolean') {
+                    const badgeClass = metricas.ativo ? 'zbx-badge-ok' : 'zbx-badge-problem';
+                    const statusTxt = metricas.ativo ? 'Ping OK (Respondendo)' : 'Sem resposta ICMP';
+                    badgeHtml = `<span class="zbx-badge ${badgeClass}">${statusTxt}</span>`;
+                }
+
                 html += `
                     <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem;">
-                        <span class="zbx-badge ${badgeClass}">${statusTxt}</span>
+                        ${badgeHtml}
                         ${extras.join(' &bull; ')}
                     </div>
                 `;
             }
 
             if (saida_terminal) {
-                html += `<pre class="zbx-ping-terminal">${saida_terminal}</pre>`;
+                html += `<pre class="zbx-ping-terminal">${escapeHtml(saida_terminal)}</pre>`;
             }
 
-            resultadosPingCache.set(hostid, html);
-            containerEl.innerHTML = html;
+            if (!html) {
+                html = `<div class="zbx-ping-loading">Teste concluído, mas o Zabbix não retornou saída detalhada para este host.</div>`;
+            }
+
+            resultadosPingCache.set(hid, html);
         } catch (err) {
-            const erroHtml = `<div class="zbx-alerta-item" style="margin-top: 10px;">${err.message}</div>`;
-            resultadosPingCache.set(hostid, erroHtml);
-            containerEl.innerHTML = erroHtml;
+            const msg = err.name === 'AbortError'
+                ? 'Tempo limite excedido ao aguardar resposta do ping no Zabbix.'
+                : (err.message || 'Falha ao executar o ping.');
+            const erroHtml = `<div class="zbx-alerta-item" style="margin-top: 10px;">${escapeHtml(msg)}</div>`;
+            resultadosPingCache.set(hid, erroHtml);
         } finally {
-            btnEl.disabled = false;
-            btnEl.textContent = 'Testar Ping';
+            clearTimeout(timeoutId);
+            pingsEmAndamento.delete(hid);
+
+            if (modalBackdrop.classList.contains('aberto') && hostSelecionadoId === hid) {
+                const btnAtual = document.getElementById('btn-testar-ping');
+                const containerAtual = document.getElementById('resultado-ping');
+                setBotaoPingCarregando(btnAtual, false);
+                if (containerAtual) {
+                    containerAtual.innerHTML = resultadosPingCache.get(hid) || '';
+                }
+            }
         }
     }
 
     function renderizarDetalhes(el, deveAbrirModal = true) {
         if (!el) return;
         elementoSelecionadoId = el.id;
+        hostSelecionadoId = el.host ? String(el.host.hostid) : null;
 
         const labelsStatus = {
             ok: ['Operacional', 'zbx-badge-ok'],
@@ -645,28 +734,32 @@ document.addEventListener('DOMContentLoaded', () => {
         let html = '';
 
         if (el.host) {
-            const pingAnterior = resultadosPingCache.get(el.host.hostid) || '';
+            const hid = String(el.host.hostid);
+            const emExecucao = pingsEmAndamento.has(hid);
+            const conteudoPing = emExecucao
+                ? htmlCarregandoPing()
+                : (resultadosPingCache.get(hid) || '');
             const ipTexto = el.host.ip || 'Não informado';
             html += `
                 <div class="zbx-info-grid">
                     <div class="zbx-info-row">
                         <span class="zbx-info-label">Host Zabbix:</span>
-                        <span class="zbx-info-value">${el.host.nome}</span>
+                        <span class="zbx-info-value">${escapeHtml(el.host.nome)}</span>
                     </div>
                     <div class="zbx-info-row">
                         <span class="zbx-info-label">Endereço IP:</span>
                         <span class="zbx-info-value">
-                            <span>${ipTexto}</span>
-                            ${el.host.ip ? `<button type="button" class="zbx-copy-btn" id="btn-copiar-ip" data-ip="${el.host.ip}">Copiar</button>` : ''}
+                            <span>${escapeHtml(ipTexto)}</span>
+                            ${el.host.ip ? `<button type="button" class="zbx-copy-btn" id="btn-copiar-ip" data-ip="${escapeHtml(el.host.ip)}">Copiar</button>` : ''}
                         </span>
                     </div>
                 </div>
 
                 <div class="zbx-ping-box">
-                    <button type="button" class="zabbix-btn zabbix-btn-primary" id="btn-testar-ping">
-                        Testar Ping
+                    <button type="button" class="zabbix-btn zabbix-btn-primary" id="btn-testar-ping" ${emExecucao ? 'disabled' : ''}>
+                        ${emExecucao ? '<span class="zbx-spinner" aria-hidden="true"></span> Pingando...' : 'Testar Ping'}
                     </button>
-                    <div id="resultado-ping">${pingAnterior}</div>
+                    <div id="resultado-ping">${conteudoPing}</div>
                 </div>
             `;
         }
@@ -674,7 +767,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el.problemas && el.problemas.length > 0) {
             html += `<div style="margin-top: 6px;"><strong style="font-size: 0.88rem;">Alertas ativos (${el.problemas.length}):</strong>`;
             el.problemas.forEach(p => {
-                html += `<div class="zbx-alerta-item">${p.descricao}</div>`;
+                html += `<div class="zbx-alerta-item">${escapeHtml(p.descricao)}</div>`;
             });
             html += `</div>`;
         } else if (el.host) {
@@ -695,9 +788,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btnPing = document.getElementById('btn-testar-ping');
-        const resPing = document.getElementById('resultado-ping');
-        if (btnPing && resPing && el.host) {
-            btnPing.addEventListener('click', () => executarPing(el.host.hostid, btnPing, resPing));
+        if (btnPing && el.host) {
+            btnPing.addEventListener('click', () => executarPing(el.host.hostid));
         }
 
         if (deveAbrirModal) {
@@ -902,7 +994,9 @@ document.addEventListener('DOMContentLoaded', () => {
     async function carregarDados(forcar = false) {
         const url = `{% url 'mapa_rede_dados' %}${forcar ? '?refresh=1' : ''}`;
         try {
-            const resp = await fetch(url);
+            const resp = await fetch(url, {
+                headers: { 'Accept': 'application/json' },
+            });
             const json = await resp.json();
 
             if (!resp.ok || !json.ok) {
