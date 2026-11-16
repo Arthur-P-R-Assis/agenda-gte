@@ -125,6 +125,17 @@
         flex-shrink: 0;
     }
 
+    .zbx-spinner-dark {
+        width: 14px;
+        height: 14px;
+        border: 2px solid #cbd5e1;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        display: inline-block;
+        animation: zbxSpin 0.7s linear infinite;
+        flex-shrink: 0;
+    }
+
     @keyframes zbxSpin {
         to { transform: rotate(360deg); }
     }
@@ -136,6 +147,9 @@
         background: #f3f4f6;
         border-radius: 999px;
         white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
     }
 
     .zabbix-canvas-wrapper {
@@ -151,6 +165,55 @@
         height: calc(100dvh - 150px);
         min-height: 500px;
         box-sizing: border-box;
+    }
+
+    /* Overlay de carregamento inicial */
+    .zbx-loading-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+        background:
+            radial-gradient(#e2e8f0 1px, transparent 1px),
+            linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        background-size: 22px 22px, 100% 100%;
+        transition: opacity 0.22s ease;
+    }
+
+    .zbx-loading-overlay.oculto {
+        opacity: 0;
+        pointer-events: none;
+        display: none;
+    }
+
+    .zbx-loading-ring {
+        width: 48px;
+        height: 48px;
+        border: 4px solid #dbeafe;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: zbxSpin 0.85s linear infinite;
+    }
+
+    .zbx-loading-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .zbx-loading-sub {
+        margin: 0;
+        max-width: 340px;
+        font-size: 0.85rem;
+        color: #64748b;
+        line-height: 1.4;
     }
 
     #mapa-svg {
@@ -454,7 +517,9 @@
     <div class="zabbix-topbar">
         <div class="zabbix-title-group">
             <h1 id="mapa-titulo">Mapa de Rede</h1>
-            <span class="zabbix-status-pill" id="ultima-atualizacao">Carregando...</span>
+            <span class="zabbix-status-pill" id="ultima-atualizacao">
+                <span class="zbx-spinner-dark" aria-hidden="true"></span> Carregando mapa...
+            </span>
         </div>
 
         <div class="zabbix-controls">
@@ -470,6 +535,12 @@
     <div class="zbx-erro-banner" id="erro-banner"></div>
 
     <div class="zabbix-canvas-wrapper" id="canvas-wrapper">
+        <div class="zbx-loading-overlay" id="mapa-loading-overlay">
+            <div class="zbx-loading-ring" aria-hidden="true"></div>
+            <p class="zbx-loading-title">Carregando topologia de rede...</p>
+            <p class="zbx-loading-sub">Consultando equipamentos, enlaces e status de conectividade no Zabbix.</p>
+        </div>
+
         <svg id="mapa-svg" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
 </div>
@@ -496,10 +567,12 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const canvasWrapper = document.getElementById('canvas-wrapper');
+    const loadingOverlay = document.getElementById('mapa-loading-overlay');
     const svg = document.getElementById('mapa-svg');
     const statusEl = document.getElementById('ultima-atualizacao');
     const erroBanner = document.getElementById('erro-banner');
     const btnZoomReset = document.getElementById('btn-zoom-reset');
+    const btnRefresh = document.getElementById('btn-refresh');
 
     const modalBackdrop = document.getElementById('modal-equipamento');
     const modalTituloEl = document.getElementById('modal-equip-titulo');
@@ -509,10 +582,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnFecharRodape = document.getElementById('btn-fechar-modal-rodape');
 
     const ZOOM_PADRAO = 1.25;
+    const STORAGE_KEY_MAPA = 'zbx_mapa_rede_cache_v1';
     let larguraView = 0;
     let alturaView = 0;
     let zoomAtual = ZOOM_PADRAO;
     let primeiraCarga = true;
+    let mapaJaRenderizado = false;
     let elementoSelecionadoId = null;
     let hostSelecionadoId = null;
     const pingsEmAndamento = new Set();
@@ -536,6 +611,12 @@ document.addEventListener('DOMContentLoaded', () => {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function esconderLoadingOverlay() {
+        if (loadingOverlay && !loadingOverlay.classList.contains('oculto')) {
+            loadingOverlay.classList.add('oculto');
+        }
     }
 
     function abrirModal() {
@@ -981,6 +1062,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         svg.appendChild(grupoNos);
 
+        mapaJaRenderizado = true;
+        esconderLoadingOverlay();
+
         if (primeiraCarga) {
             primeiraCarga = false;
             irParaTopoEsquerdo();
@@ -991,7 +1075,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Exibe instantaneamente a topologia salva na sessão enquanto busca os dados atualizados
+    async function restaurarCacheLocal() {
+        try {
+            const bruto = sessionStorage.getItem(STORAGE_KEY_MAPA);
+            if (!bruto) return;
+            const mapaCache = JSON.parse(bruto);
+            if (mapaCache && Array.isArray(mapaCache.elementos)) {
+                await renderizarMapa(mapaCache);
+                statusEl.innerHTML = `<span class="zbx-spinner-dark" aria-hidden="true"></span> Sincronizando status...`;
+            }
+        } catch {
+            // Ignora falhas de leitura do sessionStorage
+        }
+    }
+
     async function carregarDados(forcar = false) {
+        if (forcar && btnRefresh) {
+            btnRefresh.disabled = true;
+            btnRefresh.innerHTML = `<span class="zbx-spinner-dark" aria-hidden="true"></span> Atualizando...`;
+        }
+
         const url = `{% url 'mapa_rede_dados' %}${forcar ? '?refresh=1' : ''}`;
         try {
             const resp = await fetch(url, {
@@ -1006,12 +1110,26 @@ document.addEventListener('DOMContentLoaded', () => {
             erroBanner.style.display = 'none';
             await renderizarMapa(json.mapa);
 
+            try {
+                sessionStorage.setItem(STORAGE_KEY_MAPA, JSON.stringify(json.mapa));
+            } catch {
+                // Ignora se exceder a cota do sessionStorage
+            }
+
             const agora = new Date().toLocaleTimeString('pt-BR');
             statusEl.textContent = `Atualizado às ${agora}`;
         } catch (err) {
+            if (!mapaJaRenderizado) {
+                esconderLoadingOverlay();
+            }
             erroBanner.textContent = err.message;
             erroBanner.style.display = 'block';
             statusEl.textContent = 'Falha na atualização';
+        } finally {
+            if (btnRefresh) {
+                btnRefresh.disabled = false;
+                btnRefresh.textContent = 'Atualizar agora';
+            }
         }
     }
 
@@ -1029,9 +1147,13 @@ document.addEventListener('DOMContentLoaded', () => {
         aplicarZoom(ZOOM_PADRAO);
         irParaTopoEsquerdo();
     });
-    document.getElementById('btn-refresh').addEventListener('click', () => carregarDados(true));
+    btnRefresh.addEventListener('click', () => carregarDados(true));
 
-    carregarDados();
+    (async () => {
+        await restaurarCacheLocal();
+        await carregarDados(false);
+    })();
+
     setInterval(() => carregarDados(false), 20000);
 });
 </script>

@@ -1,7 +1,11 @@
 # agenda/services/zabbix_service.py
+from concurrent.futures import ThreadPoolExecutor
+
 import requests
 from django.conf import settings
 from django.core.cache import cache
+
+_http_session = requests.Session()
 
 
 class ZabbixAPIError(Exception):
@@ -9,7 +13,7 @@ class ZabbixAPIError(Exception):
 
 
 def _zabbix_rpc(method: str, params: dict, timeout: int = 15):
-    """Executa uma chamada JSON-RPC autenticada na API do Zabbix."""
+    """Executa uma chamada JSON-RPC autenticada na API do Zabbix reaproveitando a conexão."""
     headers = {
         "Content-Type": "application/json-rpc",
         "Authorization": f"Bearer {settings.ZABBIX_API_TOKEN}",
@@ -22,7 +26,7 @@ def _zabbix_rpc(method: str, params: dict, timeout: int = 15):
     }
 
     try:
-        response = requests.post(
+        response = _http_session.post(
             settings.ZABBIX_URL,
             json=payload,
             headers=headers,
@@ -114,6 +118,39 @@ def _obter_icones_base64(icon_ids: set[str]) -> dict[str, str]:
     return mapa_icones
 
 
+def _buscar_hosts(host_ids: set[str]) -> list[dict]:
+    if not host_ids:
+        return []
+    return _zabbix_rpc(
+        "host.get",
+        {
+            "hostids": list(host_ids),
+            "output": ["hostid", "host", "name", "status", "maintenance_status"],
+            "selectInterfaces": ["ip", "dns", "main"],
+        },
+    )
+
+
+def _buscar_triggers(host_ids: set[str]) -> list[dict]:
+    if not host_ids:
+        return []
+    return _zabbix_rpc(
+        "trigger.get",
+        {
+            "hostids": list(host_ids),
+            "output": ["triggerid", "description", "priority", "lastchange"],
+            "selectHosts": ["hostid"],
+            "selectItems": ["key_", "lastvalue"],
+            "filter": {"value": 1},
+            "min_severity": 2,
+            "monitored": True,
+            "skipDependent": True,
+            "sortfield": "priority",
+            "sortorder": "DESC",
+        },
+    )
+
+
 def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = False) -> dict:
     """Retorna toda a topologia, ícones e status em tempo real do mapa."""
     map_id = str(sysmapid or settings.ZABBIX_MAP_ID)
@@ -160,67 +197,49 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 if item.get("hostid"):
                     host_ids.add(item["hostid"])
 
-    # 3. Busca detalhes dos hosts (nome visível, IP e manutenção)
+    # 3. Busca hosts, triggers e ícones em paralelo para acelerar o carregamento
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        fut_hosts = executor.submit(_buscar_hosts, host_ids)
+        fut_triggers = executor.submit(_buscar_triggers, host_ids)
+        fut_icones = executor.submit(_obter_icones_base64, icon_ids)
+
+        hosts = fut_hosts.result()
+        triggers = fut_triggers.result()
+        icones = fut_icones.result()
+
+    # 4. Organiza detalhes dos hosts (nome visível, IP e manutenção)
     hosts_info = {}
-    if host_ids:
-        hosts = _zabbix_rpc(
-            "host.get",
-            {
-                "hostids": list(host_ids),
-                "output": ["hostid", "host", "name", "status", "maintenance_status"],
-                "selectInterfaces": ["ip", "dns", "main"],
-            },
-        )
-        for h in hosts:
-            interfaces = h.get("interfaces", [])
-            ip_principal = next((i["ip"] for i in interfaces if i.get("main") == "1"), "")
-            if not ip_principal and interfaces:
-                ip_principal = interfaces[0].get("ip", "")
+    for h in hosts:
+        interfaces = h.get("interfaces", [])
+        ip_principal = next((i["ip"] for i in interfaces if i.get("main") == "1"), "")
+        if not ip_principal and interfaces:
+            ip_principal = interfaces[0].get("ip", "")
 
-            hosts_info[h["hostid"]] = {
-                "hostid": h["hostid"],
-                "nome": h.get("name") or h.get("host"),
-                "ip": ip_principal,
-                "desabilitado": h.get("status") == "1",
-                "manutencao": h.get("maintenance_status") == "1",
-            }
+        hosts_info[h["hostid"]] = {
+            "hostid": h["hostid"],
+            "nome": h.get("name") or h.get("host"),
+            "ip": ip_principal,
+            "desabilitado": h.get("status") == "1",
+            "manutencao": h.get("maintenance_status") == "1",
+        }
 
-    # 4. Busca triggers ativas apenas de perda de ping/internet (ignora portas de switch)
+    # 5. Filtra triggers ativas apenas de perda de ping/internet (ignora portas de switch)
     problemas_por_host: dict[str, list[dict]] = {}
     triggers_ativas_ids: dict[str, dict] = {}
 
-    if host_ids:
-        triggers = _zabbix_rpc(
-            "trigger.get",
-            {
-                "hostids": list(host_ids),
-                "output": ["triggerid", "description", "priority", "lastchange"],
-                "selectHosts": ["hostid"],
-                "selectItems": ["key_", "lastvalue"],
-                "filter": {"value": 1},
-                "min_severity": 2,
-                "monitored": True,
-                "skipDependent": True,
-                "sortfield": "priority",
-                "sortorder": "DESC",
-            },
-        )
-        for tr in triggers:
-            if not _trigger_sem_internet(tr):
-                continue
+    for tr in triggers:
+        if not _trigger_sem_internet(tr):
+            continue
 
-            triggers_ativas_ids[tr["triggerid"]] = tr
-            for h in tr.get("hosts", []):
-                problemas_por_host.setdefault(h["hostid"], []).append(
-                    {
-                        "triggerid": tr["triggerid"],
-                        "descricao": tr["description"],
-                        "severidade": int(tr.get("priority", 0)),
-                    }
-                )
-
-    # 5. Baixa os ícones em Base64
-    icones = _obter_icones_base64(icon_ids)
+        triggers_ativas_ids[tr["triggerid"]] = tr
+        for h in tr.get("hosts", []):
+            problemas_por_host.setdefault(h["hostid"], []).append(
+                {
+                    "triggerid": tr["triggerid"],
+                    "descricao": tr["description"],
+                    "severidade": int(tr.get("priority", 0)),
+                }
+            )
 
     # 6. Monta os nós formatados para o frontend
     elementos_formatados = []
@@ -311,7 +330,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
         "links": links_formatados,
     }
 
-    cache.set(cache_key, resultado, timeout=20)
+    cache.set(cache_key, resultado, timeout=25)
     return resultado
 
 
