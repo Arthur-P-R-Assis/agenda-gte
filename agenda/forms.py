@@ -115,8 +115,17 @@ class AssessoramentoForm(forms.ModelForm):
                 format="%Y-%m-%d",
                 attrs={"type": "date", "class": "form-control"},
             ),
-            "outro": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "Outro (descreva)", "maxlength": 255}
+            "outro": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 6,
+                    "placeholder": (
+                        "Ex.:\n"
+                        "PLANEJAMENTO WEB - LANÇAMENTO DE DADOS POR PERÍODO\n\n"
+                        "Equipamento: Chromebook\n\n"
+                        "Período de 03/11 à 10/11"
+                    ),
+                }
             ),
         }
 

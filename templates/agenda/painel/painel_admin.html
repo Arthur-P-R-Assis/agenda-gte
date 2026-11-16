@@ -590,7 +590,7 @@
                                         {{ resp.unidade|default:"—" }}
                                     </td>
                                     <td data-label="Origem"><span class="badge bg-light text-dark border">{{ resp.origem }}</span></td>
-                                    <td data-label="Demandas" style="max-width: 260px;" class="text-truncate text-xs">{{ resp.descricao_texto }}</td>
+                                    <td data-label="Demandas" style="max-width: 320px; white-space: normal; line-height: 1.4;" class="text-xs">{{ resp.descricao_texto|linebreaksbr }}</td>
                                     <td data-label="Servidor" class="small text-muted text-nowrap">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
                                     <td class="text-end text-nowrap">
                                         <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>

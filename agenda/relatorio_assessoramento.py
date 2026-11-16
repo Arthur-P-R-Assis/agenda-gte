@@ -80,7 +80,7 @@ PT_POR_CM = 28.3465
 
 
 # ---------------------------------------------------------------------------
-# Utilitários de estilo
+# Utilitários de estilo e texto
 # ---------------------------------------------------------------------------
 def _f(tam=10, negrito=False, cor=COR_TEXTO, italico=False, sublinhado=None):
     return Font(name="Calibri", size=tam, bold=negrito, italic=italico, color=cor, underline=sublinhado)
@@ -98,12 +98,44 @@ BORDA_LINHA = Border(bottom=_lado())
 BORDA_TOTAL = Border(top=_lado("thin", "D97706"), bottom=_lado("double", "D97706"))
 
 
+def _normalizar_quebras(texto):
+    """Padroniza quebras de linha para \\n evitando artefatos (_x000D_) no Excel."""
+    if texto is None:
+        return ""
+    return str(texto).replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def _descricao_formatada(r):
+    """Monta a descrição preservando cada demanda e todos os parágrafos/linhas em branco de 'outro'."""
+    demandas = [
+        _normalizar_quebras(d)
+        for d in (r.demandas or [])
+        if d and str(d).strip()
+    ]
+    outro = _normalizar_quebras(getattr(r, "outro", ""))
+
+    if demandas or outro:
+        if outro:
+            demandas = [
+                d for d in demandas
+                if not d.casefold().startswith("outras demandas")
+            ]
+        blocos = []
+        if demandas:
+            blocos.append("\n".join(demandas))
+        if outro:
+            blocos.append(outro)
+        return "\n\n".join(blocos)
+
+    return _normalizar_quebras(getattr(r, "descricao_texto", ""))
+
+
 def _altura_texto(texto, largura_col, minimo=22):
     """Estima a altura (pt) de uma linha com texto quebrado, para os gráficos não colidirem."""
-    texto = "" if texto is None else str(texto)
+    texto = _normalizar_quebras(texto)
     por_linha = max(int(largura_col * 1.05), 1)
     linhas = sum(max(1, ceil(len(p) / por_linha)) for p in texto.split("\n"))
-    return max(minimo, linhas * 13.5 + 8)
+    return max(minimo, linhas * 14.5 + 10)
 
 
 def _linha_fim_grafico(ws, lin_ini, altura_cm):
@@ -138,12 +170,12 @@ def _contar(rotulos):
 def _demandas_da_resposta(r):
     itens = list(r.demandas or [])
     if r.outro:
-        itens.append(r.outro)
+        itens.append(_normalizar_quebras(r.outro))
     origem = _rotulo(r.origem, "").casefold()
     prefixos = tuple(p.casefold() for p in DEMANDAS_IGNORAR_PREFIXOS)
     saida = []
     for item in itens:
-        texto = str(item or "").strip()
+        texto = _normalizar_quebras(item)
         chave = texto.casefold()
         if not texto or (prefixos and chave.startswith(prefixos)) or (origem and chave == origem):
             continue
@@ -340,7 +372,6 @@ def _grafico_barras(ws, titulo, col_cat, col_val, lin_ini, lin_fim, largura, alt
     s.invertIfNegative = False
     _rotulos_valor(s)
 
-    # Eixo de valores oculto (os números já estão sobre as barras) e sem grade: visual limpo
     ch.y_axis.delete = True
     ch.y_axis.majorGridlines = None
     ch.y_axis.scaling.min = 0
@@ -352,7 +383,7 @@ def _grafico_barras(ws, titulo, col_cat, col_val, lin_ini, lin_fim, largura, alt
     ch.x_axis.txPr = _txt(900, False, "374151")
     ch.x_axis.spPr = GraphicalProperties(ln=LineProperties(solidFill="D1D5DB", w=9525))
     if horizontal:
-        ch.x_axis.scaling.orientation = "maxMin"  # maior valor no topo
+        ch.x_axis.scaling.orientation = "maxMin"
         ch.plot_area.layout = Layout(manualLayout=ManualLayout(
             layoutTarget="inner", xMode="edge", yMode="edge", x=0.42, y=0.15, w=0.52, h=0.80))
     return ch
@@ -409,7 +440,7 @@ def _escrever_listagem(ws, lin_cab, respostas):
             _rotulo(r.unidade, ROTULO_SEM_UNIDADE),
             r.data,
             _rotulo(r.origem, ROTULO_SEM_ORIGEM),
-            r.descricao_texto or "",
+            _descricao_formatada(r),
         ]
         zebra = _fundo(COR_ZEBRA) if i % 2 == 0 else None
         for col, valor in enumerate(valores, start=1):
@@ -418,8 +449,12 @@ def _escrever_listagem(ws, lin_cab, respostas):
             c.border = BORDA_LINHA
             if zebra:
                 c.fill = zebra
-            c.alignment = Alignment(horizontal="center" if col in (1, 3) else "left", vertical="center",
-                                    wrap_text=(col in (2, 4, 5)), indent=1 if col not in (1, 3) else 0)
+            c.alignment = Alignment(
+                horizontal="center" if col in (1, 3) else "left",
+                vertical="top" if col in (2, 4, 5) else "center",
+                wrap_text=(col in (2, 4, 5)),
+                indent=1 if col not in (1, 3) else 0,
+            )
         ws.cell(row=linha, column=1).number_format = "dd/mm/yyyy hh:mm:ss"
         ws.cell(row=linha, column=3).number_format = "dd/mm/yyyy"
         ws.row_dimensions[linha].height = max(
@@ -470,7 +505,6 @@ def _montar_aba_mes(ws, nome_mes, ano, resps, agora):
     _cartao(ws, 4, 5, 5, 5, 5, "Demanda mais frequente",
             demanda_itens[0][0] if demanda_itens else "—", tam=12, separador=True, quebra=True)
 
-    # Resumos (A:D) + gráfico de demandas à direita
     plano_or = _tabela(ws, 8, "Resumo por tipo / origem", ("Tipo / Origem", "Quantidade", "% do mês"),
                        origem_itens, LARGURAS_LISTA[1], total, rotulo_total="Total", pct_total=True)
     ws.row_dimensions[plano_or["ultima"] + 1].height = 14
@@ -488,10 +522,9 @@ def _montar_aba_mes(ws, nome_mes, ano, resps, agora):
             else f"Top {TOP_GRAFICO} demandas — {nome_mes}"
         ch = _grafico_barras(ws, titulo, 2, 3, plano_dem["ini"], plano_dem["ini"] + n - 1,
                              20, alt, horizontal=True)
-        ws.add_chart(ch, f"E8")
+        ws.add_chart(ch, "E8")
         fim_graficos = max(fim_graficos, _linha_fim_grafico(ws, 8, alt))
 
-    # Registros do mês
     lin_lista = fim_graficos + 2
     _secao(ws, lin_lista, 1, 5, "Registros do mês")
     ini, fim = _escrever_listagem(ws, lin_lista + 1, resps)
@@ -636,7 +669,6 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
     if ano is None:
         ano = timezone.localdate().year
 
-    # Considera somente o ano pedido, para que painel, listagem e meses fechem entre si
     todas = [r for r in respostas if r.data and r.data.year == ano]
     por_mes = {m: [] for m in range(1, 13)}
     for r in todas:
@@ -648,7 +680,6 @@ def gerar_xlsx_assessoramento(respostas, ano=None):
     wb.remove(wb.active)
     wb.properties.title = f"Assessoramentos {ano}"
 
-    # Ordem das abas: painel, listagem, janeiro..dezembro
     ws_painel = wb.create_sheet(NOME_PAINEL)
     ws_lista = wb.create_sheet(NOME_LISTAGEM)
     abas_meses = [wb.create_sheet(nome) for nome in MESES_NOMES]

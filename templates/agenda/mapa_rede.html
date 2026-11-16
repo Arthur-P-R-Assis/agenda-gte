@@ -4,15 +4,18 @@
 
 {% block content %}
 <style>
-    main:has(.zabbix-wrapper),
-    .content:has(.zabbix-wrapper),
-    .main-content:has(.zabbix-wrapper),
-    .container:has(.zabbix-wrapper),
-    .container-fluid:has(.zabbix-wrapper) {
+    /* Remove limites de largura e reduz margens laterais dos contêineres pais apenas nesta página */
+    :is(div, main, section):has(.zabbix-wrapper) {
         max-width: 100% !important;
+    }
+
+    :is(div, main, section):has(> .zabbix-wrapper),
+    :is(div, main, section):has(> * > .zabbix-wrapper) {
         width: 100% !important;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
     }
 
     .zabbix-wrapper {
@@ -37,11 +40,11 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px 16px;
-        padding: 12px 18px;
+        padding: 10px 16px;
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         width: 100%;
         box-sizing: border-box;
     }
@@ -73,7 +76,7 @@
     }
 
     .zabbix-btn {
-        padding: 7px 12px;
+        padding: 6px 12px;
         border: 1px solid var(--border);
         background: #fff;
         border-radius: 7px;
@@ -129,9 +132,9 @@
         touch-action: pan-x pan-y;
         position: relative;
         width: 100%;
-        height: calc(100vh - 170px);
-        height: calc(100dvh - 170px);
-        min-height: 460px;
+        height: calc(100vh - 150px);
+        height: calc(100dvh - 150px);
+        min-height: 500px;
         box-sizing: border-box;
     }
 
@@ -198,7 +201,7 @@
     }
 
     .zbx-erro-banner {
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         padding: 12px 16px;
         background: #fef2f2;
         border: 1px solid #fecaca;
@@ -370,13 +373,10 @@
     }
 
     @media (max-width: 768px) {
-        main:has(.zabbix-wrapper),
-        .content:has(.zabbix-wrapper),
-        .main-content:has(.zabbix-wrapper),
-        .container:has(.zabbix-wrapper),
-        .container-fluid:has(.zabbix-wrapper) {
-            padding-left: 8px !important;
-            padding-right: 8px !important;
+        :is(div, main, section):has(> .zabbix-wrapper),
+        :is(div, main, section):has(> * > .zabbix-wrapper) {
+            padding-left: 4px !important;
+            padding-right: 4px !important;
         }
 
         .zabbix-topbar {
@@ -393,9 +393,9 @@
         }
 
         .zabbix-canvas-wrapper {
-            height: calc(100vh - 205px);
-            height: calc(100dvh - 205px);
-            min-height: 380px;
+            height: calc(100vh - 190px);
+            height: calc(100dvh - 190px);
+            min-height: 400px;
         }
     }
 
@@ -435,7 +435,7 @@
         <div class="zabbix-controls">
             <div class="zabbix-zoom-group">
                 <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
-                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar 125% e centralizar">125%</button>
+                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar 125% e voltar ao topo esquerdo">125%</button>
                 <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
             </div>
             <button type="button" class="zabbix-btn" id="btn-refresh">Atualizar agora</button>
@@ -484,11 +484,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnFecharRodape = document.getElementById('btn-fechar-modal-rodape');
 
     const ZOOM_PADRAO = 1.25;
-    let larguraOriginal = 0;
-    let alturaOriginal = 0;
+    let larguraView = 0;
+    let alturaView = 0;
     let zoomAtual = ZOOM_PADRAO;
     let primeiraCarga = true;
-    let ultimosElementos = [];
     let elementoSelecionadoId = null;
     const resultadosPingCache = new Map();
     const dimensoesIconesCache = new Map();
@@ -551,9 +550,9 @@ document.addEventListener('DOMContentLoaded', () => {
         zoomAtual = Math.min(2.5, Math.max(0.3, Number(novoZoom.toFixed(2))));
         btnZoomReset.textContent = `${Math.round(zoomAtual * 100)}%`;
 
-        if (larguraOriginal > 0 && alturaOriginal > 0) {
-            const w = Math.round(larguraOriginal * zoomAtual);
-            const h = Math.round(alturaOriginal * zoomAtual);
+        if (larguraView > 0 && alturaView > 0) {
+            const w = Math.round(larguraView * zoomAtual);
+            const h = Math.round(alturaView * zoomAtual);
             svg.setAttribute('width', w);
             svg.setAttribute('height', h);
             svg.style.width = `${w}px`;
@@ -561,27 +560,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function centralizarMapa() {
-        let alvoX = svg.scrollWidth / 2;
-        let alvoY = svg.scrollHeight / 2;
-
-        if (ultimosElementos.length > 0) {
-            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-            ultimosElementos.forEach(el => {
-                const dim = dimensoesIconesCache.get(el.icone) || { w: 32, h: 32 };
-                if (el.x < minX) minX = el.x;
-                if (el.x + dim.w > maxX) maxX = el.x + dim.w;
-                if (el.y < minY) minY = el.y;
-                if (el.y + dim.h > maxY) maxY = el.y + dim.h;
-            });
-            if (isFinite(minX) && isFinite(maxX)) {
-                alvoX = ((minX + maxX) / 2) * zoomAtual;
-                alvoY = ((minY + maxY) / 2) * zoomAtual;
-            }
-        }
-
-        canvasWrapper.scrollLeft = Math.max(0, alvoX - canvasWrapper.clientWidth / 2);
-        canvasWrapper.scrollTop = Math.max(0, alvoY - canvasWrapper.clientHeight / 2);
+    function irParaTopoEsquerdo() {
+        canvasWrapper.scrollLeft = 0;
+        canvasWrapper.scrollTop = 0;
     }
 
     function infoStatusNo(el) {
@@ -727,11 +708,37 @@ document.addEventListener('DOMContentLoaded', () => {
     async function renderizarMapa(mapa) {
         await obterDimensoesIcones(mapa.elementos);
 
-        ultimosElementos = mapa.elementos;
-        larguraOriginal = mapa.largura;
-        alturaOriginal = mapa.altura;
+        // Recorta o espaço em branco excedente ao redor dos elementos (se não houver imagem de fundo fixa)
+        let viewX = 0;
+        let viewY = 0;
+        larguraView = mapa.largura;
+        alturaView = mapa.altura;
 
-        svg.setAttribute('viewBox', `0 0 ${larguraOriginal} ${alturaOriginal}`);
+        if (!mapa.fundo && mapa.elementos.length > 0) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            mapa.elementos.forEach(e => {
+                const dim = dimensoesIconesCache.get(e.icone) || { w: 32, h: 32 };
+                if (e.x < minX) minX = e.x;
+                if (e.y < minY) minY = e.y;
+                if (e.x + dim.w > maxX) maxX = e.x + dim.w;
+                if (e.y + dim.h > maxY) maxY = e.y + dim.h;
+            });
+
+            if (isFinite(minX) && isFinite(minY)) {
+                // Margem interna suficiente para não cortar os rótulos largos dos nós das bordas
+                viewX = Math.max(0, Math.floor(minX - 85));
+                viewY = Math.max(0, Math.floor(minY - 24));
+                const fimX = Math.min(mapa.largura, Math.ceil(maxX + 85));
+                const fimY = Math.min(mapa.altura, Math.ceil(maxY + 65));
+
+                if (fimX > viewX && fimY > viewY) {
+                    larguraView = fimX - viewX;
+                    alturaView = fimY - viewY;
+                }
+            }
+        }
+
+        svg.setAttribute('viewBox', `${viewX} ${viewY} ${larguraView} ${alturaView}`);
         svg.innerHTML = '';
 
         aplicarZoom(zoomAtual);
@@ -741,8 +748,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 href: mapa.fundo,
                 x: 0,
                 y: 0,
-                width: larguraOriginal,
-                height: alturaOriginal,
+                width: mapa.largura,
+                height: mapa.altura,
             }));
         }
 
@@ -884,7 +891,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (primeiraCarga) {
             primeiraCarga = false;
-            requestAnimationFrame(() => centralizarMapa());
+            irParaTopoEsquerdo();
         }
 
         if (elementoSelecionadoId && modalBackdrop.classList.contains('aberto') && mapaElementos.has(elementoSelecionadoId)) {
@@ -926,7 +933,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-zoom-out').addEventListener('click', () => aplicarZoom(zoomAtual - 0.1));
     btnZoomReset.addEventListener('click', () => {
         aplicarZoom(ZOOM_PADRAO);
-        centralizarMapa();
+        irParaTopoEsquerdo();
     });
     document.getElementById('btn-refresh').addEventListener('click', () => carregarDados(true));
 

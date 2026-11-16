@@ -228,7 +228,7 @@ class RespostaAssessoramento(models.Model):
     data = models.DateField(db_index=True, verbose_name="Data")
     origem = models.CharField(max_length=100, verbose_name="Origem do Chamado/Atendimento")
     demandas = models.JSONField(default=list, blank=True, verbose_name="Demandas selecionadas")
-    outro = models.CharField(max_length=255, blank=True, verbose_name="Outro")
+    outro = models.TextField(blank=True, verbose_name="Outro")
     criado_em = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Carimbo de data/hora")
     atualizado_em = models.DateTimeField(auto_now=True)
 
@@ -242,11 +242,26 @@ class RespostaAssessoramento(models.Model):
 
     @property
     def descricao_texto(self):
-        """Demandas + 'Outro' em um único texto (coluna 'Descrição' da planilha)."""
-        itens = list(self.demandas or [])
-        if self.outro:
-            itens.append(self.outro)
-        return ", ".join(itens)
+        itens = [
+            str(d).strip()
+            for d in (self.demandas or [])
+            if d and str(d).strip()
+        ]
+        outro = (self.outro or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+        if outro:
+            itens = [
+                d for d in itens
+                if not d.casefold().startswith("outras demandas")
+            ]
+
+        blocos = []
+        if itens:
+            blocos.append("\n".join(itens))
+        if outro:
+            blocos.append(outro)
+
+        return "\n\n".join(blocos)
 
 
 class ProgressoTutorial(models.Model):

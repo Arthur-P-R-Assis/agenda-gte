@@ -20,7 +20,6 @@
         max-width: 960px;
         margin: 0 auto;
         padding: 8px 0 32px;
-        /* Impede que filhos largos (tabela) estiquem a página além da tela */
         width: 100%;
         min-width: 0;
     }
@@ -113,7 +112,6 @@
     }
     .ass-modal-opt:hover { border-color: #3b82f6; background-color: #f8fafc; }
 
-    /* Customização total e limpa do Checkbox */
     .ass-modal-opt input[type="checkbox"] {
         appearance: none !important;
         -webkit-appearance: none !important;
@@ -148,6 +146,17 @@
     .ass-modal-opt-text { font-size: 0.86rem; line-height: 1.35; color: #1e293b; font-weight: 500; }
 
     .ass-outro { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--ass-line); }
+    .ass-outro textarea.form-control {
+        min-height: 145px;
+        line-height: 1.5;
+        padding: 12px 14px;
+        resize: vertical;
+    }
+    .ass-outro-hint {
+        margin: 0 0 8px;
+        font-size: .82rem;
+        color: var(--ass-muted);
+    }
 
     /* ---------- Ações ---------- */
     .ass-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
@@ -265,7 +274,6 @@
         background: #f8fafc;
     }
 
-    /* Ações Alinhadas no Lado DIREITO da Modal */
     .ass-modal-actions {
         display: flex; gap: 10px; justify-content: flex-end; align-items: center;
         margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ass-line);
@@ -296,7 +304,6 @@
     #modalCancelarVisita .ass-modal-actions { border-top: 0; margin-top: 22px; padding-top: 0; }
     #modalCancelarVisita .ass-modal-actions > * { flex: 1 1 0; }
 
-    /* Responsividade para telas menores */
     @media (max-width: 767.98px) {
         #modalConcluirVisita .modal-dialog { max-width: 95vw; margin: 12px auto; }
         .ass-options-grid { grid-template-columns: 1fr; max-height: 220px; }
@@ -305,7 +312,6 @@
         .ass-modal-actions > * { width: 100%; justify-content: center; }
     }
 
-    /* ---------- MOBILE / TELAS PEQUENAS (formulário, abas e visitas) ---------- */
     @media (max-width: 767.98px) {
         .ass-page { padding: 0 0 24px; }
 
@@ -314,7 +320,6 @@
         .ass-hero h1 { font-size: 1.2rem; }
         .ass-hero p { font-size: .85rem; line-height: 1.4; }
 
-        /* Abas ocupam a largura toda, divididas em partes iguais */
         .ass-tabs-wrap { display: block; margin-bottom: 14px; }
         .ass-tabs { display: flex; width: 100%; gap: 4px; }
         .ass-tabs .nav-item { flex: 1 1 0; min-width: 0; }
@@ -323,7 +328,6 @@
         .ass-card { padding: 16px; border-radius: 12px; margin-bottom: 12px; }
         .ass-card-head { margin-bottom: 14px; }
 
-        /* Tudo em uma coluna (antes: 2 colunas cortadas pela borda da tela) */
         .ass-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
         .ass-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
         .ass-modal-opt { padding: 12px; align-items: center; }
@@ -332,16 +336,13 @@
 
         .ass-demandas-head { flex-direction: column; align-items: flex-start; gap: 10px; }
 
-        /* 16px evita o zoom automático do iOS ao focar os campos */
         .ass-page .form-select,
         .ass-page .form-control { font-size: 1rem; }
 
-        /* Ações: botão principal em cima, largura total */
         .ass-actions { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
         .ass-actions .btn-primary-gte,
         .ass-actions .ass-btn-ghost { width: 100%; white-space: nowrap; }
 
-        /* Visitas técnicas: cabeçalho e tabela viram cartões */
         .ass-visitas-head { flex-wrap: wrap; gap: 10px; padding: 16px 16px 8px; }
         .ass-visitas-head > div { flex: 1 1 100%; min-width: 0; }
         .ass-visitas-head h2 { font-size: 1.02rem; }
@@ -372,9 +373,7 @@
         .ass-table .c-acoes .ass-act + .ass-act { margin-left: 0; }
         .ass-table .c-acoes .ass-act-label { display: inline; }
 
-        /* Estado vazio continua centralizado, sem moldura de cartão */
         .ass-table tbody tr.ass-empty-row { border: 0; padding: 0; margin: 0; background: transparent; }
-        /* Seletor mais específico que "tbody tr:last-child td" (que usa flex) */
         .ass-table tbody tr.ass-empty-row td.ass-empty {
             display: block; text-align: center; padding: 32px 12px !important; word-break: normal;
         }
@@ -510,8 +509,9 @@
                     {% for error in form.demandas.errors %}<div class="ass-error mt-3"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
 
                     {% if form.outro %}
-                    <div class="ass-outro">
+                    <div class="ass-outro" id="assOutroWrap">
                         <label for="{{ form.outro.id_for_label }}" class="ass-label">{{ form.outro.label }}</label>
+                        <p class="ass-outro-hint">Use <strong>Enter</strong> para separar tópicos ou pular linhas — a formatação será mantida no relatório.</p>
                         {{ form.outro }}
                         {% for error in form.outro.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
                     </div>
@@ -670,7 +670,7 @@
                     <label for="modal_outro" class="ass-label mb-1" style="font-size: 0.88rem;">
                         Outras informações / Observações:
                     </label>
-                    <textarea name="outro" id="modal_outro" class="form-control" rows="2" style="font-size: 0.88rem;" placeholder="Detalhes adicionais do atendimento..."></textarea>
+                    <textarea name="outro" id="modal_outro" class="form-control" rows="4" style="font-size: 0.88rem;" placeholder="Detalhes adicionais do atendimento..."></textarea>
                 </div>
             </div>
 
@@ -718,6 +718,24 @@
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+        // Garante que o campo "outro" permita quebras de linha mesmo se o forms.py ainda usar TextInput
+        const outroWrap = document.getElementById('assOutroWrap');
+        if (outroWrap) {
+            const inputOutro = outroWrap.querySelector('input[type="text"]');
+            if (inputOutro) {
+                const textarea = document.createElement('textarea');
+                textarea.id = inputOutro.id;
+                textarea.name = inputOutro.name;
+                textarea.className = inputOutro.className || 'form-control';
+                textarea.rows = 6;
+                textarea.value = inputOutro.value || '';
+                if (inputOutro.placeholder) textarea.placeholder = inputOutro.placeholder;
+                if (inputOutro.maxLength > 0) textarea.maxLength = inputOutro.maxLength;
+                if (inputOutro.required) textarea.required = true;
+                inputOutro.replaceWith(textarea);
+            }
+        }
+
         // Abre direto a aba de Visitas Técnicas se houver o hash #visitas
         if (window.location.hash === '#visitas' || window.location.hash === '#visitas-panel') {
             const tabVisitas = document.getElementById('visitas-tab');
