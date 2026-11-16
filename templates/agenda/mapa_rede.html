@@ -640,7 +640,7 @@
 
             <div class="zabbix-zoom-group">
                 <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
-                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar 125% e voltar ao topo esquerdo">125%</button>
+                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar zoom padrão e voltar ao topo esquerdo">125%</button>
                 <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
             </div>
             <button type="button" class="zabbix-btn" id="btn-refresh">Atualizar agora</button>
@@ -702,13 +702,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnFecharX = document.getElementById('btn-fechar-modal-x');
     const btnFecharRodape = document.getElementById('btn-fechar-modal-rodape');
 
-    const ZOOM_PADRAO = 1.25;
+    const ZOOM_DESKTOP = 1.25;
+    const ZOOM_MOBILE = 0.75;
+    const MEDIA_MOBILE = window.matchMedia('(max-width: 768px)');
     const STORAGE_KEY_MAPA = 'zbx_mapa_rede_cache_v1';
+
+    function obterZoomPadrao() {
+        return MEDIA_MOBILE.matches ? ZOOM_MOBILE : ZOOM_DESKTOP;
+    }
+
     let viewXAtual = 0;
     let viewYAtual = 0;
     let larguraView = 0;
     let alturaView = 0;
-    let zoomAtual = ZOOM_PADRAO;
+    let zoomAtual = obterZoomPadrao();
+    let zoomAlteradoManualmente = false;
     let primeiraCarga = true;
     let mapaJaRenderizado = false;
     let elementoSelecionadoId = null;
@@ -805,7 +813,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function aplicarZoom(novoZoom) {
         zoomAtual = Math.min(2.5, Math.max(0.3, Number(novoZoom.toFixed(2))));
+        const padraoPct = Math.round(obterZoomPadrao() * 100);
         btnZoomReset.textContent = `${Math.round(zoomAtual * 100)}%`;
+        btnZoomReset.title = `Restaurar ${padraoPct}% e voltar ao topo esquerdo`;
 
         if (larguraView > 0 && alturaView > 0) {
             const w = Math.round(larguraView * zoomAtual);
@@ -816,6 +826,9 @@ document.addEventListener('DOMContentLoaded', () => {
             svg.style.height = `${h}px`;
         }
     }
+
+    // Atualiza o botão imediatamente (75% no mobile, 125% no desktop) antes mesmo do SVG carregar
+    aplicarZoom(zoomAtual);
 
     function irParaTopoEsquerdo() {
         canvasWrapper.scrollLeft = 0;
@@ -1413,16 +1426,29 @@ document.addEventListener('DOMContentLoaded', () => {
     canvasWrapper.addEventListener('wheel', (e) => {
         if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
+            zoomAlteradoManualmente = true;
             const delta = e.deltaY < 0 ? 0.1 : -0.1;
             aplicarZoom(zoomAtual + delta);
         }
     }, { passive: false });
 
-    document.getElementById('btn-zoom-in').addEventListener('click', () => aplicarZoom(zoomAtual + 0.1));
-    document.getElementById('btn-zoom-out').addEventListener('click', () => aplicarZoom(zoomAtual - 0.1));
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        zoomAlteradoManualmente = true;
+        aplicarZoom(zoomAtual + 0.1);
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        zoomAlteradoManualmente = true;
+        aplicarZoom(zoomAtual - 0.1);
+    });
     btnZoomReset.addEventListener('click', () => {
-        aplicarZoom(ZOOM_PADRAO);
+        zoomAlteradoManualmente = false;
+        aplicarZoom(obterZoomPadrao());
         irParaTopoEsquerdo();
+    });
+    MEDIA_MOBILE.addEventListener('change', () => {
+        if (!zoomAlteradoManualmente) {
+            aplicarZoom(obterZoomPadrao());
+        }
     });
     btnRefresh.addEventListener('click', () => carregarDados(true));
 
