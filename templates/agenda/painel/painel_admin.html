@@ -167,6 +167,25 @@
         .ass-acoes { width: 100%; justify-content: flex-end; }
         .ass-acoes .btn { width: 38px; height: 38px; }
     }
+
+    /* Modal: Vincular Servidores à Atribuição */
+    .atrib-func-list { display: flex; flex-direction: column; gap: 8px; }
+    .atrib-func-item {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid #e5e7eb; border-radius: 12px; background: #fff;
+        cursor: pointer; user-select: none; margin: 0;
+        transition: background .15s, border-color .15s;
+    }
+    .atrib-func-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .atrib-func-item.is-checked { background: #eff6ff; border-color: #93c5fd; }
+    .atrib-func-avatar {
+        width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #dbeafe; color: #1e3a8a; font-size: .8rem; font-weight: 700;
+    }
+    .atrib-func-item.is-checked .atrib-func-avatar { background: #1e3a8a; color: #fff; }
+    .atrib-func-check { margin-left: auto; font-size: 1.2rem; color: #cbd5e1; flex-shrink: 0; }
+    .atrib-func-item.is-checked .atrib-func-check { color: #1d4ed8; }
 </style>
 {% endblock %}
 
@@ -335,7 +354,7 @@
                         <tr>
                             <th>Nome da Atribuição</th>
                             <th class="text-center" style="width: 180px;">Servidores Vinculados</th>
-                            <th class="text-end" style="width: 120px;">Ações</th>
+                            <th class="text-end" style="width: 155px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -348,6 +367,15 @@
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center p-2 me-1"
+                                        data-id="{{ atrib.id }}"
+                                        data-nome="{{ atrib.nome }}"
+                                        data-funcs="{% for f in atrib.funcionarios.all %}{{ f.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                        onclick="prepararVinculoAtribuicao(this)"
+                                        title="Gerenciar servidores vinculados">
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2 me-1" 
                                         onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')" title="Editar">
                                     <i class="bi bi-pencil"></i>
@@ -715,6 +743,66 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
+<div class="modal fade" id="modalVincularFuncionarios" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="vincular_funcionarios">
+            <input type="hidden" name="atribuicao_id" id="vincular_atribuicao_id">
+
+            <div class="modal-header">
+                <div style="min-width: 0;">
+                    <h5 class="modal-title font-bold text-base mb-0">Servidores na atribuição</h5>
+                    <small class="text-primary fw-semibold d-block text-truncate" id="vincular_atribuicao_nome"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="vincular_contador">0 selecionado(s)</span>
+                    <small class="text-muted">Toque para adicionar ou remover</small>
+                </div>
+
+                <div class="mb-3">
+                    <input type="search" id="filtro_vincular_func" class="form-control form-control-sm"
+                           placeholder="Filtrar servidor por nome, cargo ou turno..." autocomplete="off">
+                </div>
+
+                <div class="atrib-func-list" id="lista_vincular_funcs">
+                    {% for func in funcionarios_atribuiveis %}
+                    <label class="atrib-func-item"
+                           data-id="{{ func.pk }}"
+                           data-ordem="{{ forloop.counter0 }}"
+                           data-busca="{{ func.nome }} {{ func.cargo|default:'' }} {{ func.get_turno_display }}">
+                        <input type="checkbox" name="funcionarios" value="{{ func.pk }}" class="d-none">
+                        <span class="atrib-func-avatar">{{ func.iniciais }}</span>
+                        <div style="min-width: 0; flex: 1;">
+                            <div class="fw-semibold text-dark text-sm text-truncate">{{ func.nome }}</div>
+                            <div class="text-muted text-xs text-truncate">
+                                {{ func.cargo|default:"Membro GTE" }} · {{ func.get_turno_display }}
+                            </div>
+                        </div>
+                        <i class="bi bi-circle atrib-func-check"></i>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div id="vincular_vazio" class="text-center py-4 text-muted text-sm" style="display: none;">
+                    Nenhum servidor encontrado com esse termo.
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn-primary-gte text-sm">
+                    <i class="bi bi-check-lg me-1"></i> Salvar Vínculos
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modais: Assessoramento -->
 <div class="modal fade" id="modalOpcaoAssessoramento" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -876,6 +964,75 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     event.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
                 }
             });
+        });
+    });
+
+    function _atualizarVisualVinculo() {
+        const lista = document.getElementById('lista_vincular_funcs');
+        if (!lista) return;
+        let total = 0;
+        lista.querySelectorAll('.atrib-func-item').forEach(item => {
+            const cb = item.querySelector('input[type="checkbox"]');
+            const icon = item.querySelector('.atrib-func-check');
+            item.classList.toggle('is-checked', cb.checked);
+            icon.className = cb.checked
+                ? 'bi bi-check-circle-fill atrib-func-check'
+                : 'bi bi-circle atrib-func-check';
+            if (cb.checked) total++;
+        });
+        document.getElementById('vincular_contador').innerText = total + ' selecionado(s)';
+    }
+
+    function prepararVinculoAtribuicao(btn) {
+        const id = btn.dataset.id;
+        const nome = btn.dataset.nome;
+        const vinculados = new Set((btn.dataset.funcs || '').split(',').filter(Boolean));
+
+        document.getElementById('vincular_atribuicao_id').value = id;
+        document.getElementById('vincular_atribuicao_nome').innerText = nome;
+
+        const filtro = document.getElementById('filtro_vincular_func');
+        filtro.value = '';
+        document.getElementById('vincular_vazio').style.display = 'none';
+
+        const lista = document.getElementById('lista_vincular_funcs');
+        const itens = Array.from(lista.querySelectorAll('.atrib-func-item'));
+
+        itens.forEach(item => {
+            item.style.display = '';
+            const cb = item.querySelector('input[type="checkbox"]');
+            cb.checked = vinculados.has(item.dataset.id);
+        });
+
+        itens.sort((a, b) => {
+            const aMar = a.querySelector('input').checked ? 0 : 1;
+            const bMar = b.querySelector('input').checked ? 0 : 1;
+            if (aMar !== bMar) return aMar - bMar;
+            return Number(a.dataset.ordem) - Number(b.dataset.ordem);
+        }).forEach(item => lista.appendChild(item));
+
+        _atualizarVisualVinculo();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVincularFuncionarios')).show();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const lista = document.getElementById('lista_vincular_funcs');
+        const filtro = document.getElementById('filtro_vincular_func');
+        const vazio = document.getElementById('vincular_vazio');
+        if (!lista || !filtro) return;
+
+        lista.addEventListener('change', _atualizarVisualVinculo);
+
+        filtro.addEventListener('input', function () {
+            const termo = filtro.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            let visiveis = 0;
+            lista.querySelectorAll('.atrib-func-item').forEach(item => {
+                const texto = item.dataset.busca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                const ok = !termo || texto.includes(termo);
+                item.style.display = ok ? '' : 'none';
+                if (ok) visiveis++;
+            });
+            vazio.style.display = visiveis === 0 ? 'block' : 'none';
         });
     });
 

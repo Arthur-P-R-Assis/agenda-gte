@@ -190,7 +190,7 @@ def editar_atribuicao(request, pk):
 @user_passes_test(e_administrador, login_url="login")
 @transaction.atomic
 def gerenciar_atribuicoes(request):
-    """View para o Administrador criar, editar e excluir tags globais de Atribuição"""
+    """View para o Administrador criar, editar, vincular servidores e excluir tags globais de Atribuição"""
     if request.method == "POST":
         acao = request.POST.get("acao")
         
@@ -212,6 +212,21 @@ def gerenciar_atribuicoes(request):
                 atrib.save()
                 registrar_log(request.user, LogSistema.ACTION_EDICAO, "Atribuição Global", f"Renomeou atribuição '{nome_antigo}' para '{novo_nome}'")
                 messages.success(request, f"Atribuição '{nome_antigo}' renomeada para '{novo_nome}' em todos os funcionários!")
+
+        elif acao == "vincular_funcionarios":
+            atribuicao_id = request.POST.get("atribuicao_id")
+            if atribuicao_id:
+                atrib = get_object_or_404(Atribuicao, pk=atribuicao_id)
+                func_ids = [int(fid) for fid in request.POST.getlist("funcionarios") if fid.isdigit()]
+                selecionados = list(Funcionario.objects.filter(pk__in=func_ids))
+                atrib.funcionarios.set(selecionados)
+                registrar_log(
+                    request.user,
+                    LogSistema.ACTION_EDICAO,
+                    "Atribuição Global",
+                    f"Atualizou os servidores vinculados à atribuição '{atrib.nome}' ({len(selecionados)} servidor(es))"
+                )
+                messages.success(request, f"Servidores da atribuição '{atrib.nome}' atualizados com sucesso!")
 
         elif acao == "excluir":
             atribuicao_id = request.POST.get("atribuicao_id")
@@ -247,8 +262,14 @@ def painel_admin(request):
 
     todas_atribuicoes = list(
         Atribuicao.objects.annotate(qtd_funcionarios=Count("funcionarios"))
+        .prefetch_related("funcionarios")
         .order_by("nome")
     )
+
+    funcionarios_atribuiveis = [
+        f for f in funcionarios
+        if f.ativo and f.nome.upper() != "GTE" and "tecsystem" not in (f.cargo or "").lower()
+    ]
 
     hoje = timezone.localdate()
     primeiro_dia, ultimo_dia = limites_mes(hoje.replace(day=1))
@@ -269,6 +290,7 @@ def painel_admin(request):
     contexto = {
         "logs": logs,
         "funcionarios": funcionarios,
+        "funcionarios_atribuiveis": funcionarios_atribuiveis,
         "tipos_atividades": tipos_atividades,
         "atribuicoes": todas_atribuicoes,
         "total_funcionarios": len(funcionarios),
