@@ -15,6 +15,9 @@
         --disaster: #dc2626;
         --maint: #7c3aed;
         color: var(--text-main);
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     .zabbix-topbar {
@@ -28,6 +31,8 @@
         border: 1px solid var(--border);
         border-radius: 10px;
         margin-bottom: 16px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .zabbix-topbar h1 {
@@ -54,8 +59,13 @@
         color: var(--text-main);
     }
 
-    .zabbix-btn:hover {
+    .zabbix-btn:hover:not(:disabled) {
         background: #f9fafb;
+    }
+
+    .zabbix-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
     }
 
     .zabbix-status-pill {
@@ -67,16 +77,10 @@
     }
 
     .zabbix-layout {
-        display: grid;
-        grid-template-columns: 1fr 320px;
-        gap: 16px;
-        min-height: 75vh;
-    }
-
-    @media (max-width: 960px) {
-        .zabbix-layout {
-            grid-template-columns: 1fr;
-        }
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
     }
 
     .zabbix-canvas-wrapper {
@@ -85,7 +89,10 @@
         border-radius: 10px;
         overflow: auto;
         position: relative;
-        max-height: 78vh;
+        width: 100%;
+        height: 82vh;
+        min-height: 560px;
+        box-sizing: border-box;
     }
 
     #mapa-svg {
@@ -113,28 +120,28 @@
         stroke-linejoin: round;
     }
 
-    .zabbix-sidebar {
+    .zabbix-detalhes-panel {
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: 10px;
-        padding: 16px;
-        overflow-y: auto;
-        max-height: 78vh;
+        padding: 20px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
-    .zabbix-sidebar h2 {
-        margin: 0 0 12px;
-        font-size: 1rem;
+    .zabbix-detalhes-panel h2 {
+        margin: 0 0 14px;
+        font-size: 1.05rem;
         font-weight: 700;
         border-bottom: 1px solid var(--border);
-        padding-bottom: 8px;
+        padding-bottom: 10px;
     }
 
     .zbx-badge {
         display: inline-block;
-        padding: 3px 8px;
+        padding: 3px 10px;
         border-radius: 6px;
-        font-size: 0.75rem;
+        font-size: 0.78rem;
         font-weight: 600;
         color: #fff;
     }
@@ -146,11 +153,11 @@
 
     .zbx-alerta-item {
         margin-top: 8px;
-        padding: 8px 10px;
+        padding: 10px 12px;
         border-radius: 6px;
         background: #fef2f2;
         border-left: 4px solid var(--disaster);
-        font-size: 0.85rem;
+        font-size: 0.88rem;
     }
 
     .zbx-erro-banner {
@@ -183,27 +190,27 @@
             <svg id="mapa-svg" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
 
-        <aside class="zabbix-sidebar">
+        <section class="zabbix-detalhes-panel">
             <h2>Detalhes do Equipamento</h2>
             <div id="detalhes-conteudo">
-                <p style="color: var(--text-muted); font-size: 0.9rem;">
-                    Clique em qualquer equipamento no mapa para visualizar IP, status e alertas ativos.
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
+                    Clique em qualquer equipamento no mapa acima para visualizar IP, status, alertas ativos e testar ping.
                 </p>
             </div>
-        </aside>
+        </section>
     </div>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const svg = document.getElementById('mapa-svg');
-    const tituloEl = document.getElementById('mapa-titulo');
     const statusEl = document.getElementById('ultima-atualizacao');
     const erroBanner = document.getElementById('erro-banner');
     const detalhesEl = document.getElementById('detalhes-conteudo');
 
     let zoomAtual = 1;
     let elementoSelecionadoId = null;
+    const resultadosPingCache = new Map();
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const ICON_SIZE = 48;
@@ -227,6 +234,56 @@ document.addEventListener('DOMContentLoaded', () => {
         return '#16a34a';
     }
 
+    async function executarPing(hostid, btnEl, containerEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Pingando...';
+        containerEl.innerHTML = `<p style="font-size: 0.85rem; color: #6b7280; margin: 8px 0 0;">Executando teste ICMP via Zabbix...</p>`;
+
+        try {
+            const url = `{% url 'mapa_rede_ping' %}?hostid=${encodeURIComponent(hostid)}`;
+            const resp = await fetch(url);
+            const json = await resp.json();
+
+            if (!resp.ok || !json.ok) {
+                throw new Error(json.erro || 'Falha ao executar o ping.');
+            }
+
+            const { saida_terminal, metricas } = json.resultado;
+            let html = '';
+
+            if (metricas && typeof metricas.ativo === 'boolean') {
+                const badgeClass = metricas.ativo ? 'zbx-badge-ok' : 'zbx-badge-problem';
+                const statusTxt = metricas.ativo ? 'Ping OK (Respondendo)' : 'Sem resposta ICMP';
+                const extras = [];
+                if (metricas.latencia_ms !== undefined) extras.push(`Latência: <strong>${metricas.latencia_ms} ms</strong>`);
+                if (metricas.perda_pct !== undefined) extras.push(`Perda: <strong>${metricas.perda_pct}%</strong>`);
+
+                html += `
+                    <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem;">
+                        <span class="zbx-badge ${badgeClass}">${statusTxt}</span>
+                        ${extras.join(' &bull; ')}
+                    </div>
+                `;
+            }
+
+            if (saida_terminal) {
+                html += `
+                    <pre style="margin-top: 10px; padding: 12px; background: #111827; color: #e5e7eb; border-radius: 8px; font-size: 0.8rem; overflow-x: auto; line-height: 1.45;">${saida_terminal}</pre>
+                `;
+            }
+
+            resultadosPingCache.set(hostid, html);
+            containerEl.innerHTML = html;
+        } catch (err) {
+            const erroHtml = `<div class="zbx-alerta-item" style="margin-top: 10px;">${err.message}</div>`;
+            resultadosPingCache.set(hostid, erroHtml);
+            containerEl.innerHTML = erroHtml;
+        } finally {
+            btnEl.disabled = false;
+            btnEl.textContent = 'Testar Ping';
+        }
+    }
+
     function renderizarDetalhes(el) {
         if (!el) return;
         elementoSelecionadoId = el.id;
@@ -241,31 +298,41 @@ document.addEventListener('DOMContentLoaded', () => {
         const [textoStatus, classeBadge] = labelsStatus[el.status] || ['Desconhecido', 'zbx-badge-disabled'];
 
         let html = `
-            <p style="margin: 0 0 8px;"><strong>${el.label || 'Sem rótulo'}</strong></p>
-            <p style="margin: 0 0 12px;"><span class="zbx-badge ${classeBadge}">${textoStatus}</span></p>
+            <p style="margin: 0 0 8px; font-size: 1rem;"><strong>${el.label || 'Sem rótulo'}</strong></p>
+            <p style="margin: 0 0 14px;"><span class="zbx-badge ${classeBadge}">${textoStatus}</span></p>
         `;
 
         if (el.host) {
+            const pingAnterior = resultadosPingCache.get(el.host.hostid) || '';
             html += `
-                <p style="margin: 4px 0; font-size: 0.9rem;"><strong>Host Zabbix:</strong> ${el.host.nome}</p>
-                <p style="margin: 4px 0 12px; font-size: 0.9rem;"><strong>Endereço IP:</strong> ${el.host.ip || 'Não informado'}</p>
+                <p style="margin: 4px 0; font-size: 0.92rem;"><strong>Host Zabbix:</strong> ${el.host.nome}</p>
+                <p style="margin: 4px 0 12px; font-size: 0.92rem;"><strong>Endereço IP:</strong> ${el.host.ip || 'Não informado'}</p>
+                <div style="margin-bottom: 14px;">
+                    <button type="button" class="zabbix-btn" id="btn-testar-ping">Testar Ping</button>
+                    <div id="resultado-ping">${pingAnterior}</div>
+                </div>
             `;
         }
 
         if (el.problemas && el.problemas.length > 0) {
-            html += `<strong style="font-size: 0.85rem;">Alertas ativos (${el.problemas.length}):</strong>`;
+            html += `<strong style="font-size: 0.88rem;">Alertas ativos (${el.problemas.length}):</strong>`;
             el.problemas.forEach(p => {
                 html += `<div class="zbx-alerta-item">${p.descricao}</div>`;
             });
         } else if (el.host) {
-            html += `<p style="color: #16a34a; font-size: 0.85rem;">Nenhum incidente ativo neste equipamento.</p>`;
+            html += `<p style="color: #16a34a; font-size: 0.88rem; margin: 0;">Nenhum incidente ativo neste equipamento.</p>`;
         }
 
         detalhesEl.innerHTML = html;
+
+        const btnPing = document.getElementById('btn-testar-ping');
+        const resPing = document.getElementById('resultado-ping');
+        if (btnPing && resPing && el.host) {
+            btnPing.addEventListener('click', () => executarPing(el.host.hostid, btnPing, resPing));
+        }
     }
 
     function renderizarMapa(mapa) {
-        tituloEl.textContent = mapa.nome;
         svg.setAttribute('width', mapa.largura);
         svg.setAttribute('height', mapa.altura);
         svg.setAttribute('viewBox', `0 0 ${mapa.largura} ${mapa.altura}`);

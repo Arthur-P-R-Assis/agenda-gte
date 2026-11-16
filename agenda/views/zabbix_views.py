@@ -5,7 +5,11 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
 
-from agenda.services.zabbix_service import ZabbixAPIError, obter_dados_mapa
+from agenda.services.zabbix_service import (
+    ZabbixAPIError,
+    obter_dados_mapa,
+    testar_ping_host,
+)
 from agenda.utils import e_administrador
 
 logger = logging.getLogger(__name__)
@@ -35,5 +39,22 @@ def mapa_rede_dados(request):
         logger.exception("Erro inesperado ao carregar mapa do Zabbix")
         return JsonResponse(
             {"ok": False, "erro": "Erro interno ao processar os dados do mapa."},
+            status=500,
+        )
+
+
+@login_required(login_url="login")
+def mapa_rede_ping(request):
+    """Executa teste de ping no equipamento selecionado via Zabbix."""
+    hostid = request.GET.get("hostid", "").strip()
+    try:
+        resultado = testar_ping_host(hostid)
+        return JsonResponse({"ok": True, "resultado": resultado})
+    except ZabbixAPIError as exc:
+        return JsonResponse({"ok": False, "erro": str(exc)}, status=502)
+    except Exception:
+        logger.exception("Erro inesperado ao testar ping no Zabbix")
+        return JsonResponse(
+            {"ok": False, "erro": "Erro interno ao executar teste de ping."},
             status=500,
         )

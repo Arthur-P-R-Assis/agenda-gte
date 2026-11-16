@@ -38,6 +38,7 @@ from .views.tutorial_views import (
 from .views.zabbix_views import (
     mapa_rede,
     mapa_rede_dados,
+    mapa_rede_ping,
 )
 
 urlpatterns = [
@@ -67,6 +68,7 @@ urlpatterns = [
     # Mapa de Rede (Zabbix)
     path("mapa-rede/", mapa_rede, name="mapa_rede"),
     path("api/mapa-rede/", mapa_rede_dados, name="mapa_rede_dados"),
+    path("api/mapa-rede/ping/", mapa_rede_ping, name="mapa_rede_ping"),
 
     # Assessoramento
     path("assessoramento/", assessoramento, name="assessoramento"),

@@ -35,7 +35,9 @@ def _zabbix_rpc(method: str, params: dict):
 
     if "error" in data:
         err = data["error"]
-        raise ZabbixAPIError(f"Erro Zabbix ({err.get('code')}): {err.get('data') or err.get('message')}")
+        raise ZabbixAPIError(
+            f"Erro Zabbix ({err.get('code')}): {err.get('data') or err.get('message')}"
+        )
 
     return data.get("result")
 
@@ -140,7 +142,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 "manutencao": h.get("maintenance_status") == "1",
             }
 
-    # 4. Busca triggers ativas (problemas em andamento) para esses hosts
+    # 4. Busca triggers ativas (severidade >= 2, conforme severity_min=2)
     problemas_por_host: dict[str, list[dict]] = {}
     triggers_ativas_ids: dict[str, dict] = {}
 
@@ -152,6 +154,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 "output": ["triggerid", "description", "priority", "lastchange"],
                 "selectHosts": ["hostid"],
                 "filter": {"value": 1},
+                "min_severity": 2,
                 "monitored": True,
                 "skipDependent": True,
                 "sortfield": "priority",
@@ -233,7 +236,6 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
         drawtype = str(lk.get("drawtype", "0"))
         em_alerta = False
 
-        # Verifica se alguma trigger vinculada ao link disparou
         for lt in lk.get("linktriggers", []):
             if lt.get("triggerid") in triggers_ativas_ids:
                 cor = f"#{lt.get('color', 'DD0000')}"
@@ -264,3 +266,79 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
 
     cache.set(cache_key, resultado, timeout=20)
     return resultado
+
+
+def testar_ping_host(hostid: str) -> dict:
+    """Executa um teste de ping no host através do servidor Zabbix e consulta métricas ICMP."""
+    if not hostid:
+        raise ZabbixAPIError("ID do host não informado.")
+
+    saida_ping = None
+    aviso_script = None
+
+    # 1. Tenta disparar o script nativo "Ping" direto do servidor Zabbix (tempo real)
+    try:
+        scripts = _zabbix_rpc(
+            "script.get",
+            {
+                "hostids": [str(hostid)],
+                "output": ["scriptid", "name"],
+                "search": {"name": "Ping"},
+            },
+        )
+        if scripts:
+            script_ping = next(
+                (s for s in scripts if s.get("name", "").strip().lower() == "ping"),
+                scripts[0],
+            )
+            execucao = _zabbix_rpc(
+                "script.execute",
+                {
+                    "scriptid": script_ping["scriptid"],
+                    "hostid": str(hostid),
+                },
+            )
+            if execucao.get("response") == "success":
+                saida_ping = (execucao.get("value") or "").strip()
+    except ZabbixAPIError as exc:
+        aviso_script = str(exc)
+
+    # 2. Consulta também os últimos dados de monitoramento ICMP (status, latência e perda)
+    itens = _zabbix_rpc(
+        "item.get",
+        {
+            "hostids": [str(hostid)],
+            "output": ["itemid", "name", "key_", "lastvalue", "lastclock", "units"],
+            "search": {"key_": "icmpping"},
+            "monitored": True,
+        },
+    )
+
+    metricas = {}
+    for item in itens:
+        chave = item.get("key_", "")
+        valor = item.get("lastvalue")
+        if chave == "icmpping":
+            metricas["ativo"] = valor == "1"
+        elif chave == "icmppingsec" and valor is not None:
+            try:
+                ms = float(valor) * 1000 if item.get("units") == "s" else float(valor)
+                metricas["latencia_ms"] = round(ms, 2)
+            except ValueError:
+                pass
+        elif chave == "icmppingloss" and valor is not None:
+            try:
+                metricas["perda_pct"] = round(float(valor), 1)
+            except ValueError:
+                pass
+
+    if not saida_ping and not metricas:
+        raise ZabbixAPIError(
+            aviso_script or "Não foi possível executar o ping nem localizar itens ICMP neste host."
+        )
+
+    return {
+        "saida_terminal": saida_ping,
+        "metricas": metricas,
+        "modo": "tempo_real" if saida_ping else "monitoramento_icmp",
+    }
