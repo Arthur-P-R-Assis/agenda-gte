@@ -154,13 +154,20 @@
     .mapa-btn-edit:hover { background: var(--m-soft); border-color: #93c5fd; color: var(--m-blue); }
 
     .mapa-section-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; font-size: .95rem; font-weight: 700; }
-    .mapa-resp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+    /* Colunas estilo "masonry": cada atribuição tem a altura do próprio texto,
+       sem esticar os vizinhos quando o texto é longo. */
+    .mapa-resp-grid { column-width: 270px; column-gap: 10px; }
     .mapa-resp-item {
-        display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px;
+        display: flex; align-items: flex-start; gap: 12px; width: 100%;
+        margin: 0 0 10px; padding: 10px 14px;
+        break-inside: avoid; -webkit-column-break-inside: avoid;
         background: var(--m-panel); border: 1px solid #eef2f7; border-radius: 14px;
     }
     .mapa-resp-item .mapa-icon-box { width: 32px; height: 32px; border-radius: 10px; font-size: .9rem; }
-    .mapa-resp-item span.txt { min-width: 0; font-size: .92rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .mapa-resp-item span.txt {
+        flex: 1; min-width: 0; padding: 6px 0;
+        font-size: .88rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; hyphens: auto;
+    }
 
     /* Destaque azul do que está sendo filtrado pela busca */
     .mapa-resp-item, .mapa-person, .mapa-attr-card { transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
