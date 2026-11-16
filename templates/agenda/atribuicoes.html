@@ -8,14 +8,15 @@
     #mapa {
         --blue: #1e3a8a; --blue-2: #2563eb; --soft: #eff6ff; --soft-2: #dbeafe;
         --line: #e5e7eb; --ink: #0f172a; --muted: #64748b; --panel: #f8fafc;
+        --t-matutino: #f59e0b; --t-vespertino: #8b5cf6; --t-integral: #16a34a;
         color: var(--ink); min-width: 0; max-width: 100%;
     }
     #mapa *, #mapa *::before, #mapa *::after { box-sizing: border-box; }
-    #mapa [hidden] { display: none !important; }
-    #mapa button { font-family: inherit; }
+    #mapa [hidden], .mp-dialog [hidden] { display: none !important; }
+    #mapa button, .mp-dialog button { font-family: inherit; }
 
     /* ---------- Cabeçalho ---------- */
-    .mp-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+    .mp-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
     .mp-eyebrow { margin: 0 0 4px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     .mp-title { margin: 0 0 4px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
     .mp-sub { margin: 0; color: var(--muted); font-size: .95rem; }
@@ -28,149 +29,208 @@
     .mp-stat strong { color: var(--ink); font-size: 1rem; }
     .mp-stat i { color: var(--blue-2); }
 
-    /* ---------- Barra de ferramentas ---------- */
+    /* ---------- Barra de busca / filtros ---------- */
     .mp-toolbar {
-        position: sticky; top: 0; z-index: 5; margin: 0 -4px 20px; padding: 10px 4px;
-        background: rgba(248, 250, 252, .92); backdrop-filter: blur(6px);
+        position: sticky; top: 0; z-index: 5; margin: 0 -8px 16px; padding: 12px 8px 10px;
+        background: linear-gradient(#f8fafc 85%, rgba(248, 250, 252, 0));
         display: flex; flex-direction: column; gap: 10px;
     }
-    .mp-row { display: flex; flex-direction: column; gap: 10px; }
     .mp-search {
-        flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px 0 16px;
-        background: #fff; border: 1px solid var(--line); border-radius: 14px;
+        display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px 0 18px;
+        background: #fff; border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -18px rgba(15, 23, 42, .3);
         transition: border-color .15s, box-shadow .15s;
     }
     .mp-search:focus-within { border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
-    .mp-search > i { color: var(--muted); }
+    .mp-search > i { color: var(--muted); font-size: 1.05rem; }
     .mp-search input {
-        flex: 1; min-width: 0; height: 46px; border: 0 !important; outline: 0 !important; box-shadow: none !important;
+        flex: 1; min-width: 0; height: 50px; border: 0 !important; outline: 0 !important; box-shadow: none !important;
         background: transparent; font-size: 1rem; color: var(--ink); padding: 0;
     }
     .mp-search input::placeholder { color: #94a3b8; }
     .mp-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .mp-kbd {
+        flex-shrink: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+        color: var(--muted); font-size: .75rem; font-weight: 600; display: none;
+    }
     .mp-clear {
-        width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f1f5f9; color: var(--muted);
-        display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+        width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; color: var(--muted);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
     .mp-clear:hover { background: #e2e8f0; color: var(--ink); }
-    .mp-seg {
-        display: flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 14px;
-    }
-    .mp-seg button {
-        flex: 1; min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent;
-        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-        font-size: .88rem; font-weight: 600; color: var(--ink); white-space: nowrap; cursor: pointer;
-        transition: background .15s, color .15s;
-    }
-    .mp-seg button:hover { background: var(--soft); }
-    .mp-seg button.is-active { background: var(--blue); color: #fff; }
-    .mp-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+
+    .mp-filters { display: flex; align-items: center; gap: 10px; }
+    .mp-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; flex: 1; min-width: 0; }
     .mp-chips::-webkit-scrollbar { display: none; }
     .mp-chip {
-        flex-shrink: 0; min-height: 34px; padding: 0 14px; border-radius: 999px;
+        flex-shrink: 0; min-height: 38px; padding: 0 14px; border-radius: 999px;
         display: inline-flex; align-items: center; gap: 7px;
         background: #fff; border: 1px solid var(--line); color: var(--ink);
-        font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s;
+        font-size: .84rem; font-weight: 600; cursor: pointer; transition: all .15s;
     }
     .mp-chip:hover { border-color: #93c5fd; }
-    .mp-chip.is-active { background: var(--soft-2); border-color: #93c5fd; color: var(--blue); }
-    .mp-result { margin-left: auto; align-self: center; flex-shrink: 0; font-size: .82rem; color: var(--muted); padding-left: 8px; }
+    .mp-chip.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .mp-chip .n { opacity: .65; font-weight: 500; font-size: .78rem; }
+    .mp-result { flex-shrink: 0; font-size: .82rem; color: var(--muted); display: none; }
     .mp-result strong { color: var(--ink); }
 
     .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
-    .dot-matutino { background: #f59e0b; }
-    .dot-vespertino { background: #8b5cf6; }
-    .dot-integral { background: #16a34a; }
+    .dot-matutino { background: var(--t-matutino); }
+    .dot-vespertino { background: var(--t-vespertino); }
+    .dot-integral { background: var(--t-integral); }
 
-    /* ---------- Grid ---------- */
-    .mp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    /* ---------- Grid de cards ---------- */
+    .mp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
     .mp-card {
-        min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+        position: relative; min-width: 0; display: flex; flex-direction: column;
+        background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 18px 14px; cursor: pointer;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
-        transition: border-color .15s, box-shadow .2s;
+        transition: transform .18s ease, border-color .15s, box-shadow .2s;
+        outline: 0;
     }
-    .mp-card:hover { border-color: #cbd5e1; box-shadow: 0 8px 24px -16px rgba(15, 23, 42, .25); }
-    .mp-card.is-flash { border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+    .mp-card::before {
+        content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 4px 4px;
+        background: var(--accent, #cbd5e1); opacity: .9;
+    }
+    .mp-card[data-turno="matutino"] { --accent: var(--t-matutino); }
+    .mp-card[data-turno="vespertino"] { --accent: var(--t-vespertino); }
+    .mp-card[data-turno="integral"] { --accent: var(--t-integral); }
+    .mp-card:hover { transform: translateY(-2px); border-color: #bfdbfe; box-shadow: 0 14px 30px -18px rgba(30, 58, 138, .4); }
+    .mp-card:focus-visible { border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
+    .mp-card.is-flash { border-color: #93c5fd; box-shadow: 0 0 0 4px rgba(37, 99, 235, .15); }
 
-    .mp-card-top { display: flex; align-items: center; gap: 12px; }
+    .mp-top { display: flex; align-items: center; gap: 13px; }
     .mp-avatar {
-        width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+        width: 50px; height: 50px; border-radius: 16px; flex-shrink: 0;
         display: inline-flex; align-items: center; justify-content: center;
-        background: var(--blue); color: #fff; font-size: .95rem; font-weight: 700;
+        background: linear-gradient(135deg, var(--blue), var(--blue-2)); color: #fff;
+        font-size: 1rem; font-weight: 700; letter-spacing: .02em;
     }
-    .mp-avatar.is-soft { background: var(--soft-2); color: var(--blue); }
     .mp-id { flex: 1; min-width: 0; }
-    .mp-name { margin: 0 0 3px; font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-    .mp-meta { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); min-width: 0; }
+    .mp-name { margin: 0 0 4px; font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .mp-meta { display: flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--muted); min-width: 0; }
     .mp-meta .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mp-count {
-        flex-shrink: 0; min-width: 30px; height: 28px; padding: 0 9px; border-radius: 999px;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: var(--soft-2); color: var(--blue); font-size: .8rem; font-weight: 700;
-    }
     .mp-edit {
-        flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+        flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
         display: inline-flex; align-items: center; justify-content: center;
         color: var(--muted); text-decoration: none; transition: all .15s;
     }
     .mp-edit:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
 
-    .mp-tasks { list-style: none; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 6px; }
-    .mp-task {
-        display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px;
-        background: var(--panel); font-size: .86rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
+    .mp-body { flex: 1; margin-top: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 126px; }
+    .mp-line {
+        display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 11px; border-radius: 10px;
+        background: var(--panel); font-size: .85rem; font-weight: 500; min-width: 0;
     }
-    .mp-task i { color: var(--blue-2); margin-top: 2px; flex-shrink: 0; }
-    .mp-task.is-off { display: none; }
-    .mp-task.is-hit { background: var(--soft); box-shadow: 0 0 0 1px #bfdbfe inset; }
-    .mp-card:not(.is-open):not(.is-filtering) .mp-task:nth-child(n+4) { display: none; }
+    .mp-line i { color: var(--blue-2); flex-shrink: 0; }
+    .mp-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .mp-line.is-hit { background: var(--soft); box-shadow: 0 0 0 1px #bfdbfe inset; }
+    .mp-empty-card {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--muted); font-size: .84rem;
+    }
+    .mp-empty-card i { font-size: 1.2rem; opacity: .7; }
 
-    .mp-more {
-        margin-top: 8px; width: 100%; min-height: 36px; border: 0; border-radius: 10px; background: transparent;
-        color: var(--blue); font-size: .83rem; font-weight: 600; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    .mp-foot {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: .8rem; color: var(--muted);
     }
-    .mp-more:hover { background: var(--soft); }
-    .mp-card.is-filtering .mp-more { display: none; }
-    .mp-none { margin: 14px 0 0; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 12px; text-align: center; color: var(--muted); font-size: .84rem; }
+    .mp-total { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #334155; }
+    .mp-total b {
+        min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--soft-2); color: var(--blue);
+        display: inline-flex; align-items: center; justify-content: center; font-size: .78rem;
+    }
+    .mp-open { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--blue); }
+    .mp-card:hover .mp-open i { transform: translateX(3px); }
+    .mp-open i { transition: transform .15s; }
+    .mp-card.is-vazio { background: #fcfdff; }
+    .mp-card.is-vazio .mp-avatar { background: #cbd5e1; }
 
-    /* Cards por atribuição */
-    .mp-card.is-attr { padding: 16px 18px; }
-    .mp-attr-head { display: flex; align-items: flex-start; gap: 12px; }
-    .mp-attr-icon {
-        width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: var(--soft-2); color: var(--blue);
-    }
-    .mp-attr-title { flex: 1; min-width: 0; margin: 0; padding-top: 6px; font-size: .94rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
-    .mp-people { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-    .mp-person {
-        display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; background: var(--panel);
-    }
-    .mp-person.is-off { display: none; }
-    .mp-person.is-hit { background: var(--soft); box-shadow: 0 0 0 1px #bfdbfe inset; }
-    .mp-person .mp-avatar { width: 32px; height: 32px; border-radius: 50%; font-size: .72rem; }
-    .mp-person-name { margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.25; }
-    .mp-person-sub { display: flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--muted); }
-
-    /* ---------- Vazio ---------- */
-    .mp-empty { text-align: center; padding: 48px 16px; background: #fff; border: 1px solid var(--line); border-radius: 18px; color: var(--muted); }
-    .mp-empty i { display: block; font-size: 2rem; margin-bottom: 8px; }
-    .mp-empty strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    /* ---------- Estado vazio ---------- */
+    .mp-empty { text-align: center; padding: 56px 16px; background: #fff; border: 1px solid var(--line); border-radius: 20px; color: var(--muted); }
+    .mp-empty i { display: block; font-size: 2.2rem; margin-bottom: 10px; color: #94a3b8; }
+    .mp-empty strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 1.05rem; }
     .mp-empty button {
-        margin-top: 14px; min-height: 40px; padding: 0 20px; background: #fff; border: 1px solid #cbd5e1;
+        margin-top: 16px; min-height: 44px; padding: 0 22px; background: #fff; border: 1px solid #cbd5e1;
         border-radius: 999px; font-weight: 600; cursor: pointer;
     }
+    .mp-empty button:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
 
+    /* ---------- Janela de detalhes ---------- */
+    .mp-dialog {
+        --blue: #1e3a8a; --blue-2: #2563eb; --soft: #eff6ff; --soft-2: #dbeafe;
+        --line: #e5e7eb; --ink: #0f172a; --muted: #64748b; --panel: #f8fafc;
+        width: min(680px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 0; border-radius: 24px;
+        color: var(--ink); background: #fff; overflow: hidden;
+        box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .5);
+    }
+    .mp-dialog[open] { display: flex; flex-direction: column; animation: mp-pop .2s ease; }
+    .mp-dialog::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: blur(3px); }
+    .mp-dialog *, .mp-dialog *::before, .mp-dialog *::after { box-sizing: border-box; }
+    @keyframes mp-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    .mp-d-head { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; border-bottom: 1px solid var(--line); }
+    .mp-d-head .mp-avatar { width: 58px; height: 58px; border-radius: 18px; font-size: 1.15rem; }
+    .mp-d-id { flex: 1; min-width: 0; }
+    .mp-d-name { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
+    .mp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: #f1f5f9; color: #334155; }
+    .mp-pill.t-matutino { background: #fef3c7; color: #b45309; }
+    .mp-pill.t-vespertino { background: #ede9fe; color: #6d28d9; }
+    .mp-pill.t-integral { background: #dcfce7; color: #15803d; }
+    .mp-d-actions { display: flex; gap: 8px; align-self: flex-start; }
+    .mp-icon-btn {
+        width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+        display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; transition: all .15s;
+    }
+    .mp-icon-btn:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
+
+    .mp-d-tools { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
+    .mp-d-tools h3 { margin: 0; font-size: .92rem; font-weight: 700; flex: 1; display: flex; align-items: center; gap: 8px; }
+    .mp-d-tools h3 b { background: var(--soft-2); color: var(--blue); border-radius: 999px; padding: 1px 9px; font-size: .78rem; }
+    .mp-d-find {
+        display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; flex: 1; max-width: 260px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    }
+    .mp-d-find:focus-within { border-color: var(--blue-2); background: #fff; }
+    .mp-d-find i { color: var(--muted); font-size: .9rem; }
+    .mp-d-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: .9rem; padding: 0; height: 38px; }
+
+    .mp-d-list { list-style: none; margin: 0; padding: 6px 20px 20px; overflow-y: auto; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+    .mp-d-item {
+        display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; border-radius: 12px;
+        background: var(--panel); border: 1px solid #eef2f7; font-size: .9rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
+    }
+    .mp-d-item i { color: var(--blue-2); margin-top: 2px; flex-shrink: 0; }
+    .mp-d-item.is-hit { background: var(--soft); border-color: #bfdbfe; }
+    .mp-d-none { grid-column: 1 / -1; text-align: center; padding: 28px 12px; border: 1px dashed #cbd5e1; border-radius: 14px; color: var(--muted); font-size: .9rem; }
+
+    /* ---------- Responsivo ---------- */
+    @media (max-width: 639px) {
+        .mp-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; }
+        .mp-dialog[open] { animation: mp-sheet .25s ease; }
+        @keyframes mp-sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .mp-d-tools { flex-wrap: wrap; }
+        .mp-d-find { max-width: none; flex-basis: 100%; }
+        .mp-d-head { padding: 16px; }
+        .mp-d-list { padding: 6px 16px 24px; }
+        .mp-d-tools { padding: 12px 16px 6px; }
+    }
     @media (min-width: 640px) {
         .mp-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
         .mp-title { font-size: 1.9rem; }
-        .mp-row { flex-direction: row; align-items: center; }
-        .mp-seg button { flex: initial; }
+        .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .mp-result { display: block; }
+        .mp-kbd { display: inline-block; }
     }
-    @media (min-width: 768px) { .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 1280px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1500px) { .mp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 860px) { .mp-d-list { grid-template-columns: repeat(1, minmax(0, 1fr)); } }
+    @media (prefers-reduced-motion: reduce) {
+        .mp-card, .mp-open i, .mp-dialog[open] { transition: none; animation: none; }
+        .mp-card:hover { transform: none; }
+    }
 </style>
 {% endblock %}
 
@@ -190,22 +250,17 @@
     </header>
 
     <div class="mp-toolbar">
-        <div class="mp-row">
-            <div class="mp-search">
-                <i class="bi bi-search"></i>
-                <input type="search" id="mp-busca" value="{{ query }}" autocomplete="off"
-                       placeholder="Buscar por nome, cargo, turno ou atribuição..."
-                       aria-label="Buscar por nome, cargo, turno ou atribuição">
-                <button type="button" class="mp-clear" id="mp-clear" aria-label="Limpar busca" hidden>
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-            <div class="mp-seg" id="mp-modo" role="group" aria-label="Modo de visualização">
-                <button type="button" data-modo="pessoa" class="is-active" aria-pressed="true"><i class="bi bi-people"></i> Por pessoa</button>
-                <button type="button" data-modo="atribuicao" aria-pressed="false"><i class="bi bi-grid"></i> Por atribuição</button>
-            </div>
+        <div class="mp-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="mp-busca" value="{{ query }}" autocomplete="off" enterkeyhint="search"
+                   placeholder="Buscar por nome, cargo, turno ou atribuição..."
+                   aria-label="Buscar por nome, cargo, turno ou atribuição">
+            <kbd class="mp-kbd" id="mp-kbd" title="Atalho para buscar">/</kbd>
+            <button type="button" class="mp-clear" id="mp-clear" aria-label="Limpar busca" hidden>
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
-        <div class="mp-row">
+        <div class="mp-filters">
             <div class="mp-chips" id="mp-turnos" role="group" aria-label="Filtrar por turno">
                 <button type="button" class="mp-chip is-active" data-turno="todos">Todos</button>
                 <button type="button" class="mp-chip" data-turno="matutino"><span class="dot dot-matutino"></span> Matutino</button>
@@ -216,13 +271,15 @@
         </div>
     </div>
 
-    <!-- POR PESSOA -->
-    <section class="mp-grid" id="view-pessoa" aria-label="Membros da equipe">
+    <section class="mp-grid" id="mp-grid" aria-label="Membros da equipe">
         {% for p in pessoas %}
-        <article class="mp-card" id="pessoa-{{ p.pk }}"
-                 data-nome="{{ p.nome }}" data-cargo="{{ p.cargo }}"
-                 data-turno="{{ p.turno }}" data-turno-label="{{ p.turno_label }}" data-total="{{ p.qtd }}">
-            <div class="mp-card-top">
+        <article class="mp-card{% if not p.qtd %} is-vazio{% endif %}" id="pessoa-{{ p.pk }}"
+                 role="button" tabindex="0" aria-haspopup="dialog"
+                 aria-label="Ver atribuições de {{ p.nome }}"
+                 data-pk="{{ p.pk }}" data-nome="{{ p.nome }}" data-cargo="{{ p.cargo }}" data-iniciais="{{ p.iniciais }}"
+                 data-turno="{{ p.turno }}" data-turno-label="{{ p.turno_label }}" data-total="{{ p.qtd }}"
+                 {% if e_admin %}data-edit-url="{% url 'editar_atribuicao' p.pk %}"{% endif %}>
+            <div class="mp-top">
                 <span class="mp-avatar">{{ p.iniciais }}</span>
                 <div class="mp-id">
                     <h2 class="mp-name">{{ p.nome }}</h2>
@@ -231,7 +288,6 @@
                         <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
                     </div>
                 </div>
-                <span class="mp-count" data-count>{{ p.qtd }}</span>
                 {% if e_admin %}
                 <a href="{% url 'editar_atribuicao' p.pk %}" class="mp-edit" title="Editar atribuições" aria-label="Editar {{ p.nome }}">
                     <i class="bi bi-pencil"></i>
@@ -239,56 +295,52 @@
                 {% endif %}
             </div>
 
-            {% if p.atribuicoes %}
-            <ul class="mp-tasks">
-                {% for nome in p.atribuicoes %}
-                <li class="mp-task"><i class="bi bi-check2-circle"></i><span>{{ nome }}</span></li>
-                {% endfor %}
-            </ul>
-            {% if p.qtd > 3 %}
-            <button type="button" class="mp-more" data-more>
-                <span data-more-label>Ver todas ({{ p.qtd }})</span> <i class="bi bi-chevron-down"></i>
-            </button>
-            {% endif %}
-            {% else %}
-            <p class="mp-none">Nenhuma atribuição cadastrada</p>
-            {% endif %}
-        </article>
-        {% endfor %}
-    </section>
+            <div class="mp-body" data-preview></div>
 
-    <!-- POR ATRIBUIÇÃO -->
-    <section class="mp-grid" id="view-atribuicao" aria-label="Atribuições" hidden>
-        {% for a in atribuicoes %}
-        <article class="mp-card is-attr" data-titulo="{{ a.nome }}">
-            <div class="mp-attr-head">
-                <span class="mp-attr-icon"><i class="bi bi-clipboard-check"></i></span>
-                <h2 class="mp-attr-title">{{ a.nome }}</h2>
-                <span class="mp-count" data-count>{{ a.qtd }}</span>
+            <div class="mp-foot">
+                <span class="mp-total" data-total-label></span>
+                <span class="mp-open" data-open-label>Ver detalhes <i class="bi bi-arrow-right"></i></span>
             </div>
-            <div class="mp-people">
-                {% for r in a.responsaveis %}
-                <div class="mp-person" data-nome="{{ r.nome }}" data-turno="{{ r.turno }}" data-turno-label="{{ r.turno_label }}">
-                    <span class="mp-avatar is-soft">{{ r.iniciais }}</span>
-                    <div>
-                        <p class="mp-person-name">{{ r.nome }}</p>
-                        <p class="mp-person-sub mb-0"><span class="dot dot-{{ r.turno }}"></span> {{ r.turno_label }}</p>
-                    </div>
-                </div>
-                {% empty %}
-                <p class="mp-none" style="margin-top:0;">Nenhum responsável atribuído</p>
-                {% endfor %}
-            </div>
+
+            <ul hidden data-full>
+                {% for nome in p.atribuicoes %}<li>{{ nome }}</li>{% endfor %}
+            </ul>
         </article>
         {% endfor %}
     </section>
 
     <div class="mp-empty" id="mp-vazio" hidden>
         <i class="bi bi-search"></i>
-        <strong id="mp-vazio-titulo">Nenhum resultado encontrado</strong>
-        <span>Tente outro termo, mude o turno ou alterne entre "Por pessoa" e "Por atribuição".</span><br>
+        <strong>Nenhum resultado encontrado</strong>
+        <span>Tente outro termo ou mude o filtro de turno.</span><br>
         <button type="button" id="mp-vazio-limpar">Limpar filtros</button>
     </div>
+
+    <!-- Janela de detalhes -->
+    <dialog class="mp-dialog" id="mp-dialog" aria-labelledby="mp-d-nome">
+        <div class="mp-d-head">
+            <span class="mp-avatar" id="mp-d-avatar"></span>
+            <div class="mp-d-id">
+                <h2 class="mp-d-name" id="mp-d-nome"></h2>
+                <div class="mp-pills">
+                    <span class="mp-pill" id="mp-d-cargo"></span>
+                    <span class="mp-pill" id="mp-d-turno"></span>
+                </div>
+            </div>
+            <div class="mp-d-actions">
+                <a href="#" class="mp-icon-btn" id="mp-d-edit" title="Editar atribuições" aria-label="Editar atribuições" hidden><i class="bi bi-pencil"></i></a>
+                <button type="button" class="mp-icon-btn" id="mp-d-fechar" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
+        <div class="mp-d-tools">
+            <h3>Responsável por <b id="mp-d-qtd">0</b></h3>
+            <label class="mp-d-find" id="mp-d-find">
+                <i class="bi bi-search"></i>
+                <input type="search" id="mp-d-busca" placeholder="Filtrar atribuições..." autocomplete="off" aria-label="Filtrar atribuições desta pessoa">
+            </label>
+        </div>
+        <ul class="mp-d-list" id="mp-d-list"></ul>
+    </dialog>
 
 </div>
 {% endblock %}
@@ -297,100 +349,95 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const $ = (id) => document.getElementById(id);
-    const input = $('mp-busca'), btnClear = $('mp-clear'), resultado = $('mp-result');
-    const viewPessoa = $('view-pessoa'), viewAtrib = $('view-atribuicao');
-    const vazio = $('mp-vazio'), vazioTitulo = $('mp-vazio-titulo');
-    const modoBtns = Array.from(document.querySelectorAll('#mp-modo button'));
+    const input = $('mp-busca'), btnClear = $('mp-clear'), resultado = $('mp-result'), kbd = $('mp-kbd');
+    const grid = $('mp-grid'), vazio = $('mp-vazio');
     const chips = Array.from(document.querySelectorAll('#mp-turnos .mp-chip'));
-    const cardsPessoa = Array.from(viewPessoa.querySelectorAll('.mp-card'));
-    const cardsAtrib = Array.from(viewAtrib.querySelectorAll('.mp-card'));
+    const cards = Array.from(grid.querySelectorAll('.mp-card'));
+    const dlg = $('mp-dialog');
+    const PREVIEW = 3;
 
-    let modo = 'pessoa';
     let turno = 'todos';
 
     const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase().replace(/\s+/g, ' ').trim();
     const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(Boolean);
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
-    // Pré-computa textos normalizados
-    cardsPessoa.forEach(c => {
+    // Pré-processa os dados de cada card (lidos do HTML renderizado pelo Django)
+    cards.forEach(c => {
         c._nome = norm(c.dataset.nome);
         c._perfil = palavras(`${c.dataset.cargo} ${c.dataset.turnoLabel}`);
-        c._tasks = Array.from(c.querySelectorAll('.mp-task')).map(li => ({ el: li, txt: norm(li.textContent) }));
-    });
-    cardsAtrib.forEach(c => {
-        c._titulo = norm(c.dataset.titulo);
-        c._pessoas = Array.from(c.querySelectorAll('.mp-person')).map(el => ({
-            el, nome: norm(el.dataset.nome), turnoLabel: norm(el.dataset.turnoLabel), turno: el.dataset.turno,
-        }));
+        c._tasks = Array.from(c.querySelectorAll('[data-full] li')).map(li => ({ txt: li.textContent.trim(), n: norm(li.textContent) }));
+        c._hits = null; // atribuições que casaram com a busca (quando o perfil não casou)
     });
 
-    function filtrarPessoas(termo) {
-        let visiveis = 0;
-        cardsPessoa.forEach(card => {
-            const turnoOk = turno === 'todos' || card.dataset.turno === turno;
-            // Regra de busca: o nome precisa COMEÇAR com o termo; cargo/turno casam pelo início da palavra
-            const perfilBateu = !termo || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
-            const acertos = termo ? card._tasks.filter(t => t.txt.includes(termo)) : [];
+    // Contadores dos chips de turno
+    chips.forEach(ch => {
+        const t = ch.dataset.turno;
+        const n = t === 'todos' ? cards.length : cards.filter(c => c.dataset.turno === t).length;
+        ch.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
+    });
 
-            if (!turnoOk || (!perfilBateu && acertos.length === 0)) { card.hidden = true; return; }
-            card.hidden = false;
-            visiveis++;
-
-            const count = card.querySelector('[data-count]');
-            if (perfilBateu) {
-                card.classList.remove('is-filtering');
-                card._tasks.forEach(t => t.el.classList.remove('is-off', 'is-hit'));
-                count.textContent = card.dataset.total;
-            } else {
-                card.classList.add('is-filtering');
-                card._tasks.forEach(t => {
-                    const hit = acertos.includes(t);
-                    t.el.classList.toggle('is-off', !hit);
-                    t.el.classList.toggle('is-hit', hit);
-                });
-                count.textContent = acertos.length;
-            }
-        });
-        return visiveis;
+    function linha(texto, hit) {
+        const d = el('div', 'mp-line' + (hit ? ' is-hit' : ''));
+        d.appendChild(el('i', 'bi bi-check2-circle'));
+        d.appendChild(el('span', null, texto));
+        d.title = texto;
+        return d;
     }
 
-    function filtrarAtribuicoes(termo) {
-        let visiveis = 0;
-        cardsAtrib.forEach(card => {
-            const tituloBateu = !termo || card._titulo.includes(termo);
-            let sobrou = 0;
-            card._pessoas.forEach(p => {
-                const turnoOk = turno === 'todos' || p.turno === turno;
-                const hit = Boolean(termo) && (p.nome.startsWith(termo) || p.turnoLabel.startsWith(termo));
-                // Se o título bateu, mostra todos os responsáveis do turno; senão só quem bateu
-                const mostrar = turnoOk && (tituloBateu || hit);
-                p.el.classList.toggle('is-off', !mostrar);
-                p.el.classList.toggle('is-hit', hit && mostrar);
-                if (mostrar) sobrou++;
-            });
-            const corresponde = sobrou > 0 || (tituloBateu && turno === 'todos' && card._pessoas.length === 0);
-            card.hidden = !corresponde;
-            if (!corresponde) return;
-            visiveis++;
-            card.querySelector('[data-count]').textContent = sobrou;
-        });
-        return visiveis;
+    function renderCard(card) {
+        const body = card.querySelector('[data-preview]');
+        const label = card.querySelector('[data-total-label]');
+        const open = card.querySelector('[data-open-label]');
+        const total = card._tasks.length;
+        const lista = card._hits || card._tasks;
+        body.replaceChildren();
+
+        if (total === 0) {
+            const v = el('div', 'mp-empty-card');
+            v.appendChild(el('i', 'bi bi-inbox'));
+            v.appendChild(el('span', null, 'Nenhuma atribuição cadastrada'));
+            body.appendChild(v);
+            label.replaceChildren(el('b', null, '0'), document.createTextNode(' atribuições'));
+            open.hidden = true;
+            return;
+        }
+
+        lista.slice(0, PREVIEW).forEach(t => body.appendChild(linha(t.txt, Boolean(card._hits))));
+        const b = el('b', null, card._hits ? String(lista.length) : String(total));
+        label.replaceChildren(b, document.createTextNode(
+            card._hits
+                ? (lista.length === 1 ? ' correspondência' : ' correspondências')
+                : (total === 1 ? ' atribuição' : ' atribuições')
+        ));
+        const restante = lista.length - PREVIEW;
+        open.hidden = false;
+        open.firstChild.textContent = restante > 0 ? `+${restante} · Ver tudo ` : 'Ver detalhes ';
     }
 
     function aplicar() {
         const termo = norm(input.value);
         btnClear.hidden = !termo;
-        viewPessoa.hidden = modo !== 'pessoa';
-        viewAtrib.hidden = modo !== 'atribuicao';
+        kbd.hidden = Boolean(termo) || document.activeElement === input;
+        let visiveis = 0;
 
-        const total = modo === 'pessoa' ? cardsPessoa.length : cardsAtrib.length;
-        const n = modo === 'pessoa' ? filtrarPessoas(termo) : filtrarAtribuicoes(termo);
-        const rotulo = modo === 'pessoa' ? (n === 1 ? 'membro' : 'membros') : (n === 1 ? 'atribuição' : 'atribuições');
-        resultado.innerHTML = `<strong>${n}</strong> de ${total} ${rotulo}`;
+        cards.forEach(card => {
+            const turnoOk = turno === 'todos' || card.dataset.turno === turno;
+            // Regra de busca: o nome precisa COMEÇAR com o termo; cargo/turno casam pelo início da palavra
+            const perfilBateu = !termo || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
+            const acertos = termo && !perfilBateu ? card._tasks.filter(t => t.n.includes(termo)) : [];
 
-        vazio.hidden = n > 0;
-        vazioTitulo.textContent = modo === 'pessoa' ? 'Nenhum membro ou atribuição encontrado' : 'Nenhuma atribuição encontrada';
+            if (!turnoOk || (!perfilBateu && acertos.length === 0)) { card.hidden = true; return; }
+            card.hidden = false;
+            visiveis++;
+            card._hits = acertos.length ? acertos : null;
+            renderCard(card);
+        });
+
+        resultado.innerHTML = `<strong>${visiveis}</strong> de ${cards.length} ${visiveis === 1 ? 'membro' : 'membros'}`;
+        vazio.hidden = visiveis > 0;
+        grid.hidden = visiveis === 0;
     }
 
     function limparTudo() {
@@ -402,50 +449,111 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     input.addEventListener('input', aplicar);
+    input.addEventListener('focus', () => { kbd.hidden = true; });
+    input.addEventListener('blur', () => { kbd.hidden = Boolean(input.value); });
     btnClear.addEventListener('click', () => { input.value = ''; aplicar(); input.focus(); });
     $('mp-vazio-limpar').addEventListener('click', limparTudo);
-
-    modoBtns.forEach(b => b.addEventListener('click', () => {
-        modo = b.dataset.modo;
-        modoBtns.forEach(x => {
-            const ativo = x === b;
-            x.classList.toggle('is-active', ativo);
-            x.setAttribute('aria-pressed', ativo);
-        });
-        aplicar();
-    }));
-
     chips.forEach(c => c.addEventListener('click', () => {
         turno = c.dataset.turno;
         chips.forEach(x => x.classList.toggle('is-active', x === c));
         aplicar();
     }));
 
-    // Expandir / recolher lista de atribuições do card
-    cardsPessoa.forEach(card => {
-        const btn = card.querySelector('[data-more]');
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-            const aberto = card.classList.toggle('is-open');
-            btn.querySelector('[data-more-label]').textContent = aberto ? 'Mostrar menos' : `Ver todas (${card.dataset.total})`;
-            btn.querySelector('i').className = aberto ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+    // Atalhos: "/" foca a busca, Esc limpa a busca quando ela está em foco
+    document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (e.key === '/' && !dlg.open && tag !== 'input' && tag !== 'textarea') {
+            e.preventDefault();
+            input.focus();
+        } else if (e.key === 'Escape' && e.target === input && input.value) {
+            input.value = ''; aplicar();
+        }
+    });
+
+    /* ---------- Janela de detalhes ---------- */
+    const dList = $('mp-d-list'), dBusca = $('mp-d-busca'), dFind = $('mp-d-find');
+    let dCard = null;
+
+    function renderDialogLista() {
+        const q = norm(dBusca.value);
+        const itens = dCard._tasks.filter(t => !q || t.n.includes(q));
+        dList.replaceChildren();
+        if (!dCard._tasks.length) {
+            dList.appendChild(el('li', 'mp-d-none', 'Nenhuma atribuição cadastrada para este membro.'));
+            return;
+        }
+        if (!itens.length) {
+            dList.appendChild(el('li', 'mp-d-none', 'Nenhuma atribuição corresponde ao filtro.'));
+            return;
+        }
+        const hitSet = new Set((dCard._hits || []).map(h => h.txt));
+        itens.forEach(t => {
+            const li = el('li', 'mp-d-item' + (hitSet.has(t.txt) ? ' is-hit' : ''));
+            li.appendChild(el('i', 'bi bi-check2-circle'));
+            li.appendChild(el('span', null, t.txt));
+            dList.appendChild(li);
+        });
+    }
+
+    function abrirDialog(card) {
+        dCard = card;
+        const d = card.dataset;
+        $('mp-d-avatar').textContent = d.iniciais;
+        $('mp-d-nome').textContent = d.nome;
+        $('mp-d-cargo').textContent = d.cargo;
+        const pt = $('mp-d-turno');
+        pt.className = `mp-pill t-${d.turno}`;
+        pt.textContent = d.turnoLabel;
+        $('mp-d-qtd').textContent = card._tasks.length;
+        const edit = $('mp-d-edit');
+        edit.hidden = !d.editUrl;
+        if (d.editUrl) edit.href = d.editUrl;
+        dFind.hidden = card._tasks.length <= 6;
+        // Se a pessoa apareceu por causa de uma atribuição, já filtra por esse termo
+        dBusca.value = card._hits ? input.value : '';
+        renderDialogLista();
+        if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+        dList.scrollTop = 0;
+        history.replaceState(null, '', `#pessoa-${d.pk}`);
+    }
+
+    function fecharDialog() {
+        if (dlg.open) dlg.close();
+    }
+
+    dlg.addEventListener('close', () => {
+        if (location.hash.startsWith('#pessoa-')) history.replaceState(null, '', location.pathname + location.search);
+        if (dCard) dCard.focus({ preventScroll: true });
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) fecharDialog(); });
+    $('mp-d-fechar').addEventListener('click', fecharDialog);
+    dBusca.addEventListener('input', renderDialogLista);
+
+    cards.forEach(card => {
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('a')) return; // botão de editar navega normalmente
+            abrirDialog(card);
+        });
+        card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirDialog(card); }
         });
     });
 
-    // Retorno de editar_atribuicao (#pessoa-ID): rola até o card, abre e destaca
+    // Retorno de editar_atribuicao (#pessoa-ID): rola até o card, destaca e abre os detalhes
     function irParaHash() {
         const m = location.hash.match(/^#pessoa-(\d+)$/);
-        if (!m) return;
+        if (!m || dlg.open) return;
         const card = document.getElementById(`pessoa-${m[1]}`);
         if (!card) return;
+        if (card.hidden) limparTudo();
+        card.scrollIntoView({ block: 'center' });
         card.classList.add('is-flash');
-        const btn = card.querySelector('[data-more]');
-        if (btn && !card.classList.contains('is-open')) btn.click();
-        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        setTimeout(() => card.classList.remove('is-flash'), 2500);
+        setTimeout(() => card.classList.remove('is-flash'), 2200);
+        abrirDialog(card);
     }
-
     window.addEventListener('hashchange', irParaHash);
+
     aplicar();
     irParaHash();
 });

@@ -41,7 +41,7 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "mapa de rede"
+git commit -m "ajustando atribuicoes"
 git push
 
 SECRET_KEY=l%=ml$zkeeo$ppj!*4el0ks@q2ev@y^7q9d#n=5q8(^-8+0w+g
