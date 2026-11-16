@@ -17,6 +17,78 @@
 
     .nav-tabs .nav-link { white-space: nowrap; }
 
+    /* Botões de ação quadrados nas tabelas */
+    .btn-icon-sq {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0 !important;
+        border-radius: 9px;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+    .btn-icon-sq i { font-size: 0.92rem; line-height: 1; }
+
+    /* Barra de busca na aba Atribuições Globais */
+    .admin-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 10px 0 14px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .admin-search-bar:focus-within {
+        background: #fff;
+        border-color: #1d4ed8;
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, .12);
+    }
+    .admin-search-bar > i { color: #64748b; font-size: 0.95rem; flex-shrink: 0; }
+    .admin-search-bar input {
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.9rem;
+        color: #0f172a;
+        padding: 0;
+    }
+    .admin-search-bar input::placeholder { color: #94a3b8; }
+    .admin-search-bar input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+    .admin-search-clear {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 0;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e2e8f0;
+        color: #475569;
+        cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .admin-search-clear:hover { background: #cbd5e1; color: #0f172a; }
+    .admin-search-count {
+        flex-shrink: 0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #dbeafe;
+        color: #1e3a8a;
+        font-size: 0.76rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
     /* Cabeçalho: título à esquerda, botões sempre à direita e sempre na mesma linha
        (3 lado a lado). Se não houver espaço, o grupo inteiro desce, ainda à direita. */
     .admin-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -92,8 +164,9 @@
             justify-content: flex-end; gap: 8px;
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
-        .table-mobile .btn-sm {
-            display: inline-flex; align-items: center; justify-content: center;
+        .table-mobile .btn-sm,
+        .table-mobile .btn-icon-sq {
+            display: inline-flex !important; align-items: center; justify-content: center;
             width: 38px; height: 38px; padding: 0 !important; margin: 0 !important; border-radius: 10px;
         }
         .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
@@ -126,6 +199,7 @@
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
         .tbl-atrib > tbody > tr > td:nth-child(3) { grid-column: 2; grid-row: 2; }
+        .tbl-atrib > tbody > tr.empty-row { display: block; }
 
         .tbl-tipos > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
         .tbl-tipos > tbody > tr > td:nth-child(1) { display: none; }
@@ -320,9 +394,9 @@
                                 {% if func.ativo %}<span class="badge bg-success-subtle text-success">Ativo</span>
                                 {% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}
                             </td>
-                            <td class="text-end">
-                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger btn-icon-sq" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
@@ -337,7 +411,7 @@
     <!-- ABA 3: ATRIBUIÇÕES GLOBAIS -->
     <div class="tab-pane fade" id="atribuicoes" role="tabpanel">
         <div class="admin-card">
-            <div class="admin-head flex items-center justify-between mb-3">
+            <div class="admin-head flex items-center justify-between mb-2">
                 <h5 class="font-bold mb-0 text-base">Atribuições Cadastradas</h5>
                 <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalCriarAtribuicao">
                     <i class="bi bi-plus-lg"></i> Nova Atribuição
@@ -348,18 +422,30 @@
                 <i class="bi bi-info-circle me-1"></i> Ao editar o nome de uma atribuição aqui, ela será atualizada em todos os servidores.
             </p>
 
+            <!-- Barra de Busca -->
+            <div class="admin-search-bar mb-3">
+                <i class="bi bi-search"></i>
+                <input type="search" id="busca_atribuicao_admin" autocomplete="off"
+                       placeholder="Buscar por nome da atribuição ou servidor vinculado..."
+                       aria-label="Buscar atribuição">
+                <button type="button" id="limpar_busca_atrib" class="admin-search-clear" title="Limpar busca" style="display: none;">
+                    <i class="bi bi-x-lg" style="font-size: 0.72rem;"></i>
+                </button>
+                <span class="admin-search-count" id="contador_busca_atrib">{{ total_atribuicoes }}</span>
+            </div>
+
             <div class="overflow-x-auto">
                 <table class="table table-hover align-middle mb-0 min-w-[500px] table-mobile tbl-atrib">
                     <thead class="table-light">
                         <tr>
                             <th>Nome da Atribuição</th>
                             <th class="text-center" style="width: 180px;">Servidores Vinculados</th>
-                            <th class="text-end" style="width: 155px;">Ações</th>
+                            <th class="text-end" style="width: 145px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for atrib in atribuicoes %}
-                        <tr>
+                        <tr class="atrib-row" data-busca="{{ atrib.nome }} {% for f in atrib.funcionarios.all %}{{ f.nome }} {% endfor %}">
                             <td class="fw-bold text-dark">{{ atrib.nome }}</td>
                             <td class="text-center">
                                 <span class="badge bg-light text-primary border">
@@ -368,7 +454,7 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center p-2 me-1"
+                                        class="btn btn-sm btn-outline-primary btn-icon-sq me-1"
                                         data-id="{{ atrib.id }}"
                                         data-nome="{{ atrib.nome }}"
                                         data-funcs="{% for f in atrib.funcionarios.all %}{{ f.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
@@ -376,11 +462,11 @@
                                         title="Gerenciar servidores vinculados">
                                     <i class="bi bi-plus-lg"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2 me-1" 
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" 
                                         onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2"
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-icon-sq"
                                         onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.qtd_funcionarios }}')" title="Excluir">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -389,6 +475,20 @@
                         {% empty %}
                         <tr class="empty-row"><td colspan="3" class="text-center py-4 text-muted">Nenhuma atribuição cadastrada.</td></tr>
                         {% endfor %}
+
+                        {% if atribuicoes %}
+                        <tr class="empty-row" id="atrib_busca_vazio" style="display: none;">
+                            <td colspan="3" class="text-center py-4 text-muted">
+                                <div class="d-flex flex-column align-items-center gap-2">
+                                    <i class="bi bi-search fs-4 text-secondary"></i>
+                                    <span>Nenhuma atribuição encontrada para "<strong id="atrib_busca_termo"></strong>".</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btn_reset_busca_atrib">
+                                        Limpar busca
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
                     </tbody>
                 </table>
             </div>
@@ -425,9 +525,9 @@
                                     <span class="text-muted ms-2" style="font-size: 0.75rem;"><i class="bi bi-person-dash"></i> Afastamento</span>
                                 {% endif %}
                             </td>
-                            <td class="text-end">
-                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger btn-icon-sq" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
@@ -493,8 +593,8 @@
                                     <td data-label="Demandas" style="max-width: 260px;" class="text-truncate text-xs">{{ resp.descricao_texto }}</td>
                                     <td data-label="Servidor" class="small text-muted text-nowrap">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
                                     <td class="text-end text-nowrap">
-                                        <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
+                                        <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-icon-sq" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
 
                                         <!-- MODAL EXCLUIR RESPOSTA -->
                                         <div class="modal fade text-start" id="modalExcluirResp{{ resp.pk }}" tabindex="-1" aria-hidden="true">
@@ -965,6 +1065,53 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 }
             });
         });
+    });
+
+    // Busca na aba Atribuições Globais
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('busca_atribuicao_admin');
+        const clearBtn = document.getElementById('limpar_busca_atrib');
+        const resetBtn = document.getElementById('btn_reset_busca_atrib');
+        const counter = document.getElementById('contador_busca_atrib');
+        const emptyRow = document.getElementById('atrib_busca_vazio');
+        const emptyTerm = document.getElementById('atrib_busca_termo');
+        const rows = Array.from(document.querySelectorAll('#atribuicoes tbody tr.atrib-row'));
+        if (!input || !rows.length) return;
+
+        const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        const index = rows.map((tr) => ({ tr, text: norm(tr.dataset.busca) }));
+        const total = rows.length;
+
+        function filtrar() {
+            const raw = input.value.trim();
+            const terms = norm(raw).split(/\s+/).filter(Boolean);
+            const active = terms.length > 0;
+
+            clearBtn.style.display = active ? 'inline-flex' : 'none';
+
+            let visiveis = 0;
+            index.forEach(({ tr, text }) => {
+                const ok = !active || terms.every((t) => text.includes(t));
+                tr.style.display = ok ? '' : 'none';
+                if (ok) visiveis++;
+            });
+
+            counter.textContent = active ? `${visiveis} de ${total}` : `${total}`;
+            if (emptyRow) {
+                emptyRow.style.display = (active && visiveis === 0) ? '' : 'none';
+                if (emptyTerm) emptyTerm.textContent = raw;
+            }
+        }
+
+        function limpar() {
+            input.value = '';
+            filtrar();
+            input.focus();
+        }
+
+        input.addEventListener('input', filtrar);
+        clearBtn.addEventListener('click', limpar);
+        if (resetBtn) resetBtn.addEventListener('click', limpar);
     });
 
     function _atualizarVisualVinculo() {
