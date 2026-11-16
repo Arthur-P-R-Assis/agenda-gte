@@ -620,343 +620,100 @@
 
 {% block extra_js %}
 <script>
-(function () {
-    const root = document.getElementById("mapa-atribuicoes");
-    if (!root) return;
+document.addEventListener('DOMContentLoaded', () => {
+    const split = document.getElementById('mapa-split');
+    const placeholder = document.getElementById('mapa-detail-placeholder');
+    const botoesMembros = Array.from(document.querySelectorAll('.mapa-member'));
+    const cardsDetalhe = Array.from(document.querySelectorAll('.mapa-detail-card'));
+    const btnVoltar = document.getElementById('mapa-voltar');
 
-    const $ = (sel) => root.querySelector(sel);
-    const $$ = (sel) => Array.from(root.querySelectorAll(sel));
-    const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    function limparSelecao() {
+        botoesMembros.forEach(btn => {
+            btn.classList.remove('is-selected');
+            btn.setAttribute('aria-pressed', 'false');
+        });
 
-    const input = $("#mapa-busca");
-    const clearX = $("#mapa-clear-x");
-    const totalBadge = $("#mapa-total");
-    const modeBtns = $$("[data-mode]");
+        cardsDetalhe.forEach(card => {
+            card.hidden = true;
+        });
 
-    const viewPessoaNormal = $("#view-pessoa-normal");
-    const viewPessoaBusca = $("#view-pessoa-busca");
-    const viewAtrib = $("#view-atribuicao");
+        if (placeholder) {
+            placeholder.hidden = false;
+        }
 
-    // Mestre-detalhe (Por pessoa sem busca)
-    const split = $("#mapa-split");
-    const placeholder = $("#mapa-detail-placeholder");
-    const members = $$("#view-pessoa-normal .mapa-member");
-    const panels = $$("#view-pessoa-normal .mapa-detail-card");
-    const desktop = window.matchMedia("(min-width: 1024px)");
+        if (split) {
+            split.classList.remove('detail-open');
+        }
 
-    // Cards de busca (Por pessoa com busca)
-    const searchPersonCards = $$("#view-pessoa-busca .mapa-unified-card");
-
-    // Cards de atribuição (Por atribuição sem e com busca)
-    const attrCards = $$("#view-atribuicao .mapa-unified-card");
-
-    const emptyBox = $("#mapa-vazio");
-    const emptyTitle = $("#mapa-vazio-titulo");
-
-    // Preserva ordem original das tarefas nos cards de busca por pessoa
-    searchPersonCards.forEach((card) => {
-        const items = Array.from(card.querySelectorAll("[data-task-item]"));
-        items.forEach((el, i) => { el.dataset.idx = i; });
-    });
-
-    const state = {
-        mode: "pessoa",
-        selected: null,
-        detailOpen: false,
-    };
-
-    const attrOpenIdle = new Set();        // acordeões abertos sem busca
-    const attrCollapsedSearch = new Set(); // acordeões fechados manualmente durante busca
-    const personExpandedSearch = new Set(); // cards de pessoa expandidos manualmente durante busca
-
-    function matchesAll(haystack, terms) {
-        return terms.every((t) => haystack.includes(t));
+        if (window.location.hash.startsWith('#pessoa-')) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
     }
 
-    function updatePersonSearchCard(card, terms, autoExpandProfile) {
-        const id = card.dataset.id;
-        const trigger = card.querySelector(".mapa-card-trigger");
-        const body = card.querySelector(".mapa-card-body");
-        const adminFoot = card.querySelector("[data-admin-foot]");
-        const items = Array.from(card.querySelectorAll("[data-task-item]"))
-            .sort((a, b) => a.dataset.idx - b.dataset.idx);
+    function selecionarMembro(id, { rolarParaItem = false } = {}) {
+        const idStr = String(id);
+        const btnAlvo = botoesMembros.find(btn => btn.dataset.id === idStr);
+        const cardAlvo = cardsDetalhe.find(card => card.dataset.id === idStr);
 
-        let matchedTasks = 0;
-        items.forEach((el) => {
-            const txt = norm(el.querySelector(".mapa-subcard-title").textContent);
-            const isMatch = matchesAll(txt, terms);
-            el.dataset.match = isMatch ? "1" : "0";
-            if (isMatch) matchedTasks++;
+        if (!btnAlvo || !cardAlvo) {
+            limparSelecao();
+            return;
+        }
+
+        botoesMembros.forEach(btn => {
+            const ativo = btn === btnAlvo;
+            btn.classList.toggle('is-selected', ativo);
+            btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
         });
 
-        // Ordena colocando as atribuições que deram match no topo
-        const ordered = items.filter((el) => el.dataset.match === "1")
-            .concat(items.filter((el) => el.dataset.match !== "1"));
-        ordered.forEach((el) => {
-            if (adminFoot) body.insertBefore(el, adminFoot);
-            else body.appendChild(el);
+        if (placeholder) {
+            placeholder.hidden = true;
+        }
+
+        cardsDetalhe.forEach(card => {
+            card.hidden = card !== cardAlvo;
         });
 
-        const isExpanded = personExpandedSearch.has(id) || (matchedTasks === 0 && autoExpandProfile);
-        card.classList.toggle("is-expanded", isExpanded);
-        trigger.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+        if (split) {
+            split.classList.add('detail-open');
+        }
 
-        if (isExpanded) {
-            body.hidden = false;
-            items.forEach((el) => {
-                el.hidden = false;
-                el.classList.toggle("is-highlight", matchedTasks > 0 && el.dataset.match === "1");
-            });
-            if (adminFoot) adminFoot.hidden = false;
-        } else if (matchedTasks > 0) {
-            body.hidden = false;
-            items.forEach((el) => {
-                el.hidden = el.dataset.match !== "1";
-                el.classList.remove("is-highlight");
-            });
-            if (adminFoot) adminFoot.hidden = true;
+        if (window.location.hash !== `#pessoa-${idStr}`) {
+            history.replaceState(null, '', `#pessoa-${idStr}`);
+        }
+
+        if (rolarParaItem) {
+            btnAlvo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }
+
+    function sincronizarComHash() {
+        const match = window.location.hash.match(/^#pessoa-(.+)$/);
+        if (match) {
+            selecionarMembro(match[1], { rolarParaItem: true });
         } else {
-            body.hidden = true;
-            if (adminFoot) adminFoot.hidden = true;
+            limparSelecao();
         }
     }
 
-    function render() {
-        const terms = norm(input.value).split(/\s+/).filter(Boolean);
-        const isSearching = terms.length > 0;
-
-        clearX.hidden = !isSearching;
-
-        modeBtns.forEach((b) => {
-            const on = b.dataset.mode === state.mode;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-
-        // ================= ABA 1: POR PESSOA =================
-        if (state.mode === "pessoa") {
-            viewAtrib.hidden = true;
-
-            if (!isSearching) {
-                viewPessoaBusca.hidden = true;
-                viewPessoaNormal.hidden = false;
-                emptyBox.hidden = true;
-
-                members.forEach((el) => {
-                    const on = el.dataset.id === state.selected;
-                    el.classList.toggle("is-selected", on);
-                    el.setAttribute("aria-pressed", on ? "true" : "false");
-                    if (on) el.setAttribute("aria-current", "true");
-                    else el.removeAttribute("aria-current");
-                });
-                if (placeholder) placeholder.hidden = state.selected !== null;
-                panels.forEach((p) => { p.hidden = p.dataset.id !== state.selected; });
-                split.classList.toggle("detail-open", state.detailOpen && state.selected !== null);
-
-                totalBadge.textContent = members.length;
+    botoesMembros.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.classList.contains('is-selected')) {
+                limparSelecao();
                 return;
             }
-
-            // Busca ativa na aba "Por pessoa": mostra SOMENTE os membros
-            viewPessoaNormal.hidden = true;
-            viewPessoaBusca.hidden = false;
-
-            const visibleCards = [];
-            const profileOnlyMatches = [];
-
-            searchPersonCards.forEach((card) => {
-                const ok = matchesAll(card.dataset.search || "", terms);
-                card.hidden = !ok;
-                if (ok) {
-                    visibleCards.push(card);
-                    if (matchesAll(card.dataset.searchPerfil || "", terms)) {
-                        profileOnlyMatches.push(card);
-                    }
-                }
-            });
-
-            const autoExpandProfile = profileOnlyMatches.length > 0 && profileOnlyMatches.length <= 2;
-            visibleCards.forEach((card) => updatePersonSearchCard(card, terms, autoExpandProfile));
-
-            totalBadge.textContent = visibleCards.length;
-            emptyTitle.textContent = "Nenhum membro encontrado";
-            emptyBox.hidden = visibleCards.length > 0;
-            return;
-        }
-
-        // ================= ABA 2: POR ATRIBUIÇÃO =================
-        viewPessoaNormal.hidden = true;
-        viewPessoaBusca.hidden = true;
-        viewAtrib.hidden = false;
-
-        let visibleAtribs = 0;
-
-        attrCards.forEach((card) => {
-            const id = card.dataset.attrId;
-            const trigger = card.querySelector(".mapa-card-trigger");
-            const body = card.querySelector(".mapa-card-body");
-            const memberItems = card.querySelectorAll("[data-member-item]");
-
-            if (!isSearching) {
-                card.hidden = false;
-                card.classList.remove("is-search-card");
-                const isOpen = attrOpenIdle.has(id);
-                card.classList.toggle("is-open", isOpen);
-                trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
-                body.hidden = !isOpen;
-                memberItems.forEach((m) => m.classList.remove("is-highlight"));
-                visibleAtribs++;
-                return;
-            }
-
-            // Busca ativa na aba "Por atribuição": mostra SOMENTE as atribuições
-            const ok = matchesAll(card.dataset.search || "", terms);
-            card.hidden = !ok;
-            card.classList.toggle("is-search-card", ok);
-
-            if (ok) {
-                visibleAtribs++;
-                const isOpen = !attrCollapsedSearch.has(id);
-                card.classList.toggle("is-open", isOpen);
-                trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
-                body.hidden = !isOpen;
-
-                memberItems.forEach((m) => {
-                    const txt = norm(m.textContent);
-                    m.classList.toggle("is-highlight", matchesAll(txt, terms));
-                });
-            }
-        });
-
-        totalBadge.textContent = visibleAtribs;
-        emptyTitle.textContent = "Nenhuma atribuição encontrada";
-        emptyBox.hidden = visibleAtribs > 0;
-    }
-
-    // ---------- Mestre-Detalhe (Por pessoa sem busca) ----------
-    function openDetail(id) {
-        state.selected = id;
-        const wasOpen = state.detailOpen;
-        state.detailOpen = true;
-        render();
-        if (!desktop.matches) {
-            if (!wasOpen) history.pushState({ mapaDetail: true }, "");
-            root.scrollIntoView({ behavior: "smooth", block: "start" });
-            const panel = panels.find((p) => p.dataset.id === id);
-            if (panel) panel.focus({ preventScroll: true });
-        }
-    }
-
-    function closeDetail(keepScroll) {
-        const lastSelected = state.selected;
-        state.detailOpen = false;
-        state.selected = null;
-        render();
-        if (!keepScroll) {
-            const item = members.find((m) => m.dataset.id === lastSelected);
-            if (item) item.scrollIntoView({ block: "center" });
-        }
-    }
-
-    function toggleMember(id) {
-        if (state.selected === id) {
-            if (!desktop.matches && history.state && history.state.mapaDetail) {
-                history.back();
-            } else {
-                closeDetail(desktop.matches);
-            }
-            return;
-        }
-        openDetail(id);
-    }
-
-    members.forEach((el) => el.addEventListener("click", () => toggleMember(el.dataset.id)));
-
-    $("#mapa-voltar").addEventListener("click", () => {
-        if (history.state && history.state.mapaDetail) history.back();
-        else closeDetail(false);
-    });
-    window.addEventListener("popstate", () => { if (state.detailOpen) closeDetail(false); });
-
-    // ---------- Acordeão dos cards de pessoa na busca ----------
-    searchPersonCards.forEach((card) => {
-        const trigger = card.querySelector(".mapa-card-trigger");
-        trigger.addEventListener("click", () => {
-            const id = card.dataset.id;
-            const total = Number(card.dataset.total || 0);
-            const matchedCount = card.querySelectorAll('[data-task-item][data-match="1"]').length;
-            const body = card.querySelector(".mapa-card-body");
-
-            if (matchedCount > 0 && matchedCount === total) {
-                const willHide = !body.hidden;
-                body.hidden = willHide;
-                card.classList.toggle("is-expanded", !willHide);
-                trigger.setAttribute("aria-expanded", !willHide ? "true" : "false");
-                return;
-            }
-
-            if (personExpandedSearch.has(id)) personExpandedSearch.delete(id);
-            else personExpandedSearch.add(id);
-            render();
+            selecionarMembro(btn.dataset.id);
         });
     });
 
-    // ---------- Acordeão dos cards de atribuição (normal e busca) ----------
-    attrCards.forEach((card) => {
-        const trigger = card.querySelector(".mapa-card-trigger");
-        trigger.addEventListener("click", () => {
-            const id = card.dataset.attrId;
-            const isSearching = norm(input.value).length > 0;
-
-            if (isSearching) {
-                if (attrCollapsedSearch.has(id)) attrCollapsedSearch.delete(id);
-                else attrCollapsedSearch.add(id);
-            } else {
-                if (attrOpenIdle.has(id)) attrOpenIdle.delete(id);
-                else attrOpenIdle.add(id);
-            }
-            render();
-        });
-    });
-
-    // ---------- Alternar abas ----------
-    modeBtns.forEach((b) => b.addEventListener("click", () => {
-        state.mode = b.dataset.mode;
-        state.detailOpen = false;
-        render();
-    }));
-
-    // ---------- Busca ----------
-    input.addEventListener("input", () => {
-        personExpandedSearch.clear();
-        attrCollapsedSearch.clear();
-        render();
-    });
-
-    function clearSearch() {
-        input.value = "";
-        personExpandedSearch.clear();
-        attrCollapsedSearch.clear();
-        render();
-        input.focus();
+    if (btnVoltar) {
+        btnVoltar.addEventListener('click', limparSelecao);
     }
 
-    clearX.addEventListener("click", clearSearch);
-    $("#mapa-btn-limpar").addEventListener("click", clearSearch);
+    window.addEventListener('hashchange', sincronizarComHash);
 
-    // Volta do formulário de edição: "#pessoa-<id>" seleciona a pessoa
-    const alvo = (location.hash.match(/^#pessoa-(\d+)$/) || [])[1];
-    if (alvo && members.some((m) => m.dataset.id === alvo)) {
-        state.mode = "pessoa";
-        state.selected = alvo;
-        state.detailOpen = true;
-        render();
-        const item = members.find((m) => m.dataset.id === alvo);
-        if (desktop.matches && item) item.scrollIntoView({ block: "center" });
-        return;
-    }
-
-    render();
-})();
+    // Restaura a seleção caso a URL já venha com #pessoa-ID (ex.: retorno de editar_atribuicao)
+    sincronizarComHash();
+});
 </script>
 {% endblock %}

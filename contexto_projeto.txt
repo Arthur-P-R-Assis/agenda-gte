@@ -83,7 +83,7 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "Limitando assessoramento"
+git commit -m "Nova versao de atribuiçoes"
 git push
 
 SECRET_KEY=l%=ml$zkeeo$ppj!*4el0ks@q2ev@y^7q9d#n=5q8(^-8+0w+g
@@ -4065,6 +4065,7 @@ from .admin_views import (
 ARQUIVO: agenda\views\admin_views.py
 ========================================
 import logging
+import unicodedata
 from io import StringIO
 from datetime import date, datetime, timedelta
 from django.contrib import messages
@@ -4120,43 +4121,93 @@ def exportar_backup_json(request):
     return resposta
 
 
+def _iniciais_mapa(nome):
+    """Primeira letra do primeiro nome + primeira letra do último sobrenome."""
+    partes = [p for p in (nome or "").split() if p]
+    if not partes:
+        return "GT"
+    if len(partes) == 1:
+        return partes[0][:2].upper()
+    return f"{partes[0][0]}{partes[-1][0]}".upper()
+
+
+def _normalizar_busca(*textos):
+    """Junta os textos, remove acentos e põe em minúsculas (busca no navegador)."""
+    bruto = " ".join(t for t in textos if t)
+    sem_acento = unicodedata.normalize("NFD", bruto)
+    return "".join(c for c in sem_acento if unicodedata.category(c) != "Mn").lower()
+
+
 @login_required(login_url="login")
 def atribuicoes_equipe(request):
-    query = request.GET.get("q", "").strip()
-
-    funcionarios_qs = (
+    """
+    Mapa de atribuições (Por pessoa / Por atribuição + Busca Unificada).
+    """
+    membros_ativos = (
         Funcionario.objects.filter(ativo=True)
         .exclude(cargo__icontains="Tecsystem")
         .exclude(nome__iexact="GTE")
-        .prefetch_related(
+        .order_by("nome")
+    )
+
+    funcionarios = list(
+        membros_ativos.prefetch_related(
             Prefetch("atribuicoes", queryset=Atribuicao.objects.order_by("nome"))
         )
     )
+    atribuicoes = list(
+        Atribuicao.objects.order_by("nome").prefetch_related(
+            Prefetch("funcionarios", queryset=membros_ativos, to_attr="responsaveis")
+        )
+    )
 
-    if query:
-        funcionarios_qs = funcionarios_qs.filter(
-            Q(nome__icontains=query) |
-            Q(cargo__icontains=query) |
-            Q(atribuicoes__nome__icontains=query)
-        ).distinct()
-
-    funcionarios = list(funcionarios_qs)
-
+    pessoas = []
     for f in funcionarios:
-        f.atribuicoes_nomes = [a.nome for a in f.atribuicoes.all()]
+        nomes = [a.nome for a in f.atribuicoes.all()]
+        cargo = f.cargo or "Membro GTE"
+        pessoas.append({
+            "pk": f.pk,
+            "nome": f.nome,
+            "cargo": cargo,
+            "turno": f.turno,
+            "turno_label": f.get_turno_display(),
+            "iniciais": _iniciais_mapa(f.nome),
+            "atribuicoes": nomes,
+            "qtd": len(nomes),
+            "search_perfil": _normalizar_busca(f.nome, cargo, f.get_turno_display()),
+            "search": _normalizar_busca(f.nome, cargo, f.get_turno_display(), *nomes),
+        })
 
-    funcionarios.sort(key=lambda f: sum(len(tag) for tag in f.atribuicoes_nomes))
+    cards_atribuicao = []
+    for a in atribuicoes:
+        responsaveis = [{
+            "nome": r.nome,
+            "turno": r.turno,
+            "turno_label": r.get_turno_display(),
+            "iniciais": _iniciais_mapa(r.nome),
+        } for r in a.responsaveis]
+        cards_atribuicao.append({
+            "pk": a.pk,
+            "nome": a.nome,
+            "responsaveis": responsaveis,
+            "qtd": len(responsaveis),
+            "search_nome": _normalizar_busca(a.nome),
+            "search": _normalizar_busca(
+                a.nome,
+                *[r["nome"] for r in responsaveis],
+                *[r["turno_label"] for r in responsaveis],
+            ),
+        })
 
     contexto = {
-        "funcionarios": funcionarios,
-        "query": query,
+        "pessoas": pessoas,
+        "atribuicoes": cards_atribuicao,
+        "total_membros": len(pessoas),
+        "total_atribuicoes": len(cards_atribuicao),
+        "query": request.GET.get("q", "").strip(),
         "pagina_atual": "atribuicoes",
         "e_admin": e_administrador(request.user),
     }
-
-    if request.headers.get("HX-Request"):
-        return render(request, "agenda/partials/lista_atribuicoes.html", contexto)
-
     return render(request, "agenda/atribuicoes.html", contexto)
 
 
@@ -4188,7 +4239,8 @@ def editar_atribuicao(request, pk):
             "Atribuições de Funcionário",
             f"Atualizou as atribuições/cargo de {funcionario.nome}"
         )
-        return redirect("atribuicoes_equipe")
+        # Volta para o mapa já com a pessoa editada selecionada
+        return redirect(f"{reverse('atribuicoes_equipe')}#pessoa-{funcionario.pk}")
 
     todas_atribuicoes = Atribuicao.objects.values_list("nome", flat=True).order_by("nome")
 
@@ -4204,7 +4256,7 @@ def editar_atribuicao(request, pk):
 @user_passes_test(e_administrador, login_url="login")
 @transaction.atomic
 def gerenciar_atribuicoes(request):
-    """View para o Administrador criar, editar e excluir tags globais de Atribuição"""
+    """View para o Administrador criar, editar, vincular servidores e excluir tags globais de Atribuição"""
     if request.method == "POST":
         acao = request.POST.get("acao")
         
@@ -4226,6 +4278,21 @@ def gerenciar_atribuicoes(request):
                 atrib.save()
                 registrar_log(request.user, LogSistema.ACTION_EDICAO, "Atribuição Global", f"Renomeou atribuição '{nome_antigo}' para '{novo_nome}'")
                 messages.success(request, f"Atribuição '{nome_antigo}' renomeada para '{novo_nome}' em todos os funcionários!")
+
+        elif acao == "vincular_funcionarios":
+            atribuicao_id = request.POST.get("atribuicao_id")
+            if atribuicao_id:
+                atrib = get_object_or_404(Atribuicao, pk=atribuicao_id)
+                func_ids = [int(fid) for fid in request.POST.getlist("funcionarios") if fid.isdigit()]
+                selecionados = list(Funcionario.objects.filter(pk__in=func_ids))
+                atrib.funcionarios.set(selecionados)
+                registrar_log(
+                    request.user,
+                    LogSistema.ACTION_EDICAO,
+                    "Atribuição Global",
+                    f"Atualizou os servidores vinculados à atribuição '{atrib.nome}' ({len(selecionados)} servidor(es))"
+                )
+                messages.success(request, f"Servidores da atribuição '{atrib.nome}' atualizados com sucesso!")
 
         elif acao == "excluir":
             atribuicao_id = request.POST.get("atribuicao_id")
@@ -4261,8 +4328,14 @@ def painel_admin(request):
 
     todas_atribuicoes = list(
         Atribuicao.objects.annotate(qtd_funcionarios=Count("funcionarios"))
+        .prefetch_related("funcionarios")
         .order_by("nome")
     )
+
+    funcionarios_atribuiveis = [
+        f for f in funcionarios
+        if f.ativo and f.nome.upper() != "GTE" and "tecsystem" not in (f.cargo or "").lower()
+    ]
 
     hoje = timezone.localdate()
     primeiro_dia, ultimo_dia = limites_mes(hoje.replace(day=1))
@@ -4283,6 +4356,7 @@ def painel_admin(request):
     contexto = {
         "logs": logs,
         "funcionarios": funcionarios,
+        "funcionarios_atribuiveis": funcionarios_atribuiveis,
         "tipos_atividades": tipos_atividades,
         "atribuicoes": todas_atribuicoes,
         "total_funcionarios": len(funcionarios),
@@ -8269,7 +8343,7 @@ ARQUIVO: templates\agenda\atribuicao_form.html
                     <button type="submit" class="btn-primary-gte px-4 py-2">
                         <i class="bi bi-check-lg me-1"></i> Salvar Atribuições
                     </button>
-                    <a href="{% url 'atribuicoes_equipe' %}" class="btn btn-outline-secondary px-4 py-2">
+                    <a href="{% url 'atribuicoes_equipe' %}#pessoa-{{ funcionario.pk }}" class="btn btn-outline-secondary px-4 py-2">
                         Cancelar
                     </a>
                 </div>
@@ -8325,264 +8399,964 @@ ARQUIVO: templates\agenda\atribuicoes.html
 ========================================
 {% extends "agenda/base.html" %}
 
-{% block title %}Atribuições da Equipe - Agenda GTE{% endblock %}
-{% block breadcrumb %}Atribuições da Equipe{% endblock %}
+{% block title %}Mapa de atribuições - Agenda GTE{% endblock %}
+{% block breadcrumb %}Atribuições{% endblock %}
 
 {% block extra_css %}
 <style>
-    :root {
-        --gte-blue: #1e40af;
-        --gte-blue-hover: #1e3a8a;
-        --gte-blue-soft: #eff6ff;
-        --gte-blue-border: #bfdbfe;
-        --gte-ink: #111827;
-        --gte-muted: #6b7280;
-        --gte-line: #e5e7eb;
-    }
-
-    /* ---------- Busca ---------- */
-    .search-bar {
-        background: #fff;
-        border: 1px solid var(--gte-line);
-        border-radius: 16px;
-        padding: 14px 16px;
-        box-shadow: 0 1px 2px rgba(0,0,0,.03);
-    }
-    .search-field {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        background: #f9fafb;
-        border: 1.5px solid transparent;
-        border-radius: 12px;
-        padding: 0 14px;
-        height: 50px;
-        transition: border-color .15s, background .15s, box-shadow .15s;
-    }
-    .search-field:focus-within {
-        background: #fff;
-        border-color: var(--gte-blue);
-        box-shadow: 0 0 0 4px rgba(30, 64, 175, .12);
-    }
-    .search-field i.bi-search { color: var(--gte-muted); font-size: 1.05rem; }
-    .search-field:focus-within i.bi-search { color: var(--gte-blue); }
-    .search-field input {
-        flex: 1;
-        border: 0 !important;
-        outline: 0 !important;
-        box-shadow: none !important;
-        background: transparent;
-        font-size: 1rem;
-        color: var(--gte-ink);
+    #mapa-atribuicoes {
+        --m-blue: #1e3a8a;
+        --m-blue-2: #1d4ed8;
+        --m-soft: #eff6ff;
+        --m-soft-2: #dbeafe;
+        --m-line: #e5e7eb;
+        --m-ink: #0f172a;
+        --m-muted: #64748b;
+        --m-panel: #f8fafc;
+        color: var(--m-ink);
+        max-width: 100%;
         min-width: 0;
+        overflow-x: clip;
     }
-    .search-field input::placeholder { color: #9ca3af; }
+    #mapa-atribuicoes *, #mapa-atribuicoes *::before, #mapa-atribuicoes *::after { box-sizing: border-box; }
+    #mapa-atribuicoes [hidden] { display: none !important; }
+    #mapa-atribuicoes button { font-family: inherit; }
 
-    /* ---------- Cards ---------- */
-    .member-card {
-        position: relative;
-        background: #fff;
-        border: 1px solid var(--gte-line);
-        border-radius: 18px;
-        padding: 0;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
+    /* ---------- Cabeçalho ---------- */
+    .mapa-head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+    .mapa-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--m-muted); margin: 0 0 4px; }
+    .mapa-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 6px; color: var(--m-ink); }
+    .mapa-sub { margin: 0; color: var(--m-muted); font-size: .95rem; }
+
+    .mapa-switch {
+        display: flex; width: 100%; gap: 4px; padding: 4px;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    }
+    .mapa-switch button {
+        flex: 1; min-height: 44px; padding: 0 14px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 0; border-radius: 10px; background: transparent; color: var(--m-ink);
+        font-size: .92rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .mapa-switch button:hover { background: var(--m-soft); }
+    .mapa-switch button.is-active { background: var(--m-blue); color: #fff; box-shadow: 0 4px 10px -4px rgba(30, 58, 138, .6); }
+
+    /* ---------- Métricas (2 cards) ---------- */
+    .mapa-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (min-width: 360px) {
+        .mapa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .mapa-metric {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 18px; padding: 14px 16px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    }
+    .mapa-metric-label { margin: 0 0 2px; color: var(--m-muted); font-size: .85rem; font-weight: 500; line-height: 1.25; }
+    .mapa-metric-value { margin: 0; font-size: 1.85rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+    .mapa-icon-box {
+        width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft-2); color: var(--m-blue); font-size: 1.15rem;
+    }
+
+    /* ---------- Barra de Busca ---------- */
+    .mapa-search {
+        display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; padding: 0 12px 0 14px; margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03); transition: border-color .15s, box-shadow .15s;
+    }
+    .mapa-search:focus-within { border-color: var(--m-blue-2); box-shadow: 0 0 0 4px rgba(29, 78, 216, .12); }
+    .mapa-search > i { color: var(--m-muted); flex-shrink: 0; }
+    .mapa-search input {
+        flex: 1; min-width: 0; height: 50px; border: 0 !important; outline: 0 !important; box-shadow: none !important;
+        background: transparent; font-size: 1rem; color: var(--m-ink); padding: 0; text-overflow: ellipsis;
+    }
+    .mapa-search input::placeholder { color: #94a3b8; }
+    .mapa-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+    .mapa-clear-x {
+        flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #f1f5f9; color: var(--m-muted); cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .mapa-clear-x:hover { background: #e2e8f0; color: var(--m-ink); }
+
+    .mapa-badge {
+        flex-shrink: 0; min-width: 28px; height: 26px; padding: 0 9px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft-2); color: var(--m-blue); font-size: .8rem; font-weight: 700;
+    }
+
+    /* ---------- Bolinhas e pílulas de turno ---------- */
+    .mapa-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
+    .dot-matutino { background: #f59e0b; }
+    .dot-vespertino { background: #8b5cf6; }
+    .dot-integral { background: #16a34a; }
+
+    .mapa-pill {
+        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+        padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+    .pill-cargo { background: #f1f5f9; color: #334155; }
+    .pill-matutino { background: #fef3c7; color: #b45309; }
+    .pill-vespertino { background: #ede9fe; color: #6d28d9; }
+    .pill-integral { background: #dcfce7; color: #15803d; }
+
+    /* ==========================================================================
+       MODO NORMAL 1: "POR PESSOA" (MESTRE-DETALHE)
+       ========================================================================== */
+    .mapa-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .mapa-list-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .mapa-detail-col { min-width: 0; }
+    .mapa-split:not(.detail-open) .mapa-detail-col { display: none; }
+    .mapa-split.detail-open .mapa-list-col { display: none; }
+
+    .mapa-member {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
+        padding: 10px 14px; text-align: left; cursor: pointer;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink);
+        transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .mapa-member:hover { border-color: #93c5fd; }
+    .mapa-member.is-selected { background: var(--m-soft); border-color: #93c5fd; box-shadow: 0 0 0 1px #93c5fd inset; }
+    .mapa-avatar {
+        width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft-2); color: var(--m-blue); font-size: .9rem; font-weight: 700;
+        transition: background .15s, color .15s;
+    }
+    .mapa-member.is-selected .mapa-avatar { background: var(--m-blue); color: #fff; }
+    .mapa-member-info { flex: 1; min-width: 0; }
+    .mapa-member-name { margin: 0 0 2px; font-size: .95rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .mapa-member-meta { display: flex; align-items: center; gap: 6px; color: var(--m-muted); font-size: .8rem; min-width: 0; }
+    .mapa-member-meta span.txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .mapa-count {
+        flex-shrink: 0; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #f1f5f9; color: #334155; font-size: .8rem; font-weight: 700;
+    }
+    .mapa-member.is-selected .mapa-count { background: var(--m-soft-2); color: var(--m-blue); }
+
+    .mapa-back {
+        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; padding: 0 6px;
+        background: transparent; border: 0; color: var(--m-blue); font-size: .92rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Tela inicial do painel direito antes de selecionar alguém (desktop) */
+    .mapa-detail-placeholder {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        min-height: 360px; padding: 48px 28px;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    }
+    .mapa-placeholder-icon {
+        width: 64px; height: 64px; border-radius: 20px; margin-bottom: 18px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft); border: 1px solid var(--m-soft-2);
+        color: var(--m-blue); font-size: 1.65rem;
+    }
+    .mapa-detail-placeholder h2 {
+        margin: 0 0 8px; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; color: var(--m-ink);
+    }
+    .mapa-detail-placeholder p {
+        margin: 0; max-width: 400px; font-size: .92rem; line-height: 1.5; color: var(--m-muted);
+    }
+    .mapa-placeholder-tip {
+        display: inline-flex; align-items: center; gap: 7px; margin-top: 20px;
+        padding: 7px 14px; border-radius: 999px;
+        background: var(--m-panel); border: 1px solid #eef2f7;
+        font-size: .8rem; font-weight: 500; color: var(--m-muted);
+    }
+    .mapa-placeholder-tip i { color: var(--m-blue); }
+
+    .mapa-detail-card {
+        background: #fff; border: 1px solid var(--m-line); border-radius: 20px; padding: 16px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03); outline: 0;
+    }
+    .mapa-detail-top { display: flex; flex-direction: column; gap: 16px; }
+    .mapa-detail-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .mapa-avatar-lg {
+        width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-blue); color: #fff; font-size: 1.25rem; font-weight: 700;
+    }
+    .mapa-detail-name { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
+    .mapa-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mapa-btn-edit {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%; min-height: 44px; padding: 0 18px; flex-shrink: 0;
+        background: #fff; color: var(--m-ink); border: 1px solid #cbd5e1; border-radius: 12px;
+        font-size: .92rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+        transition: background .15s, border-color .15s, color .15s;
+    }
+    .mapa-btn-edit:hover { background: var(--m-soft); border-color: #93c5fd; color: var(--m-blue); }
+
+    .mapa-section-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; font-size: .95rem; font-weight: 700; }
+    .mapa-resp-grid { column-width: 270px; column-gap: 10px; }
+    .mapa-resp-item {
+        display: flex; align-items: flex-start; gap: 12px; width: 100%;
+        margin: 0 0 10px; padding: 10px 14px;
+        break-inside: avoid; -webkit-column-break-inside: avoid;
+        background: var(--m-panel); border: 1px solid #eef2f7; border-radius: 14px;
+    }
+    .mapa-resp-item .mapa-icon-box { width: 32px; height: 32px; border-radius: 10px; font-size: .9rem; }
+    .mapa-resp-item span.txt {
+        flex: 1; min-width: 0; padding: 6px 0;
+        font-size: .88rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; hyphens: auto;
+    }
+
+    .mapa-dashed {
+        display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+        padding: 32px 16px; border: 2px dashed #cbd5e1; border-radius: 18px; color: var(--m-muted);
+        text-decoration: none; transition: background .15s, border-color .15s;
+    }
+    a.mapa-dashed:hover { background: var(--m-panel); border-color: #93c5fd; }
+    .mapa-dashed .mapa-icon-box { border-radius: 50%; margin-bottom: 8px; }
+    .mapa-dashed strong { color: var(--m-ink); font-size: 1rem; }
+    .mapa-dashed small { font-size: .9rem; overflow-wrap: anywhere; }
+
+    /* ==========================================================================
+       GRID UNIFICADO: "POR ATRIBUIÇÃO" E "BUSCA POR PESSOA" (MESMO VISUAL)
+       ========================================================================== */
+    .mapa-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+    }
+
+    .mapa-unified-card {
+        min-width: 0; background: #fff; border: 1px solid var(--m-line); border-radius: 18px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+        transition: border-color .15s, box-shadow .15s;
         overflow: hidden;
-        transition: transform .2s, box-shadow .2s, border-color .2s;
     }
-    .member-card:hover {
-        transform: translateY(-3px);
-        border-color: #bfdbfe;
-        box-shadow: 0 12px 28px -12px rgba(30, 64, 175, .25);
-    }
-    .member-head {
-        display: flex; align-items: center; gap: 14px;
-        padding: 20px 20px 16px;
-        background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
-    }
-    .avatar-lg {
-        width: 54px; height: 54px; border-radius: 16px;
-        display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 1.15rem; flex-shrink: 0;
-        color: #fff;
-        background: linear-gradient(135deg, #2563eb, var(--gte-blue));
-        box-shadow: 0 6px 14px -6px rgba(30, 64, 175, .55);
-    }
-    .member-name { font-size: 1.02rem; font-weight: 700; color: var(--gte-ink); margin: 0 0 4px; line-height: 1.25; }
-    .member-role { font-size: .82rem; color: var(--gte-muted); margin: 0; }
+    .mapa-unified-card:hover { border-color: #cbd5e1; }
 
-    .turno-pill {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: .72rem; font-weight: 700; letter-spacing: .02em;
-        padding: 4px 10px; border-radius: 999px;
-        background: #fff; border: 1px solid var(--gte-line); color: #374151;
+    /* Estilo destacado durante a pesquisa (idêntico nos cards de atribuição e de pessoa) */
+    .mapa-unified-card.is-open,
+    .mapa-unified-card.is-search-card {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 1px #93c5fd inset, 0 8px 20px -14px rgba(29, 78, 216, .45);
     }
-    .turno-pill::before {
-        content: ""; width: 7px; height: 7px; border-radius: 50%;
-        background: var(--dot, #9ca3af);
-    }
-    .turno-matutino { --dot: #f59e0b; }
-    .turno-vespertino { --dot: #6366f1; }
-    .turno-dia-todo { --dot: #16a34a; }
 
-    .member-body { padding: 4px 20px 18px; flex: 1; }
-    .section-label {
-        font-size: .68rem; font-weight: 700; letter-spacing: .08em;
-        text-transform: uppercase; color: #9ca3af; margin-bottom: 10px;
+    .mapa-card-trigger {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px;
+        padding: 12px 14px; text-align: left; cursor: pointer;
+        background: transparent; border: 0; color: var(--m-ink);
+        transition: background .15s;
     }
-    .tag-list { 
-        display: flex; 
-        flex-wrap: wrap; 
-        gap: 6px; 
-        transition: all 0.3s ease;
+    .mapa-unified-card.is-open .mapa-card-trigger,
+    .mapa-unified-card.is-search-card .mapa-card-trigger {
+        background: var(--m-soft);
     }
-    .tag {
+
+    .mapa-card-square {
+        width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft-2); color: var(--m-blue);
+        font-size: .95rem; font-weight: 700;
+        transition: background .15s, color .15s;
+    }
+    .mapa-unified-card.is-open .mapa-card-square,
+    .mapa-unified-card.is-search-card .mapa-card-square {
+        background: var(--m-blue); color: #fff;
+    }
+
+    .mapa-card-heading { flex: 1; min-width: 0; }
+    .mapa-card-title { margin: 0; font-size: .94rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; color: var(--m-ink); }
+    .mapa-card-sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--m-muted); font-size: .78rem; min-width: 0; }
+    .mapa-card-sub span.txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+    .mapa-trigger-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .mapa-chevron {
+        width: 28px; height: 28px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: var(--m-muted); font-size: .88rem;
+        transition: transform .2s ease, color .15s;
+    }
+    .mapa-unified-card.is-open .mapa-chevron,
+    .mapa-unified-card.is-expanded .mapa-chevron { transform: rotate(180deg); color: var(--m-blue); }
+
+    /* Corpo branco dos cards (sub-cards cinza suave idênticos nas duas abas) */
+    .mapa-card-body {
+        display: flex; flex-direction: column; gap: 8px;
+        padding: 12px 14px 14px;
+        border-top: 1px solid var(--m-line);
+        background: #fff;
+    }
+    .mapa-subcard {
+        display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
+        background: var(--m-panel); border-radius: 12px;
+        transition: background .15s, color .15s;
+    }
+    .mapa-subcard-badge {
+        width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft-2); color: var(--m-blue); font-size: .78rem; font-weight: 700;
+    }
+    .mapa-subcard-badge.is-icon { border-radius: 10px; font-size: .9rem; }
+    .mapa-subcard-info { flex: 1; min-width: 0; }
+    .mapa-subcard-title { margin: 0; font-size: .87rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; color: var(--m-ink); }
+    .mapa-subcard-sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--m-muted); font-size: .78rem; }
+
+    .mapa-subcard.is-highlight {
+        background: var(--m-soft);
+        box-shadow: 0 0 0 1px #bfdbfe inset;
+    }
+
+    .mapa-card-foot {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding-top: 6px; margin-top: 2px; border-top: 1px dashed #e2e8f0;
+        font-size: .78rem; color: var(--m-muted);
+    }
+    .mapa-mini-edit {
         display: inline-flex; align-items: center; gap: 5px;
-        background: var(--gte-blue-soft);
-        color: var(--gte-blue);
-        border: 1px solid var(--gte-blue-border);
-        border-radius: 8px;
-        padding: 4px 10px;
-        font-size: .8rem; font-weight: 600;
-        transition: all 0.2s ease;
+        min-height: 34px; padding: 0 12px; border-radius: 9px;
+        background: #fff; border: 1px solid #cbd5e1; color: var(--m-ink);
+        font-size: .8rem; font-weight: 600; text-decoration: none;
+        transition: background .15s, border-color .15s, color .15s;
+    }
+    .mapa-mini-edit:hover { background: var(--m-soft); border-color: #93c5fd; color: var(--m-blue); }
+
+    .mapa-none { margin: 0; padding: 10px; border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--m-muted); font-size: .84rem; text-align: center; }
+
+    /* ---------- Estado vazio da busca ---------- */
+    .mapa-empty {
+        text-align: center; padding: 40px 16px; background: #fff; border: 1px solid var(--m-line); border-radius: 18px; color: var(--m-muted);
+    }
+    .mapa-empty i { display: block; font-size: 2rem; margin-bottom: 8px; }
+    .mapa-empty strong { display: block; color: var(--m-ink); font-size: 1rem; margin-bottom: 4px; }
+    .mapa-empty button {
+        min-height: 44px; margin-top: 12px; padding: 0 20px; background: #fff; border: 1px solid #cbd5e1;
+        border-radius: 999px; color: var(--m-ink); font-weight: 600; cursor: pointer;
     }
 
-    /* Estilo de Destaque para Busca em Tempo Real (Tom azul mais escuro e reordenação) */
-    .tag.tag-destacada {
-        background: #1d4ed8 !important;
-        color: #ffffff !important;
-        border-color: #1e40af !important;
-        box-shadow: 0 2px 8px rgba(29, 78, 216, 0.35);
-        transform: scale(1.03);
+    /* ---------- Breakpoints ---------- */
+    @media (min-width: 640px) {
+        .mapa-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+        .mapa-title { font-size: 1.875rem; }
+        .mapa-switch { width: auto; }
+        .mapa-switch button { flex: initial; }
+        .mapa-metrics { gap: 16px; }
+        .mapa-metric { padding: 20px; }
+        .mapa-metric-label { font-size: .9rem; }
+        .mapa-metric-value { font-size: 2.2rem; }
+        .mapa-icon-box { width: 48px; height: 48px; }
+        .mapa-detail-card { padding: 24px; }
+        .mapa-detail-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+        .mapa-detail-name { font-size: 1.5rem; }
+        .mapa-avatar-lg { width: 68px; height: 68px; font-size: 1.4rem; }
+        .mapa-btn-edit { width: auto; }
     }
-    .tag.tag-destacada i {
-        color: #ffffff !important;
+    @media (min-width: 768px) {
+        .mapa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     }
-    .tag.tag-opaca {
-        opacity: 0.45;
+    @media (min-width: 1024px) {
+        .mapa-split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+        .mapa-split .mapa-list-col { display: flex !important; }
+        .mapa-split .mapa-detail-col { display: block !important; }
+        .mapa-back { display: none !important; }
     }
-
-    .empty-tags {
-        display: flex; align-items: center; gap: 8px;
-        color: #9ca3af; font-size: .85rem;
-        border: 1.5px dashed var(--gte-line); border-radius: 10px;
-        padding: 12px 14px;
+    @media (min-width: 1280px) {
+        .mapa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     }
-
-    .member-foot {
-        display: flex; justify-content: flex-end;
-        padding: 12px 20px; border-top: 1px solid #f3f4f6; background: #fcfcfd;
-    }
-    .btn-edit {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: .82rem; font-weight: 600; text-decoration: none;
-        color: var(--gte-blue); background: var(--gte-blue-soft);
-        border: 1px solid var(--gte-blue-border);
-        padding: 6px 14px; border-radius: 999px; transition: all .15s;
-    }
-    .btn-edit:hover { background: var(--gte-blue); color: #fff; }
-
-    /* Indicador de carregamento HTMX */
-    .htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
-    .htmx-request .htmx-indicator { opacity: 1; }
-    .htmx-request.search-field { opacity: 0.75; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="fw-bold mb-1" style="font-size: 1.75rem; color: #111827;">Atribuições da Equipe</h1>
-        <p class="text-muted mb-0">Consulte o que cada membro da equipe GTE realiza no setor.</p>
-    </div>
-</div>
+<div id="mapa-atribuicoes">
 
-<!-- Busca em tempo real com HTMX -->
-<div class="search-bar mb-4">
-    <form id="form-busca" method="get" action="{% url 'atribuicoes_equipe' %}" autocomplete="off" onsubmit="return false;">
-        <div class="search-field">
-            <i class="bi bi-search"></i>
-            <input type="text" 
-                   id="campo-busca" 
-                   name="q" 
-                   value="{{ query }}"
-                   placeholder="Pesquise por nome, cargo ou atribuição..." 
-                   autofocus
-                   hx-get="{% url 'atribuicoes_equipe' %}"
-                   hx-trigger="keyup changed delay:300ms, search"
-                   hx-target="#grid-funcionarios"
-                   hx-swap="innerHTML"
-                   hx-push-url="true"
-                   hx-indicator="#search-spinner">
-            <div id="search-spinner" class="spinner-border spinner-border-sm text-primary htmx-indicator" role="status">
-                <span class="visually-hidden">Carregando...</span>
-            </div>
+    <!-- Cabeçalho + alternador (permanece visível também na busca) -->
+    <header class="mapa-head">
+        <div style="min-width: 0;">
+            <p class="mapa-eyebrow">Equipe GTE</p>
+            <h1 class="mapa-title">Mapa de atribuições</h1>
+            <p class="mapa-sub">Saiba quem cuida de cada tarefa e fale com a pessoa certa.</p>
         </div>
-    </form>
-</div>
+        <div class="mapa-switch" id="mapa-switch" role="group" aria-label="Modo de visualização">
+            <button type="button" data-mode="pessoa" class="is-active" aria-pressed="true">
+                <i class="bi bi-people"></i> Por pessoa
+            </button>
+            <button type="button" data-mode="atribuicao" aria-pressed="false">
+                <i class="bi bi-grid"></i> Por atribuição
+            </button>
+        </div>
+    </header>
 
-<!-- Grid de Funcionários (Atualizado dinamicamente pelo HTMX) -->
-<div class="row g-4" id="grid-funcionarios">
-    {% include "agenda/partials/lista_atribuicoes.html" %}
+    <!-- Métricas (somente 2 cards) -->
+    <section class="mapa-metrics">
+        <div class="mapa-metric">
+            <div style="min-width: 0;">
+                <p class="mapa-metric-label">Membros da equipe</p>
+                <p class="mapa-metric-value">{{ total_membros|stringformat:"02d" }}</p>
+            </div>
+            <span class="mapa-icon-box"><i class="bi bi-people"></i></span>
+        </div>
+        <div class="mapa-metric">
+            <div style="min-width: 0;">
+                <p class="mapa-metric-label">Atribuições ativas</p>
+                <p class="mapa-metric-value">{{ total_atribuicoes|stringformat:"02d" }}</p>
+            </div>
+            <span class="mapa-icon-box"><i class="bi bi-grid"></i></span>
+        </div>
+    </section>
+
+    <!-- Busca -->
+    <div class="mapa-search">
+        <i class="bi bi-search"></i>
+        <input type="search" id="mapa-busca" value="{{ query }}" autocomplete="off"
+               placeholder="Buscar por nome, cargo, turno ou atribuição..."
+               aria-label="Buscar por nome, cargo, turno ou atribuição">
+        <button type="button" class="mapa-clear-x" id="mapa-clear-x" aria-label="Limpar busca" hidden>
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <span class="mapa-badge" id="mapa-total" aria-live="polite">0</span>
+    </div>
+
+    <!-- ======================================================================
+         ABA 1 (SEM BUSCA): POR PESSOA — VISUAL MESTRE-DETALHE
+         ====================================================================== -->
+    <div id="view-pessoa-normal">
+        <div class="mapa-split" id="mapa-split">
+
+            <aside class="mapa-list-col" aria-label="Membros da equipe">
+                {% for p in pessoas %}
+                <button type="button" class="mapa-member" data-id="{{ p.pk }}" aria-pressed="false">
+                    <span class="mapa-avatar">{{ p.iniciais }}</span>
+                    <span class="mapa-member-info">
+                        <span class="mapa-member-name d-block">{{ p.nome }}</span>
+                        <span class="mapa-member-meta">
+                            <span class="mapa-dot dot-{{ p.turno }}"></span>
+                            <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
+                        </span>
+                    </span>
+                    <span class="mapa-count">{{ p.qtd }}</span>
+                </button>
+                {% endfor %}
+            </aside>
+
+            <section class="mapa-detail-col" aria-live="polite">
+                <button type="button" class="mapa-back" id="mapa-voltar">
+                    <i class="bi bi-arrow-left"></i> Voltar para a equipe
+                </button>
+
+                <!-- Tela inicial antes de selecionar um servidor (desktop) -->
+                <div class="mapa-detail-placeholder" id="mapa-detail-placeholder">
+                    <span class="mapa-placeholder-icon">
+                        <i class="bi bi-person-lines-fill"></i>
+                    </span>
+                    <h2>Selecione um membro da equipe</h2>
+                    <p>Clique em qualquer servidor na lista ao lado para visualizar seu cargo, turno e todas as atribuições sob sua responsabilidade.</p>
+                    <span class="mapa-placeholder-tip">
+                        <i class="bi bi-search"></i> Ou digite na busca acima para localizar uma tarefa diretamente
+                    </span>
+                </div>
+
+                {% for p in pessoas %}
+                <article class="mapa-detail-card" data-id="{{ p.pk }}" tabindex="-1" hidden>
+                    <div class="mapa-detail-top">
+                        <div class="mapa-detail-id">
+                            <span class="mapa-avatar-lg">{{ p.iniciais }}</span>
+                            <div style="min-width: 0;">
+                                <h2 class="mapa-detail-name">{{ p.nome }}</h2>
+                                <div class="mapa-pills">
+                                    <span class="mapa-pill pill-cargo">{{ p.cargo }}</span>
+                                    <span class="mapa-pill pill-{{ p.turno }}">
+                                        {% if p.turno == "matutino" %}<i class="bi bi-sun"></i>
+                                        {% elif p.turno == "vespertino" %}<i class="bi bi-sunset"></i>
+                                        {% else %}<i class="bi bi-clock"></i>{% endif %}
+                                        {{ p.turno_label }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% if e_admin %}
+                        <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-btn-edit">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="mapa-section-title">
+                        Responsável por <span class="mapa-badge">{{ p.qtd }}</span>
+                    </h3>
+
+                    {% if p.atribuicoes %}
+                    <div class="mapa-resp-grid">
+                        {% for nome in p.atribuicoes %}
+                        <div class="mapa-resp-item">
+                            <span class="mapa-icon-box"><i class="bi bi-clipboard-check"></i></span>
+                            <span class="txt">{{ nome }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif e_admin %}
+                    <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-dashed">
+                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
+                        <strong>Nenhuma atribuição ainda</strong>
+                        <small>Clique para adicionar a primeira responsabilidade.</small>
+                    </a>
+                    {% else %}
+                    <div class="mapa-dashed">
+                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
+                        <strong>Nenhuma atribuição ainda</strong>
+                        <small>Nenhuma responsabilidade cadastrada para este membro.</small>
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         ABA 1 (COM BUSCA): POR PESSOA — MESMO VISUAL DOS CARDS DE ATRIBUIÇÃO
+         ====================================================================== -->
+    <div id="view-pessoa-busca" hidden>
+        <div class="mapa-grid">
+            {% for p in pessoas %}
+            <article class="mapa-unified-card is-search-card"
+                     data-id="{{ p.pk }}"
+                     data-total="{{ p.qtd }}"
+                     data-search="{{ p.search }}"
+                     data-search-perfil="{{ p.search_perfil|default:p.search }}">
+                <button type="button" class="mapa-card-trigger" aria-expanded="false">
+                    <span class="mapa-card-square">{{ p.iniciais }}</span>
+                    <div class="mapa-card-heading">
+                        <h3 class="mapa-card-title">{{ p.nome }}</h3>
+                        <p class="mapa-card-sub">
+                            <span class="mapa-dot dot-{{ p.turno }}"></span>
+                            <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
+                        </p>
+                    </div>
+                    <span class="mapa-trigger-right">
+                        <span class="mapa-badge">{{ p.qtd }}</span>
+                        <span class="mapa-chevron"><i class="bi bi-chevron-down"></i></span>
+                    </span>
+                </button>
+
+                <div class="mapa-card-body" hidden>
+                    {% if p.atribuicoes %}
+                        {% for nome in p.atribuicoes %}
+                        <div class="mapa-subcard" data-task-item>
+                            <span class="mapa-subcard-badge is-icon"><i class="bi bi-clipboard-check"></i></span>
+                            <div class="mapa-subcard-info">
+                                <p class="mapa-subcard-title">{{ nome }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="mapa-none">Nenhuma atribuição cadastrada</p>
+                    {% endif %}
+
+                    {% if e_admin %}
+                    <div class="mapa-card-foot" data-admin-foot hidden>
+                        <span>Total: {{ p.qtd }} atribuição(ões)</span>
+                        <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-mini-edit">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         ABA 2 (NORMAL + BUSCA): POR ATRIBUIÇÃO — ACORDEÃO DOS MEMBROS
+         ====================================================================== -->
+    <div id="view-atribuicao" hidden>
+        <div class="mapa-grid">
+            {% for a in atribuicoes %}
+            <article class="mapa-unified-card"
+                     data-attr-id="{{ a.pk }}"
+                     data-search="{{ a.search }}">
+                <button type="button" class="mapa-card-trigger" aria-expanded="false" aria-controls="attr-body-{{ a.pk }}">
+                    <span class="mapa-card-square"><i class="bi bi-clipboard-check"></i></span>
+                    <div class="mapa-card-heading">
+                        <h3 class="mapa-card-title">{{ a.nome }}</h3>
+                    </div>
+                    <span class="mapa-trigger-right">
+                        <span class="mapa-badge">{{ a.qtd }}</span>
+                        <span class="mapa-chevron"><i class="bi bi-chevron-down"></i></span>
+                    </span>
+                </button>
+
+                <div class="mapa-card-body" id="attr-body-{{ a.pk }}" hidden>
+                    {% for r in a.responsaveis %}
+                    <div class="mapa-subcard" data-member-item>
+                        <span class="mapa-subcard-badge">{{ r.iniciais }}</span>
+                        <div class="mapa-subcard-info">
+                            <p class="mapa-subcard-title">{{ r.nome }}</p>
+                            <p class="mapa-subcard-sub"><span class="mapa-dot dot-{{ r.turno }}"></span> {{ r.turno_label }}</p>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="mapa-none">Nenhum responsável atribuído</p>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Estado vazio (apenas da aba ativa) -->
+    <div class="mapa-empty" id="mapa-vazio" hidden>
+        <i class="bi bi-search"></i>
+        <strong id="mapa-vazio-titulo">Nenhum resultado encontrado</strong>
+        <span>Tente buscar por outro termo ou alterne entre "Por pessoa" e "Por atribuição".</span>
+        <button type="button" id="mapa-btn-limpar">Limpar busca</button>
+    </div>
+
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const campoBusca = document.getElementById("campo-busca");
+(function () {
+    const root = document.getElementById("mapa-atribuicoes");
+    if (!root) return;
 
-        function destacarEReordenarTags() {
-            const termo = campoBusca.value.trim().toLowerCase();
+    const $ = (sel) => root.querySelector(sel);
+    const $$ = (sel) => Array.from(root.querySelectorAll(sel));
+    const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-            // Busca todos os contêineres de tags dos cards de funcionários
-            document.querySelectorAll(".tag-list").forEach(lista => {
-                const tags = Array.from(lista.querySelectorAll(".tag"));
+    const input = $("#mapa-busca");
+    const clearX = $("#mapa-clear-x");
+    const totalBadge = $("#mapa-total");
+    const modeBtns = $$("[data-mode]");
 
-                if (termo === "") {
-                    // Reseta os estilos caso a busca esteja vazia
-                    tags.forEach(tag => {
-                        tag.classList.remove("tag-destacada", "tag-opaca");
-                    });
-                    return;
-                }
+    const viewPessoaNormal = $("#view-pessoa-normal");
+    const viewPessoaBusca = $("#view-pessoa-busca");
+    const viewAtrib = $("#view-atribuicao");
 
-                const correspondentes = [];
-                const naoCorrespondentes = [];
+    // Mestre-detalhe (Por pessoa sem busca)
+    const split = $("#mapa-split");
+    const placeholder = $("#mapa-detail-placeholder");
+    const members = $$("#view-pessoa-normal .mapa-member");
+    const panels = $$("#view-pessoa-normal .mapa-detail-card");
+    const desktop = window.matchMedia("(min-width: 1024px)");
 
-                tags.forEach(tag => {
-                    const texto = tag.textContent.toLowerCase();
-                    if (texto.includes(termo)) {
-                        tag.classList.add("tag-destacada");
-                        tag.classList.remove("tag-opaca");
-                        correspondentes.push(tag);
-                    } else {
-                        tag.classList.remove("tag-destacada");
-                        tag.classList.add("tag-opaca");
-                        naoCorrespondentes.push(tag);
-                    }
-                });
+    // Cards de busca (Por pessoa com busca)
+    const searchPersonCards = $$("#view-pessoa-busca .mapa-unified-card");
 
-                // Move as tags encontradas para o topo da fila dentro da lista
-                correspondentes.forEach(tag => lista.appendChild(tag));
-                naoCorrespondentes.forEach(tag => lista.appendChild(tag));
+    // Cards de atribuição (Por atribuição sem e com busca)
+    const attrCards = $$("#view-atribuicao .mapa-unified-card");
+
+    const emptyBox = $("#mapa-vazio");
+    const emptyTitle = $("#mapa-vazio-titulo");
+
+    // Preserva ordem original das tarefas nos cards de busca por pessoa
+    searchPersonCards.forEach((card) => {
+        const items = Array.from(card.querySelectorAll("[data-task-item]"));
+        items.forEach((el, i) => { el.dataset.idx = i; });
+    });
+
+    const state = {
+        mode: "pessoa",
+        selected: null,
+        detailOpen: false,
+    };
+
+    const attrOpenIdle = new Set();        // acordeões abertos sem busca
+    const attrCollapsedSearch = new Set(); // acordeões fechados manualmente durante busca
+    const personExpandedSearch = new Set(); // cards de pessoa expandidos manualmente durante busca
+
+    function matchesAll(haystack, terms) {
+        return terms.every((t) => haystack.includes(t));
+    }
+
+    function updatePersonSearchCard(card, terms, autoExpandProfile) {
+        const id = card.dataset.id;
+        const trigger = card.querySelector(".mapa-card-trigger");
+        const body = card.querySelector(".mapa-card-body");
+        const adminFoot = card.querySelector("[data-admin-foot]");
+        const items = Array.from(card.querySelectorAll("[data-task-item]"))
+            .sort((a, b) => a.dataset.idx - b.dataset.idx);
+
+        let matchedTasks = 0;
+        items.forEach((el) => {
+            const txt = norm(el.querySelector(".mapa-subcard-title").textContent);
+            const isMatch = matchesAll(txt, terms);
+            el.dataset.match = isMatch ? "1" : "0";
+            if (isMatch) matchedTasks++;
+        });
+
+        // Ordena colocando as atribuições que deram match no topo
+        const ordered = items.filter((el) => el.dataset.match === "1")
+            .concat(items.filter((el) => el.dataset.match !== "1"));
+        ordered.forEach((el) => {
+            if (adminFoot) body.insertBefore(el, adminFoot);
+            else body.appendChild(el);
+        });
+
+        const isExpanded = personExpandedSearch.has(id) || (matchedTasks === 0 && autoExpandProfile);
+        card.classList.toggle("is-expanded", isExpanded);
+        trigger.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+
+        if (isExpanded) {
+            body.hidden = false;
+            items.forEach((el) => {
+                el.hidden = false;
+                el.classList.toggle("is-highlight", matchedTasks > 0 && el.dataset.match === "1");
             });
+            if (adminFoot) adminFoot.hidden = false;
+        } else if (matchedTasks > 0) {
+            body.hidden = false;
+            items.forEach((el) => {
+                el.hidden = el.dataset.match !== "1";
+                el.classList.remove("is-highlight");
+            });
+            if (adminFoot) adminFoot.hidden = true;
+        } else {
+            body.hidden = true;
+            if (adminFoot) adminFoot.hidden = true;
+        }
+    }
+
+    function render() {
+        const terms = norm(input.value).split(/\s+/).filter(Boolean);
+        const isSearching = terms.length > 0;
+
+        clearX.hidden = !isSearching;
+
+        modeBtns.forEach((b) => {
+            const on = b.dataset.mode === state.mode;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+
+        // ================= ABA 1: POR PESSOA =================
+        if (state.mode === "pessoa") {
+            viewAtrib.hidden = true;
+
+            if (!isSearching) {
+                viewPessoaBusca.hidden = true;
+                viewPessoaNormal.hidden = false;
+                emptyBox.hidden = true;
+
+                members.forEach((el) => {
+                    const on = el.dataset.id === state.selected;
+                    el.classList.toggle("is-selected", on);
+                    el.setAttribute("aria-pressed", on ? "true" : "false");
+                    if (on) el.setAttribute("aria-current", "true");
+                    else el.removeAttribute("aria-current");
+                });
+                if (placeholder) placeholder.hidden = state.selected !== null;
+                panels.forEach((p) => { p.hidden = p.dataset.id !== state.selected; });
+                split.classList.toggle("detail-open", state.detailOpen && state.selected !== null);
+
+                totalBadge.textContent = members.length;
+                return;
+            }
+
+            // Busca ativa na aba "Por pessoa": mostra SOMENTE os membros
+            viewPessoaNormal.hidden = true;
+            viewPessoaBusca.hidden = false;
+
+            const visibleCards = [];
+            const profileOnlyMatches = [];
+
+            searchPersonCards.forEach((card) => {
+                const ok = matchesAll(card.dataset.search || "", terms);
+                card.hidden = !ok;
+                if (ok) {
+                    visibleCards.push(card);
+                    if (matchesAll(card.dataset.searchPerfil || "", terms)) {
+                        profileOnlyMatches.push(card);
+                    }
+                }
+            });
+
+            const autoExpandProfile = profileOnlyMatches.length > 0 && profileOnlyMatches.length <= 2;
+            visibleCards.forEach((card) => updatePersonSearchCard(card, terms, autoExpandProfile));
+
+            totalBadge.textContent = visibleCards.length;
+            emptyTitle.textContent = "Nenhum membro encontrado";
+            emptyBox.hidden = visibleCards.length > 0;
+            return;
         }
 
-        // Executa ao digitar no campo
-        campoBusca.addEventListener("input", destacarEReordenarTags);
+        // ================= ABA 2: POR ATRIBUIÇÃO =================
+        viewPessoaNormal.hidden = true;
+        viewPessoaBusca.hidden = true;
+        viewAtrib.hidden = false;
 
-        // Executa novamente após a atualização da lista via HTMX
-        document.body.addEventListener("htmx:afterSwap", function (evt) {
-            if (evt.detail.target.id === "grid-funcionarios") {
-                destacarEReordenarTags();
+        let visibleAtribs = 0;
+
+        attrCards.forEach((card) => {
+            const id = card.dataset.attrId;
+            const trigger = card.querySelector(".mapa-card-trigger");
+            const body = card.querySelector(".mapa-card-body");
+            const memberItems = card.querySelectorAll("[data-member-item]");
+
+            if (!isSearching) {
+                card.hidden = false;
+                card.classList.remove("is-search-card");
+                const isOpen = attrOpenIdle.has(id);
+                card.classList.toggle("is-open", isOpen);
+                trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                body.hidden = !isOpen;
+                memberItems.forEach((m) => m.classList.remove("is-highlight"));
+                visibleAtribs++;
+                return;
+            }
+
+            // Busca ativa na aba "Por atribuição": mostra SOMENTE as atribuições
+            const ok = matchesAll(card.dataset.search || "", terms);
+            card.hidden = !ok;
+            card.classList.toggle("is-search-card", ok);
+
+            if (ok) {
+                visibleAtribs++;
+                const isOpen = !attrCollapsedSearch.has(id);
+                card.classList.toggle("is-open", isOpen);
+                trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                body.hidden = !isOpen;
+
+                memberItems.forEach((m) => {
+                    const txt = norm(m.textContent);
+                    m.classList.toggle("is-highlight", matchesAll(txt, terms));
+                });
             }
         });
 
-        // Executa na carga inicial se já houver valor de query preenchido
-        destacarEReordenarTags();
+        totalBadge.textContent = visibleAtribs;
+        emptyTitle.textContent = "Nenhuma atribuição encontrada";
+        emptyBox.hidden = visibleAtribs > 0;
+    }
+
+    // ---------- Mestre-Detalhe (Por pessoa sem busca) ----------
+    function openDetail(id) {
+        state.selected = id;
+        const wasOpen = state.detailOpen;
+        state.detailOpen = true;
+        render();
+        if (!desktop.matches) {
+            if (!wasOpen) history.pushState({ mapaDetail: true }, "");
+            root.scrollIntoView({ behavior: "smooth", block: "start" });
+            const panel = panels.find((p) => p.dataset.id === id);
+            if (panel) panel.focus({ preventScroll: true });
+        }
+    }
+
+    function closeDetail(keepScroll) {
+        const lastSelected = state.selected;
+        state.detailOpen = false;
+        state.selected = null;
+        render();
+        if (!keepScroll) {
+            const item = members.find((m) => m.dataset.id === lastSelected);
+            if (item) item.scrollIntoView({ block: "center" });
+        }
+    }
+
+    function toggleMember(id) {
+        if (state.selected === id) {
+            if (!desktop.matches && history.state && history.state.mapaDetail) {
+                history.back();
+            } else {
+                closeDetail(desktop.matches);
+            }
+            return;
+        }
+        openDetail(id);
+    }
+
+    members.forEach((el) => el.addEventListener("click", () => toggleMember(el.dataset.id)));
+
+    $("#mapa-voltar").addEventListener("click", () => {
+        if (history.state && history.state.mapaDetail) history.back();
+        else closeDetail(false);
     });
+    window.addEventListener("popstate", () => { if (state.detailOpen) closeDetail(false); });
+
+    // ---------- Acordeão dos cards de pessoa na busca ----------
+    searchPersonCards.forEach((card) => {
+        const trigger = card.querySelector(".mapa-card-trigger");
+        trigger.addEventListener("click", () => {
+            const id = card.dataset.id;
+            const total = Number(card.dataset.total || 0);
+            const matchedCount = card.querySelectorAll('[data-task-item][data-match="1"]').length;
+            const body = card.querySelector(".mapa-card-body");
+
+            if (matchedCount > 0 && matchedCount === total) {
+                const willHide = !body.hidden;
+                body.hidden = willHide;
+                card.classList.toggle("is-expanded", !willHide);
+                trigger.setAttribute("aria-expanded", !willHide ? "true" : "false");
+                return;
+            }
+
+            if (personExpandedSearch.has(id)) personExpandedSearch.delete(id);
+            else personExpandedSearch.add(id);
+            render();
+        });
+    });
+
+    // ---------- Acordeão dos cards de atribuição (normal e busca) ----------
+    attrCards.forEach((card) => {
+        const trigger = card.querySelector(".mapa-card-trigger");
+        trigger.addEventListener("click", () => {
+            const id = card.dataset.attrId;
+            const isSearching = norm(input.value).length > 0;
+
+            if (isSearching) {
+                if (attrCollapsedSearch.has(id)) attrCollapsedSearch.delete(id);
+                else attrCollapsedSearch.add(id);
+            } else {
+                if (attrOpenIdle.has(id)) attrOpenIdle.delete(id);
+                else attrOpenIdle.add(id);
+            }
+            render();
+        });
+    });
+
+    // ---------- Alternar abas ----------
+    modeBtns.forEach((b) => b.addEventListener("click", () => {
+        state.mode = b.dataset.mode;
+        state.detailOpen = false;
+        render();
+    }));
+
+    // ---------- Busca ----------
+    input.addEventListener("input", () => {
+        personExpandedSearch.clear();
+        attrCollapsedSearch.clear();
+        render();
+    });
+
+    function clearSearch() {
+        input.value = "";
+        personExpandedSearch.clear();
+        attrCollapsedSearch.clear();
+        render();
+        input.focus();
+    }
+
+    clearX.addEventListener("click", clearSearch);
+    $("#mapa-btn-limpar").addEventListener("click", clearSearch);
+
+    // Volta do formulário de edição: "#pessoa-<id>" seleciona a pessoa
+    const alvo = (location.hash.match(/^#pessoa-(\d+)$/) || [])[1];
+    if (alvo && members.some((m) => m.dataset.id === alvo)) {
+        state.mode = "pessoa";
+        state.selected = alvo;
+        state.detailOpen = true;
+        render();
+        const item = members.find((m) => m.dataset.id === alvo);
+        if (desktop.matches && item) item.scrollIntoView({ block: "center" });
+        return;
+    }
+
+    render();
+})();
 </script>
 {% endblock %}
 
@@ -11194,6 +11968,78 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
 
     .nav-tabs .nav-link { white-space: nowrap; }
 
+    /* Botões de ação quadrados nas tabelas */
+    .btn-icon-sq {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0 !important;
+        border-radius: 9px;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+    .btn-icon-sq i { font-size: 0.92rem; line-height: 1; }
+
+    /* Barra de busca na aba Atribuições Globais */
+    .admin-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 10px 0 14px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .admin-search-bar:focus-within {
+        background: #fff;
+        border-color: #1d4ed8;
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, .12);
+    }
+    .admin-search-bar > i { color: #64748b; font-size: 0.95rem; flex-shrink: 0; }
+    .admin-search-bar input {
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.9rem;
+        color: #0f172a;
+        padding: 0;
+    }
+    .admin-search-bar input::placeholder { color: #94a3b8; }
+    .admin-search-bar input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+    .admin-search-clear {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 0;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e2e8f0;
+        color: #475569;
+        cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .admin-search-clear:hover { background: #cbd5e1; color: #0f172a; }
+    .admin-search-count {
+        flex-shrink: 0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #dbeafe;
+        color: #1e3a8a;
+        font-size: 0.76rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
     /* Cabeçalho: título à esquerda, botões sempre à direita e sempre na mesma linha
        (3 lado a lado). Se não houver espaço, o grupo inteiro desce, ainda à direita. */
     .admin-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -11269,8 +12115,9 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
             justify-content: flex-end; gap: 8px;
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
-        .table-mobile .btn-sm {
-            display: inline-flex; align-items: center; justify-content: center;
+        .table-mobile .btn-sm,
+        .table-mobile .btn-icon-sq {
+            display: inline-flex !important; align-items: center; justify-content: center;
             width: 38px; height: 38px; padding: 0 !important; margin: 0 !important; border-radius: 10px;
         }
         .table-mobile > tbody > tr.empty-row { display: block; background: none; border: 0; padding: 0; }
@@ -11303,6 +12150,7 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
         .tbl-atrib > tbody > tr > td:nth-child(3) { grid-column: 2; grid-row: 2; }
+        .tbl-atrib > tbody > tr.empty-row { display: block; }
 
         .tbl-tipos > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
         .tbl-tipos > tbody > tr > td:nth-child(1) { display: none; }
@@ -11344,6 +12192,25 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
         .ass-acoes { width: 100%; justify-content: flex-end; }
         .ass-acoes .btn { width: 38px; height: 38px; }
     }
+
+    /* Modal: Vincular Servidores à Atribuição */
+    .atrib-func-list { display: flex; flex-direction: column; gap: 8px; }
+    .atrib-func-item {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid #e5e7eb; border-radius: 12px; background: #fff;
+        cursor: pointer; user-select: none; margin: 0;
+        transition: background .15s, border-color .15s;
+    }
+    .atrib-func-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .atrib-func-item.is-checked { background: #eff6ff; border-color: #93c5fd; }
+    .atrib-func-avatar {
+        width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #dbeafe; color: #1e3a8a; font-size: .8rem; font-weight: 700;
+    }
+    .atrib-func-item.is-checked .atrib-func-avatar { background: #1e3a8a; color: #fff; }
+    .atrib-func-check { margin-left: auto; font-size: 1.2rem; color: #cbd5e1; flex-shrink: 0; }
+    .atrib-func-item.is-checked .atrib-func-check { color: #1d4ed8; }
 </style>
 {% endblock %}
 
@@ -11478,9 +12345,9 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                                 {% if func.ativo %}<span class="badge bg-success-subtle text-success">Ativo</span>
                                 {% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}
                             </td>
-                            <td class="text-end">
-                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'editar_funcionario' func.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_funcionario' func.pk %}" class="btn btn-sm btn-outline-danger btn-icon-sq" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
@@ -11495,7 +12362,7 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
     <!-- ABA 3: ATRIBUIÇÕES GLOBAIS -->
     <div class="tab-pane fade" id="atribuicoes" role="tabpanel">
         <div class="admin-card">
-            <div class="admin-head flex items-center justify-between mb-3">
+            <div class="admin-head flex items-center justify-between mb-2">
                 <h5 class="font-bold mb-0 text-base">Atribuições Cadastradas</h5>
                 <button type="button" class="btn-primary-gte text-sm" data-bs-toggle="modal" data-bs-target="#modalCriarAtribuicao">
                     <i class="bi bi-plus-lg"></i> Nova Atribuição
@@ -11506,18 +12373,30 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                 <i class="bi bi-info-circle me-1"></i> Ao editar o nome de uma atribuição aqui, ela será atualizada em todos os servidores.
             </p>
 
+            <!-- Barra de Busca -->
+            <div class="admin-search-bar mb-3">
+                <i class="bi bi-search"></i>
+                <input type="search" id="busca_atribuicao_admin" autocomplete="off"
+                       placeholder="Buscar por nome da atribuição ou servidor vinculado..."
+                       aria-label="Buscar atribuição">
+                <button type="button" id="limpar_busca_atrib" class="admin-search-clear" title="Limpar busca" style="display: none;">
+                    <i class="bi bi-x-lg" style="font-size: 0.72rem;"></i>
+                </button>
+                <span class="admin-search-count" id="contador_busca_atrib">{{ total_atribuicoes }}</span>
+            </div>
+
             <div class="overflow-x-auto">
                 <table class="table table-hover align-middle mb-0 min-w-[500px] table-mobile tbl-atrib">
                     <thead class="table-light">
                         <tr>
                             <th>Nome da Atribuição</th>
                             <th class="text-center" style="width: 180px;">Servidores Vinculados</th>
-                            <th class="text-end" style="width: 120px;">Ações</th>
+                            <th class="text-end" style="width: 145px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for atrib in atribuicoes %}
-                        <tr>
+                        <tr class="atrib-row" data-busca="{{ atrib.nome }} {% for f in atrib.funcionarios.all %}{{ f.nome }} {% endfor %}">
                             <td class="fw-bold text-dark">{{ atrib.nome }}</td>
                             <td class="text-center">
                                 <span class="badge bg-light text-primary border">
@@ -11525,11 +12404,20 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2 me-1" 
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary btn-icon-sq me-1"
+                                        data-id="{{ atrib.id }}"
+                                        data-nome="{{ atrib.nome }}"
+                                        data-funcs="{% for f in atrib.funcionarios.all %}{{ f.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                        onclick="prepararVinculoAtribuicao(this)"
+                                        title="Gerenciar servidores vinculados">
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" 
                                         onclick="prepararEdicaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}')" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center p-2"
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-icon-sq"
                                         onclick="prepararExclusaoAtribuicao('{{ atrib.id }}', '{{ atrib.nome|escapejs }}', '{{ atrib.qtd_funcionarios }}')" title="Excluir">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -11538,6 +12426,20 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                         {% empty %}
                         <tr class="empty-row"><td colspan="3" class="text-center py-4 text-muted">Nenhuma atribuição cadastrada.</td></tr>
                         {% endfor %}
+
+                        {% if atribuicoes %}
+                        <tr class="empty-row" id="atrib_busca_vazio" style="display: none;">
+                            <td colspan="3" class="text-center py-4 text-muted">
+                                <div class="d-flex flex-column align-items-center gap-2">
+                                    <i class="bi bi-search fs-4 text-secondary"></i>
+                                    <span>Nenhuma atribuição encontrada para "<strong id="atrib_busca_termo"></strong>".</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btn_reset_busca_atrib">
+                                        Limpar busca
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
                     </tbody>
                 </table>
             </div>
@@ -11574,9 +12476,9 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                                     <span class="text-muted ms-2" style="font-size: 0.75rem;"><i class="bi bi-person-dash"></i> Afastamento</span>
                                 {% endif %}
                             </td>
-                            <td class="text-end">
-                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'editar_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'excluir_tipo_atividade' tipo.pk %}" class="btn btn-sm btn-outline-danger btn-icon-sq" title="Excluir"><i class="bi bi-trash"></i></a>
                             </td>
                         </tr>
                         {% empty %}
@@ -11642,8 +12544,8 @@ ARQUIVO: templates\agenda\painel\painel_admin.html
                                     <td data-label="Demandas" style="max-width: 260px;" class="text-truncate text-xs">{{ resp.descricao_texto }}</td>
                                     <td data-label="Servidor" class="small text-muted text-nowrap">{{ resp.usuario.get_full_name|default:resp.usuario.username }}</td>
                                     <td class="text-end text-nowrap">
-                                        <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary me-1" title="Editar"><i class="bi bi-pencil"></i></a>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
+                                        <a href="{% url 'assessoramento_editar' resp.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq me-1" title="Editar"><i class="bi bi-pencil"></i></a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-icon-sq" data-bs-toggle="modal" data-bs-target="#modalExcluirResp{{ resp.pk }}" title="Excluir"><i class="bi bi-trash"></i></button>
 
                                         <!-- MODAL EXCLUIR RESPOSTA -->
                                         <div class="modal fade text-start" id="modalExcluirResp{{ resp.pk }}" tabindex="-1" aria-hidden="true">
@@ -11892,6 +12794,66 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
     </div>
 </div>
 
+<div class="modal fade" id="modalVincularFuncionarios" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form action="{% url 'gerenciar_atribuicoes' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="vincular_funcionarios">
+            <input type="hidden" name="atribuicao_id" id="vincular_atribuicao_id">
+
+            <div class="modal-header">
+                <div style="min-width: 0;">
+                    <h5 class="modal-title font-bold text-base mb-0">Servidores na atribuição</h5>
+                    <small class="text-primary fw-semibold d-block text-truncate" id="vincular_atribuicao_nome"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="vincular_contador">0 selecionado(s)</span>
+                    <small class="text-muted">Toque para adicionar ou remover</small>
+                </div>
+
+                <div class="mb-3">
+                    <input type="search" id="filtro_vincular_func" class="form-control form-control-sm"
+                           placeholder="Filtrar servidor por nome, cargo ou turno..." autocomplete="off">
+                </div>
+
+                <div class="atrib-func-list" id="lista_vincular_funcs">
+                    {% for func in funcionarios_atribuiveis %}
+                    <label class="atrib-func-item"
+                           data-id="{{ func.pk }}"
+                           data-ordem="{{ forloop.counter0 }}"
+                           data-busca="{{ func.nome }} {{ func.cargo|default:'' }} {{ func.get_turno_display }}">
+                        <input type="checkbox" name="funcionarios" value="{{ func.pk }}" class="d-none">
+                        <span class="atrib-func-avatar">{{ func.iniciais }}</span>
+                        <div style="min-width: 0; flex: 1;">
+                            <div class="fw-semibold text-dark text-sm text-truncate">{{ func.nome }}</div>
+                            <div class="text-muted text-xs text-truncate">
+                                {{ func.cargo|default:"Membro GTE" }} · {{ func.get_turno_display }}
+                            </div>
+                        </div>
+                        <i class="bi bi-circle atrib-func-check"></i>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div id="vincular_vazio" class="text-center py-4 text-muted text-sm" style="display: none;">
+                    Nenhum servidor encontrado com esse termo.
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn-primary-gte text-sm">
+                    <i class="bi bi-check-lg me-1"></i> Salvar Vínculos
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modais: Assessoramento -->
 <div class="modal fade" id="modalOpcaoAssessoramento" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -12053,6 +13015,122 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                     event.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
                 }
             });
+        });
+    });
+
+    // Busca na aba Atribuições Globais
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('busca_atribuicao_admin');
+        const clearBtn = document.getElementById('limpar_busca_atrib');
+        const resetBtn = document.getElementById('btn_reset_busca_atrib');
+        const counter = document.getElementById('contador_busca_atrib');
+        const emptyRow = document.getElementById('atrib_busca_vazio');
+        const emptyTerm = document.getElementById('atrib_busca_termo');
+        const rows = Array.from(document.querySelectorAll('#atribuicoes tbody tr.atrib-row'));
+        if (!input || !rows.length) return;
+
+        const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        const index = rows.map((tr) => ({ tr, text: norm(tr.dataset.busca) }));
+        const total = rows.length;
+
+        function filtrar() {
+            const raw = input.value.trim();
+            const terms = norm(raw).split(/\s+/).filter(Boolean);
+            const active = terms.length > 0;
+
+            clearBtn.style.display = active ? 'inline-flex' : 'none';
+
+            let visiveis = 0;
+            index.forEach(({ tr, text }) => {
+                const ok = !active || terms.every((t) => text.includes(t));
+                tr.style.display = ok ? '' : 'none';
+                if (ok) visiveis++;
+            });
+
+            counter.textContent = active ? `${visiveis} de ${total}` : `${total}`;
+            if (emptyRow) {
+                emptyRow.style.display = (active && visiveis === 0) ? '' : 'none';
+                if (emptyTerm) emptyTerm.textContent = raw;
+            }
+        }
+
+        function limpar() {
+            input.value = '';
+            filtrar();
+            input.focus();
+        }
+
+        input.addEventListener('input', filtrar);
+        clearBtn.addEventListener('click', limpar);
+        if (resetBtn) resetBtn.addEventListener('click', limpar);
+    });
+
+    function _atualizarVisualVinculo() {
+        const lista = document.getElementById('lista_vincular_funcs');
+        if (!lista) return;
+        let total = 0;
+        lista.querySelectorAll('.atrib-func-item').forEach(item => {
+            const cb = item.querySelector('input[type="checkbox"]');
+            const icon = item.querySelector('.atrib-func-check');
+            item.classList.toggle('is-checked', cb.checked);
+            icon.className = cb.checked
+                ? 'bi bi-check-circle-fill atrib-func-check'
+                : 'bi bi-circle atrib-func-check';
+            if (cb.checked) total++;
+        });
+        document.getElementById('vincular_contador').innerText = total + ' selecionado(s)';
+    }
+
+    function prepararVinculoAtribuicao(btn) {
+        const id = btn.dataset.id;
+        const nome = btn.dataset.nome;
+        const vinculados = new Set((btn.dataset.funcs || '').split(',').filter(Boolean));
+
+        document.getElementById('vincular_atribuicao_id').value = id;
+        document.getElementById('vincular_atribuicao_nome').innerText = nome;
+
+        const filtro = document.getElementById('filtro_vincular_func');
+        filtro.value = '';
+        document.getElementById('vincular_vazio').style.display = 'none';
+
+        const lista = document.getElementById('lista_vincular_funcs');
+        const itens = Array.from(lista.querySelectorAll('.atrib-func-item'));
+
+        itens.forEach(item => {
+            item.style.display = '';
+            const cb = item.querySelector('input[type="checkbox"]');
+            cb.checked = vinculados.has(item.dataset.id);
+        });
+
+        itens.sort((a, b) => {
+            const aMar = a.querySelector('input').checked ? 0 : 1;
+            const bMar = b.querySelector('input').checked ? 0 : 1;
+            if (aMar !== bMar) return aMar - bMar;
+            return Number(a.dataset.ordem) - Number(b.dataset.ordem);
+        }).forEach(item => lista.appendChild(item));
+
+        _atualizarVisualVinculo();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVincularFuncionarios')).show();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const lista = document.getElementById('lista_vincular_funcs');
+        const filtro = document.getElementById('filtro_vincular_func');
+        const vazio = document.getElementById('vincular_vazio');
+        if (!lista || !filtro) return;
+
+        lista.addEventListener('change', _atualizarVisualVinculo);
+
+        filtro.addEventListener('input', function () {
+            const termo = filtro.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            let visiveis = 0;
+            lista.querySelectorAll('.atrib-func-item').forEach(item => {
+                const texto = item.dataset.busca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                const ok = !termo || texto.includes(termo);
+                item.style.display = ok ? '' : 'none';
+                if (ok) visiveis++;
+            });
+            vazio.style.display = visiveis === 0 ? 'block' : 'none';
         });
     });
 
