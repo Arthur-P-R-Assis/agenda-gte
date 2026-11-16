@@ -174,7 +174,8 @@ def editar_atribuicao(request, pk):
             "Atribuições de Funcionário",
             f"Atualizou as atribuições/cargo de {funcionario.nome}"
         )
-        return redirect("atribuicoes_equipe")
+        # Volta para o mapa já com a pessoa editada selecionada
+        return redirect(f"{reverse('atribuicoes_equipe')}#pessoa-{funcionario.pk}")
 
     todas_atribuicoes = Atribuicao.objects.values_list("nome", flat=True).order_by("nome")
 

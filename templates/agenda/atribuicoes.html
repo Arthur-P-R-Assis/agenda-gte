@@ -162,6 +162,20 @@
     .mapa-resp-item .mapa-icon-box { width: 32px; height: 32px; border-radius: 10px; font-size: .9rem; }
     .mapa-resp-item span.txt { min-width: 0; font-size: .92rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 
+    /* Destaque azul do que está sendo filtrado pela busca */
+    .mapa-resp-item, .mapa-person, .mapa-attr-card { transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
+    .mapa-resp-item.is-match {
+        background: var(--m-blue-2); border-color: var(--m-blue); color: #fff;
+        box-shadow: 0 6px 14px -8px rgba(29, 78, 216, .7);
+    }
+    .mapa-resp-item.is-match .mapa-icon-box { background: rgba(255, 255, 255, .2); color: #fff; }
+    .mapa-person.is-match { background: var(--m-blue-2); color: #fff; }
+    .mapa-person.is-match .mapa-person-sub { color: #dbeafe; }
+    .mapa-person.is-match .mapa-avatar { background: rgba(255, 255, 255, .2); color: #fff; }
+    .mapa-attr-card.is-match { border-color: var(--m-blue-2); box-shadow: 0 0 0 1px var(--m-blue-2) inset, 0 10px 24px -14px rgba(29, 78, 216, .55); }
+    .mapa-attr-card.is-match .mapa-attr-head .mapa-icon-box { background: var(--m-blue-2); color: #fff; }
+    .mapa-attr-card.is-match .mapa-attr-title { color: var(--m-blue-2); }
+
     .mapa-dashed {
         display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
         padding: 32px 16px; border: 2px dashed #cbd5e1; border-radius: 18px; color: var(--m-muted);
@@ -430,6 +444,36 @@
     const emptyP = $("#mapa-vazio-pessoa");
     const emptyA = $("#mapa-vazio-atrib");
     const desktop = window.matchMedia("(min-width: 1024px)");
+    const respGrids = $$(".mapa-resp-grid");
+    const persons = $$(".mapa-person");
+
+    // Guarda a ordem original para restaurar quando a busca for limpa
+    respGrids.forEach((g) => Array.from(g.children).forEach((el, i) => { el.dataset.idx = i; }));
+
+    function hasTerm(text, terms) {
+        const t = norm(text);
+        return terms.some((x) => t.includes(x));
+    }
+
+    // Pinta de azul o que casa com a busca (e sobe as atribuições encontradas para o topo)
+    function highlight(terms) {
+        respGrids.forEach((grid) => {
+            const items = Array.from(grid.children).sort((a, b) => a.dataset.idx - b.dataset.idx);
+            items.forEach((el) => el.classList.toggle("is-match", terms.length > 0 && hasTerm(el.textContent, terms)));
+            const ordered = terms.length
+                ? items.filter((el) => el.classList.contains("is-match")).concat(items.filter((el) => !el.classList.contains("is-match")))
+                : items;
+            ordered.forEach((el) => grid.appendChild(el));
+        });
+        cards.forEach((card) => {
+            const title = card.querySelector(".mapa-attr-title");
+            card.classList.toggle("is-match", terms.length > 0 && !!title && hasTerm(title.textContent, terms));
+        });
+        persons.forEach((el) => {
+            const name = el.querySelector(".mapa-person-name");
+            el.classList.toggle("is-match", terms.length > 0 && !!name && hasTerm(name.textContent, terms));
+        });
+    }
 
     const state = {
         mode: "pessoa",
@@ -478,6 +522,8 @@
             return ok;
         });
         emptyA.hidden = visibleCards.length > 0;
+
+        highlight(terms);
 
         total.textContent = state.mode === "pessoa" ? visibleMembers.length : visibleCards.length;
         root.querySelectorAll("[data-limpar]").forEach((b) => { b.hidden = terms.length === 0; });
@@ -532,6 +578,17 @@
         render();
         input.focus();
     }));
+
+    // Volta do formulário de edição: "#pessoa-<id>" seleciona essa pessoa
+    const alvo = (location.hash.match(/^#pessoa-(\d+)$/) || [])[1];
+    if (alvo && members.some((m) => m.dataset.id === alvo)) {
+        state.selected = alvo;
+        state.detailOpen = true; // no celular, já abre direto o detalhe dela
+        render();
+        const item = members.find((m) => m.dataset.id === alvo);
+        if (desktop.matches && item) item.scrollIntoView({ block: "center" });
+        return;
+    }
 
     render();
 })();
