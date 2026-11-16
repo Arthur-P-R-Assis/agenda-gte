@@ -652,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
+            .replace(/\s+/g, ' ')
             .trim();
     }
 
@@ -781,12 +782,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let visiveis = 0;
             cardsPessoaBusca.forEach(card => {
-                const searchGeral = normalizarTexto(card.dataset.search);
-                const searchPerfil = normalizarTexto(card.dataset.searchPerfil);
-                const perfilBateu = searchPerfil.includes(termo);
-                const geralBateu = searchGeral.includes(termo);
+                const nomePessoa = normalizarTexto(card.querySelector('.mapa-card-title')?.textContent);
+                const subPessoa = normalizarTexto(card.querySelector('.mapa-card-sub .txt')?.textContent);
+                const palavrasSub = subPessoa.split(/[^a-z0-9]+/).filter(Boolean);
 
-                if (!geralBateu) {
+                // Nome só casa se começar pelo primeiro nome; cargo/turno casam pelo início da palavra
+                const perfilBateu = nomePessoa.startsWith(termo) || palavrasSub.some(p => p.startsWith(termo));
+
+                const tarefas = Array.from(card.querySelectorAll('[data-task-item]'));
+                const tarefasBatendo = tarefas.filter(t => normalizarTexto(t.textContent).includes(termo));
+
+                if (!perfilBateu && tarefasBatendo.length === 0) {
                     card.hidden = true;
                     return;
                 }
@@ -794,7 +800,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.hidden = false;
                 visiveis += 1;
 
-                const tarefas = Array.from(card.querySelectorAll('[data-task-item]'));
                 const badgeCard = card.querySelector('.mapa-trigger-right .mapa-badge');
 
                 if (perfilBateu) {
@@ -805,14 +810,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (badgeCard) badgeCard.textContent = card.dataset.total || tarefas.length;
                     setCardAberto(card, false);
                 } else {
-                    let qtdTarefasBatendo = 0;
                     tarefas.forEach(t => {
-                        const bateuTarefa = normalizarTexto(t.textContent).includes(termo);
+                        const bateuTarefa = tarefasBatendo.includes(t);
                         t.hidden = !bateuTarefa;
                         t.classList.toggle('is-highlight', bateuTarefa);
-                        if (bateuTarefa) qtdTarefasBatendo += 1;
                     });
-                    if (badgeCard) badgeCard.textContent = qtdTarefasBatendo;
+                    if (badgeCard) badgeCard.textContent = tarefasBatendo.length;
                     setCardAberto(card, true);
                 }
             });
@@ -829,30 +832,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let visiveis = 0;
             cardsAtribuicao.forEach(card => {
-                const searchGeral = normalizarTexto(card.dataset.search);
                 const tituloCard = normalizarTexto(card.querySelector('.mapa-card-title')?.textContent);
-                const corresponde = !termo || searchGeral.includes(termo);
-
-                card.hidden = !corresponde;
-                if (!corresponde) return;
-
-                visiveis += 1;
+                const tituloBateu = !termo || tituloCard.includes(termo);
                 const membros = Array.from(card.querySelectorAll('[data-member-item]'));
-
-                if (!termo) {
-                    membros.forEach(m => m.classList.remove('is-highlight'));
-                    return;
-                }
 
                 let algumMembroBateu = false;
                 membros.forEach(m => {
-                    const bateuMembro = normalizarTexto(m.textContent).includes(termo);
+                    const nomeMembro = normalizarTexto(m.querySelector('.mapa-subcard-title')?.textContent);
+                    const turnoMembro = normalizarTexto(m.querySelector('.mapa-subcard-sub')?.textContent);
+                    const bateuMembro = Boolean(termo) && (nomeMembro.startsWith(termo) || turnoMembro.startsWith(termo));
                     m.classList.toggle('is-highlight', bateuMembro);
                     if (bateuMembro) algumMembroBateu = true;
                 });
 
+                const corresponde = tituloBateu || algumMembroBateu;
+                card.hidden = !corresponde;
+                if (!corresponde) return;
+
+                visiveis += 1;
+
                 // Se buscou pelo nome de um servidor na aba "Por atribuição", abre o card para mostrá-lo
-                if (algumMembroBateu && !tituloCard.includes(termo)) {
+                if (termo && algumMembroBateu && !tituloCard.includes(termo)) {
                     setCardAberto(card, true);
                 }
             });
