@@ -42,6 +42,49 @@ def _zabbix_rpc(method: str, params: dict):
     return data.get("result")
 
 
+def _trigger_sem_internet(trigger: dict) -> bool:
+    """Retorna True apenas se a trigger indicar perda total de ping (sem internet)."""
+    itens = trigger.get("items") or []
+    for item in itens:
+        chave = (item.get("key_") or "").strip().lower()
+        if chave == "icmpping" or chave.startswith("icmpping["):
+            return True
+        if chave == "icmppingloss" or chave.startswith("icmppingloss["):
+            try:
+                return float(item.get("lastvalue", 0)) >= 100.0
+            except (TypeError, ValueError):
+                return False
+        if chave == "icmppingsec" or chave.startswith("icmppingsec["):
+            return False
+
+    desc = (trigger.get("description") or "").lower()
+    if not desc:
+        return False
+
+    ignorar = (
+        "response time",
+        "tempo de resposta",
+        "latencia",
+        "latência",
+        "ping loss",
+        "perda de pacote",
+    )
+    if any(t in desc for t in ignorar):
+        return False
+
+    termos_offline = (
+        "unavailable by icmp",
+        "sem internet",
+        "sem conexao",
+        "sem conexão",
+        "host indisponivel",
+        "host indisponível",
+        "unreachable",
+        "offline",
+    )
+    return any(termo in desc for termo in termos_offline)
+
+
 def _obter_icones_base64(icon_ids: set[str]) -> dict[str, str]:
     """Busca as imagens PNG dos ícones do mapa e mantém em cache por 24h."""
     icon_ids = {i for i in icon_ids if i and i != "0"}
@@ -142,7 +185,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 "manutencao": h.get("maintenance_status") == "1",
             }
 
-    # 4. Busca triggers ativas (severidade >= 2, conforme severity_min=2)
+    # 4. Busca triggers ativas apenas de perda de ping/internet (ignora portas de switch)
     problemas_por_host: dict[str, list[dict]] = {}
     triggers_ativas_ids: dict[str, dict] = {}
 
@@ -153,6 +196,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 "hostids": list(host_ids),
                 "output": ["triggerid", "description", "priority", "lastchange"],
                 "selectHosts": ["hostid"],
+                "selectItems": ["key_", "lastvalue"],
                 "filter": {"value": 1},
                 "min_severity": 2,
                 "monitored": True,
@@ -162,6 +206,9 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
             },
         )
         for tr in triggers:
+            if not _trigger_sem_internet(tr):
+                continue
+
             triggers_ativas_ids[tr["triggerid"]] = tr
             for h in tr.get("hosts", []):
                 problemas_por_host.setdefault(h["hostid"], []).append(
