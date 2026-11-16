@@ -1,4 +1,5 @@
 import logging
+import unicodedata
 from io import StringIO
 from datetime import date, datetime, timedelta
 from django.contrib import messages
@@ -54,43 +55,94 @@ def exportar_backup_json(request):
     return resposta
 
 
+def _iniciais_mapa(nome):
+    """Primeira letra do primeiro nome + primeira letra do último sobrenome."""
+    partes = [p for p in (nome or "").split() if p]
+    if not partes:
+        return "GT"
+    if len(partes) == 1:
+        return partes[0][:2].upper()
+    return f"{partes[0][0]}{partes[-1][0]}".upper()
+
+
+def _normalizar_busca(*textos):
+    """Junta os textos, remove acentos e põe em minúsculas (busca no navegador)."""
+    bruto = " ".join(t for t in textos if t)
+    sem_acento = unicodedata.normalize("NFD", bruto)
+    return "".join(c for c in sem_acento if unicodedata.category(c) != "Mn").lower()
+
+
 @login_required(login_url="login")
 def atribuicoes_equipe(request):
-    query = request.GET.get("q", "").strip()
+    """
+    Mapa de atribuições (Por pessoa / Por atribuição).
 
-    funcionarios_qs = (
+    Todos os dados vão de uma vez para o template; a troca de modo, a seleção
+    de membro e a busca acontecem no navegador, sem recarregar a página.
+    """
+    membros_ativos = (
         Funcionario.objects.filter(ativo=True)
         .exclude(cargo__icontains="Tecsystem")
         .exclude(nome__iexact="GTE")
-        .prefetch_related(
+        .order_by("nome")
+    )
+
+    funcionarios = list(
+        membros_ativos.prefetch_related(
             Prefetch("atribuicoes", queryset=Atribuicao.objects.order_by("nome"))
         )
     )
+    atribuicoes = list(
+        Atribuicao.objects.order_by("nome").prefetch_related(
+            Prefetch("funcionarios", queryset=membros_ativos, to_attr="responsaveis")
+        )
+    )
 
-    if query:
-        funcionarios_qs = funcionarios_qs.filter(
-            Q(nome__icontains=query) |
-            Q(cargo__icontains=query) |
-            Q(atribuicoes__nome__icontains=query)
-        ).distinct()
-
-    funcionarios = list(funcionarios_qs)
-
+    pessoas = []
     for f in funcionarios:
-        f.atribuicoes_nomes = [a.nome for a in f.atribuicoes.all()]
+        nomes = [a.nome for a in f.atribuicoes.all()]
+        cargo = f.cargo or "Membro GTE"
+        pessoas.append({
+            "pk": f.pk,
+            "nome": f.nome,
+            "cargo": cargo,
+            "turno": f.turno,
+            "turno_label": f.get_turno_display(),
+            "iniciais": _iniciais_mapa(f.nome),
+            "atribuicoes": nomes,
+            "qtd": len(nomes),
+            "search": _normalizar_busca(f.nome, cargo, f.get_turno_display(), *nomes),
+        })
 
-    funcionarios.sort(key=lambda f: sum(len(tag) for tag in f.atribuicoes_nomes))
+    cards_atribuicao = []
+    for a in atribuicoes:
+        responsaveis = [{
+            "nome": r.nome,
+            "turno": r.turno,
+            "turno_label": r.get_turno_display(),
+            "iniciais": _iniciais_mapa(r.nome),
+        } for r in a.responsaveis]
+        cards_atribuicao.append({
+            "pk": a.pk,
+            "nome": a.nome,
+            "responsaveis": responsaveis,
+            "qtd": len(responsaveis),
+            "search": _normalizar_busca(
+                a.nome,
+                *[r["nome"] for r in responsaveis],
+                *[r["turno_label"] for r in responsaveis],
+            ),
+        })
 
     contexto = {
-        "funcionarios": funcionarios,
-        "query": query,
+        "pessoas": pessoas,
+        "atribuicoes": cards_atribuicao,
+        "total_membros": len(pessoas),
+        "total_atribuicoes": len(cards_atribuicao),
+        "query": request.GET.get("q", "").strip(),
         "pagina_atual": "atribuicoes",
         "e_admin": e_administrador(request.user),
     }
-
-    if request.headers.get("HX-Request"):
-        return render(request, "agenda/partials/lista_atribuicoes.html", contexto)
-
     return render(request, "agenda/atribuicoes.html", contexto)
 
 

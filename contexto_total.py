@@ -14,6 +14,16 @@ EXTENSOES_IGNORADAS = {
 
 NOME_ARQUIVO_SAIDA = "contexto_projeto.txt"
 
+# Arquivos específicos que serão ignorados
+ARQUIVOS_IGNORADOS = {
+    NOME_ARQUIVO_SAIDA,
+    "gerar_contexto.py",
+    "tutoriais_data.py",
+    "tutorial_data.py",
+    "tutoriais.html",
+    "tutorial_detalhe.html",
+}
+
 
 def gerar_contexto(diretorio_raiz='.'):
     total_arquivos = 0
@@ -26,7 +36,7 @@ def gerar_contexto(diretorio_raiz='.'):
             dirs[:] = [d for d in dirs if d not in PASTAS_IGNORADAS]
 
             for file in sorted(files):
-                if file == NOME_ARQUIVO_SAIDA or file == "gerar_contexto.py":
+                if file in ARQUIVOS_IGNORADOS:
                     continue
 
                 extensao = os.path.splitext(file)[1].lower()
