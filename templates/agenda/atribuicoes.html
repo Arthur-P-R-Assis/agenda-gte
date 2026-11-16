@@ -17,16 +17,17 @@
         color: var(--m-ink);
         max-width: 100%;
         min-width: 0;
+        overflow-x: clip;
     }
     #mapa-atribuicoes *, #mapa-atribuicoes *::before, #mapa-atribuicoes *::after { box-sizing: border-box; }
     #mapa-atribuicoes [hidden] { display: none !important; }
     #mapa-atribuicoes button { font-family: inherit; }
 
     /* ---------- Cabeçalho ---------- */
-    .mapa-head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+    .mapa-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
     .mapa-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--m-muted); margin: 0 0 4px; }
-    .mapa-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 6px; color: var(--m-ink); }
-    .mapa-sub { margin: 0; color: var(--m-muted); font-size: .95rem; }
+    .mapa-title { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 4px; color: var(--m-ink); }
+    .mapa-sub { margin: 0; color: var(--m-muted); font-size: .92rem; line-height: 1.4; }
 
     .mapa-switch {
         display: flex; width: 100%; gap: 4px; padding: 4px;
@@ -37,45 +38,67 @@
         flex: 1; min-height: 44px; padding: 0 14px;
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         border: 0; border-radius: 10px; background: transparent; color: var(--m-ink);
-        font-size: .92rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+        font-size: .9rem; font-weight: 600; white-space: nowrap; cursor: pointer;
         transition: background .15s, color .15s;
     }
     .mapa-switch button:hover { background: var(--m-soft); }
     .mapa-switch button.is-active { background: var(--m-blue); color: #fff; box-shadow: 0 4px 10px -4px rgba(30, 58, 138, .6); }
 
-    /* ---------- Métricas ---------- */
-    .mapa-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+    /* ---------- Métricas (2 cards responsivos) ---------- */
+    .mapa-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (min-width: 360px) {
+        .mapa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .mapa-metric {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px;
-        background: #fff; border: 1px solid var(--m-line); border-radius: 18px; padding: 16px;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; padding: 14px 16px;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
     }
-    .mapa-metric-label { margin: 0 0 2px; color: var(--m-muted); font-size: .9rem; font-weight: 500; }
-    .mapa-metric-value { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+    .mapa-metric-label { margin: 0 0 2px; color: var(--m-muted); font-size: .82rem; font-weight: 500; line-height: 1.25; }
+    .mapa-metric-value { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
     .mapa-icon-box {
-        width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+        width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
         display: inline-flex; align-items: center; justify-content: center;
-        background: var(--m-soft-2); color: var(--m-blue); font-size: 1.15rem;
+        background: var(--m-soft-2); color: var(--m-blue); font-size: 1.1rem;
     }
 
-    /* ---------- Busca ---------- */
+    /* ---------- Barra de Busca Unificada ---------- */
     .mapa-search {
-        display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px;
-        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; padding: 0 14px; margin-bottom: 20px;
+        display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; padding: 0 12px 0 14px; margin-bottom: 20px;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .03); transition: border-color .15s, box-shadow .15s;
     }
     .mapa-search:focus-within { border-color: var(--m-blue-2); box-shadow: 0 0 0 4px rgba(29, 78, 216, .12); }
-    .mapa-search > i { color: var(--m-muted); flex-shrink: 0; }
+    .mapa-search > i { color: var(--m-muted); flex-shrink: 0; font-size: 1rem; }
     .mapa-search input {
         flex: 1; min-width: 0; height: 50px; border: 0 !important; outline: 0 !important; box-shadow: none !important;
         background: transparent; font-size: 1rem; color: var(--m-ink); padding: 0; text-overflow: ellipsis;
     }
     .mapa-search input::placeholder { color: #94a3b8; }
+    /* Remove o botão X nativo duplicado do navegador */
+    .mapa-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+    .mapa-clear-x {
+        flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #f1f5f9; color: var(--m-muted); cursor: pointer;
+        transition: background .15s, color .15s;
+    }
+    .mapa-clear-x:hover { background: #e2e8f0; color: var(--m-ink); }
+
     .mapa-badge {
         flex-shrink: 0; min-width: 28px; height: 26px; padding: 0 9px; border-radius: 999px;
         display: inline-flex; align-items: center; justify-content: center;
         background: var(--m-soft-2); color: var(--m-blue); font-size: .8rem; font-weight: 700;
     }
+
+    /* ---------- Títulos de Seção (usados na Busca Inteligente) ---------- */
+    .mapa-group-head {
+        display: flex; align-items: center; gap: 8px;
+        margin: 0 0 12px; font-size: .82rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .05em; color: var(--m-muted);
+    }
+    .mapa-section-block + .mapa-section-block { margin-top: 28px; }
 
     /* ---------- Bolinhas e pílulas de turno ---------- */
     .mapa-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
@@ -83,136 +106,147 @@
     .dot-vespertino { background: #8b5cf6; }
     .dot-integral { background: #16a34a; }
 
-    .mapa-pill {
-        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-        padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; line-height: 1.3;
-        overflow-wrap: anywhere;
+    /* ---------- Cards Expansíveis (Por pessoa) ---------- */
+    .mapa-people-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
     }
-    .pill-cargo { background: #f1f5f9; color: #334155; }
-    .pill-matutino { background: #fef3c7; color: #b45309; }
-    .pill-vespertino { background: #ede9fe; color: #6d28d9; }
-    .pill-integral { background: #dcfce7; color: #15803d; }
-
-    /* ---------- Modo "Por pessoa": mestre-detalhe ---------- */
-    .mapa-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .mapa-list-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .mapa-detail-col { min-width: 0; }
-    /* Mobile/tablet: ou a lista, ou o detalhe */
-    .mapa-split:not(.detail-open) .mapa-detail-col { display: none; }
-    .mapa-split.detail-open .mapa-list-col { display: none; }
-
-    .mapa-member {
-        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
-        padding: 10px 14px; text-align: left; cursor: pointer;
-        background: #fff; border: 1px solid var(--m-line); border-radius: 16px; color: var(--m-ink);
-        transition: background .15s, border-color .15s, box-shadow .15s;
+    .mapa-person-card {
+        min-width: 0; background: #fff; border: 1px solid var(--m-line); border-radius: 18px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+        transition: border-color .15s, box-shadow .15s;
+        overflow: hidden;
     }
-    .mapa-member:hover { border-color: #93c5fd; }
-    .mapa-member.is-selected { background: var(--m-soft); border-color: #93c5fd; box-shadow: 0 0 0 1px #93c5fd inset; }
+    .mapa-person-card:hover { border-color: #cbd5e1; }
+    .mapa-person-card.is-open { border-color: #93c5fd; box-shadow: 0 8px 20px -12px rgba(30, 58, 138, .35); }
+
+    .mapa-person-trigger {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px;
+        padding: 12px 14px; text-align: left; cursor: pointer;
+        background: transparent; border: 0; color: var(--m-ink);
+        transition: background .15s;
+    }
+    .mapa-person-card.is-open .mapa-person-trigger { background: var(--m-soft); }
+
     .mapa-avatar {
         width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
         display: inline-flex; align-items: center; justify-content: center;
         background: var(--m-soft-2); color: var(--m-blue); font-size: .9rem; font-weight: 700;
+        transition: background .15s, color .15s;
     }
-    .mapa-member.is-selected .mapa-avatar { background: var(--m-blue); color: #fff; }
+    .mapa-person-card.is-open .mapa-avatar { background: var(--m-blue); color: #fff; }
+
     .mapa-member-info { flex: 1; min-width: 0; }
-    .mapa-member-name { margin: 0 0 2px; font-size: .95rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .mapa-member-name { margin: 0 0 3px; font-size: .96rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
     .mapa-member-meta { display: flex; align-items: center; gap: 6px; color: var(--m-muted); font-size: .8rem; min-width: 0; }
     .mapa-member-meta span.txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+    /* Etiquetas compactas reveladas no card apenas quando há busca por tarefa */
+    .mapa-match-preview {
+        display: flex; flex-wrap: wrap; gap: 6px;
+        padding: 0 14px 12px 70px;
+        background: transparent;
+    }
+    .mapa-person-card.is-open .mapa-match-preview { display: none; }
+    .mapa-match-chip {
+        display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+        padding: 3px 10px; border-radius: 999px;
+        background: var(--m-soft); border: 1px solid #bfdbfe; color: var(--m-blue);
+        font-size: .76rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+    }
+
+    .mapa-trigger-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .mapa-count {
-        flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+        min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px;
         display: inline-flex; align-items: center; justify-content: center;
         background: #f1f5f9; color: #334155; font-size: .8rem; font-weight: 700;
     }
-    .mapa-member.is-selected .mapa-count { background: var(--m-soft-2); color: var(--m-blue); }
-
-    .mapa-back {
-        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; padding: 0 6px;
-        background: transparent; border: 0; color: var(--m-blue); font-size: .92rem; font-weight: 600; cursor: pointer;
-    }
-
-    .mapa-detail-card {
-        background: #fff; border: 1px solid var(--m-line); border-radius: 20px; padding: 16px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .03); outline: 0;
-    }
-    .mapa-detail-top { display: flex; flex-direction: column; gap: 16px; }
-    .mapa-detail-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .mapa-avatar-lg {
-        width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
+    .mapa-person-card.is-open .mapa-count { background: var(--m-soft-2); color: var(--m-blue); }
+    .mapa-chevron {
+        width: 28px; height: 28px; border-radius: 50%;
         display: inline-flex; align-items: center; justify-content: center;
-        background: var(--m-blue); color: #fff; font-size: 1.25rem; font-weight: 700;
+        color: var(--m-muted); font-size: .9rem;
+        transition: transform .2s ease, color .15s;
     }
-    .mapa-detail-name { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
-    .mapa-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mapa-person-card.is-open .mapa-chevron { transform: rotate(180deg); color: var(--m-blue); }
+
+    /* Corpo expandido do servidor */
+    .mapa-person-body {
+        padding: 14px 16px 16px;
+        border-top: 1px solid var(--m-line);
+        background: #fff;
+    }
+    .mapa-body-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin-bottom: 12px;
+    }
+    .mapa-body-label {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: .85rem; font-weight: 700; color: var(--m-ink);
+    }
     .mapa-btn-edit {
-        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-        width: 100%; min-height: 44px; padding: 0 18px; flex-shrink: 0;
-        background: #fff; color: var(--m-ink); border: 1px solid #cbd5e1; border-radius: 12px;
-        font-size: .92rem; font-weight: 600; text-decoration: none; white-space: nowrap;
-        transition: background .15s, border-color .15s;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        min-height: 38px; padding: 0 14px; flex-shrink: 0;
+        background: #fff; color: var(--m-ink); border: 1px solid #cbd5e1; border-radius: 10px;
+        font-size: .84rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+        transition: background .15s, border-color .15s, color .15s;
     }
     .mapa-btn-edit:hover { background: var(--m-soft); border-color: #93c5fd; color: var(--m-blue); }
 
-    .mapa-section-title { display: flex; align-items: center; gap: 8px; margin: 24px 0 12px; font-size: .95rem; font-weight: 700; }
-    /* Colunas estilo "masonry": cada atribuição tem a altura do próprio texto,
-       sem esticar os vizinhos quando o texto é longo. */
-    .mapa-resp-grid { column-width: 270px; column-gap: 10px; }
+    .mapa-resp-list { display: flex; flex-direction: column; gap: 8px; }
     .mapa-resp-item {
-        display: flex; align-items: flex-start; gap: 12px; width: 100%;
-        margin: 0 0 10px; padding: 10px 14px;
-        break-inside: avoid; -webkit-column-break-inside: avoid;
-        background: var(--m-panel); border: 1px solid #eef2f7; border-radius: 14px;
+        display: flex; align-items: flex-start; gap: 10px; width: 100%;
+        padding: 9px 12px;
+        background: var(--m-panel); border: 1px solid #eef2f7; border-radius: 12px;
+        transition: background .15s, border-color .15s, color .15s;
     }
-    .mapa-resp-item .mapa-icon-box { width: 32px; height: 32px; border-radius: 10px; font-size: .9rem; }
+    .mapa-resp-item .mapa-icon-box { width: 28px; height: 28px; border-radius: 8px; font-size: .82rem; }
     .mapa-resp-item span.txt {
-        flex: 1; min-width: 0; padding: 6px 0;
-        font-size: .88rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; hyphens: auto;
+        flex: 1; min-width: 0; padding-top: 3px;
+        font-size: .86rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere;
     }
-
-    /* Destaque azul do que está sendo filtrado pela busca */
-    .mapa-resp-item, .mapa-person, .mapa-attr-card { transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
     .mapa-resp-item.is-match {
         background: var(--m-blue-2); border-color: var(--m-blue); color: #fff;
-        box-shadow: 0 6px 14px -8px rgba(29, 78, 216, .7);
     }
     .mapa-resp-item.is-match .mapa-icon-box { background: rgba(255, 255, 255, .2); color: #fff; }
-    .mapa-person.is-match { background: var(--m-blue-2); color: #fff; }
-    .mapa-person.is-match .mapa-person-sub { color: #dbeafe; }
-    .mapa-person.is-match .mapa-avatar { background: rgba(255, 255, 255, .2); color: #fff; }
-    .mapa-attr-card.is-match { border-color: var(--m-blue-2); box-shadow: 0 0 0 1px var(--m-blue-2) inset, 0 10px 24px -14px rgba(29, 78, 216, .55); }
-    .mapa-attr-card.is-match .mapa-attr-head .mapa-icon-box { background: var(--m-blue-2); color: #fff; }
-    .mapa-attr-card.is-match .mapa-attr-title { color: var(--m-blue-2); }
 
     .mapa-dashed {
         display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
-        padding: 32px 16px; border: 2px dashed #cbd5e1; border-radius: 18px; color: var(--m-muted);
+        padding: 22px 14px; border: 2px dashed #cbd5e1; border-radius: 14px; color: var(--m-muted);
         text-decoration: none; transition: background .15s, border-color .15s;
     }
     a.mapa-dashed:hover { background: var(--m-panel); border-color: #93c5fd; }
-    .mapa-dashed .mapa-icon-box { border-radius: 50%; margin-bottom: 8px; }
-    .mapa-dashed strong { color: var(--m-ink); font-size: 1rem; }
-    .mapa-dashed small { font-size: .9rem; overflow-wrap: anywhere; }
+    .mapa-dashed .mapa-icon-box { width: 38px; height: 38px; border-radius: 50%; margin-bottom: 4px; }
+    .mapa-dashed strong { color: var(--m-ink); font-size: .92rem; }
+    .mapa-dashed small { font-size: .82rem; overflow-wrap: anywhere; }
 
-    /* ---------- Modo "Por atribuição" ---------- */
-    .mapa-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    /* ---------- Cards de Atribuição (Modo 2 e Resultados da Busca) ---------- */
+    .mapa-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     .mapa-attr-card {
-        min-width: 0; background: #fff; border: 1px solid var(--m-line); border-radius: 20px; padding: 16px;
+        min-width: 0; background: #fff; border: 1px solid var(--m-line); border-radius: 18px; padding: 16px;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .mapa-attr-card.is-match {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 1px #93c5fd inset, 0 8px 20px -14px rgba(29, 78, 216, .45);
     }
     .mapa-attr-head { display: flex; align-items: flex-start; gap: 12px; }
-    .mapa-attr-head .mapa-icon-box { width: 40px; height: 40px; border-radius: 12px; }
-    .mapa-attr-title { flex: 1; min-width: 0; margin: 0; padding-top: 2px; font-size: 1rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-    .mapa-attr-body { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .mapa-attr-head .mapa-icon-box { width: 38px; height: 38px; border-radius: 11px; }
+    .mapa-attr-title { flex: 1; min-width: 0; margin: 0; padding-top: 2px; font-size: .98rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+    .mapa-attr-body { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .mapa-person {
-        display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px;
-        background: var(--m-panel); border-radius: 14px;
+        display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
+        background: var(--m-panel); border-radius: 12px;
     }
-    .mapa-person .mapa-avatar { width: 34px; height: 34px; font-size: .75rem; }
-    .mapa-person-name { margin: 0; font-size: .9rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .mapa-person .mapa-avatar { width: 34px; height: 34px; font-size: .76rem; }
+    .mapa-person-name { margin: 0; font-size: .88rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
     .mapa-person-sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--m-muted); font-size: .78rem; }
-    .mapa-none { margin: 0; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--m-muted); font-size: .85rem; text-align: center; }
+    .mapa-none { margin: 0; padding: 10px; border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--m-muted); font-size: .84rem; text-align: center; }
 
-    /* ---------- Estado vazio da busca ---------- */
+    /* ---------- Estado vazio ---------- */
     .mapa-empty {
         text-align: center; padding: 40px 16px; background: #fff; border: 1px solid var(--m-line); border-radius: 18px; color: var(--m-muted);
     }
@@ -226,32 +260,22 @@
     /* ---------- Breakpoints ---------- */
     @media (min-width: 640px) {
         .mapa-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
-        .mapa-title { font-size: 1.875rem; }
+        .mapa-title { font-size: 1.85rem; }
         .mapa-switch { width: auto; }
         .mapa-switch button { flex: initial; }
-        .mapa-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .mapa-metric { padding: 20px; }
-        .mapa-metric-value { font-size: 2.2rem; }
-        .mapa-icon-box { width: 48px; height: 48px; }
-        .mapa-detail-card { padding: 24px; }
-        .mapa-detail-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
-        .mapa-detail-name { font-size: 1.5rem; }
-        .mapa-avatar-lg { width: 68px; height: 68px; font-size: 1.4rem; }
-        .mapa-btn-edit { width: auto; }
-        .mapa-grid { gap: 24px; }
-        .mapa-attr-card { padding: 20px; }
+        .mapa-metrics { gap: 16px; margin-bottom: 16px; }
+        .mapa-metric { padding: 18px 20px; }
+        .mapa-metric-label { font-size: .9rem; }
+        .mapa-metric-value { font-size: 2.1rem; }
+        .mapa-icon-box { width: 46px; height: 46px; font-size: 1.15rem; }
+        .mapa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .mapa-attr-card { padding: 18px; }
     }
-    @media (min-width: 768px) {
-        .mapa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 1024px) {
-        .mapa-split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; }
-        .mapa-split .mapa-list-col { display: flex !important; }
-        .mapa-split .mapa-detail-col { display: block !important; }
-        .mapa-back { display: none !important; }
+    @media (min-width: 992px) {
+        .mapa-people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     }
     @media (min-width: 1280px) {
-        .mapa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .mapa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     }
 </style>
 {% endblock %}
@@ -266,7 +290,7 @@
             <h1 class="mapa-title">Mapa de atribuições</h1>
             <p class="mapa-sub">Saiba quem cuida de cada tarefa e fale com a pessoa certa.</p>
         </div>
-        <div class="mapa-switch" role="group" aria-label="Modo de visualização">
+        <div class="mapa-switch" id="mapa-switch" role="group" aria-label="Modo de visualização">
             <button type="button" data-mode="pessoa" class="is-active" aria-pressed="true">
                 <i class="bi bi-people"></i> Por pessoa
             </button>
@@ -279,14 +303,14 @@
     <!-- Métricas (somente 2 cards) -->
     <section class="mapa-metrics">
         <div class="mapa-metric">
-            <div>
+            <div style="min-width: 0;">
                 <p class="mapa-metric-label">Membros da equipe</p>
                 <p class="mapa-metric-value">{{ total_membros|stringformat:"02d" }}</p>
             </div>
             <span class="mapa-icon-box"><i class="bi bi-people"></i></span>
         </div>
         <div class="mapa-metric">
-            <div>
+            <div style="min-width: 0;">
                 <p class="mapa-metric-label">Atribuições ativas</p>
                 <p class="mapa-metric-value">{{ total_atribuicoes|stringformat:"02d" }}</p>
             </div>
@@ -294,109 +318,29 @@
         </div>
     </section>
 
-    <!-- Busca unificada -->
+    <!-- Busca Unificada Inteligente -->
     <div class="mapa-search">
         <i class="bi bi-search"></i>
         <input type="search" id="mapa-busca" value="{{ query }}" autocomplete="off"
                placeholder="Buscar por nome, cargo, turno ou atribuição..."
                aria-label="Buscar por nome, cargo, turno ou atribuição">
+        <button type="button" class="mapa-clear-x" id="mapa-clear-x" aria-label="Limpar busca" hidden>
+            <i class="bi bi-x-lg"></i>
+        </button>
         <span class="mapa-badge" id="mapa-total" aria-live="polite">0</span>
     </div>
 
-    <!-- ============ MODO 1: POR PESSOA ============ -->
-    <div data-view="pessoa">
-        <div class="mapa-split" id="mapa-split">
+    <!-- ============ SEÇÃO: ATRIBUIÇÕES (Modo "Por atribuição" OU Resultados da Busca) ============ -->
+    <section class="mapa-section-block" id="sec-atribuicoes" hidden>
+        <h2 class="mapa-group-head" id="head-atribuicoes" hidden>
+            <i class="bi bi-clipboard-check"></i>
+            <span>Atribuições encontradas</span>
+            <span class="mapa-badge" id="count-sec-atrib">0</span>
+        </h2>
 
-            <aside class="mapa-list-col" aria-label="Membros da equipe">
-                {% for p in pessoas %}
-                <button type="button" class="mapa-member" data-id="{{ p.pk }}" data-search="{{ p.search }}">
-                    <span class="mapa-avatar">{{ p.iniciais }}</span>
-                    <span class="mapa-member-info">
-                        <span class="mapa-member-name d-block">{{ p.nome }}</span>
-                        <span class="mapa-member-meta">
-                            <span class="mapa-dot dot-{{ p.turno }}"></span>
-                            <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
-                        </span>
-                    </span>
-                    <span class="mapa-count">{{ p.qtd }}</span>
-                </button>
-                {% endfor %}
-
-                <div class="mapa-empty" id="mapa-vazio-pessoa" hidden>
-                    <i class="bi bi-search"></i>
-                    <strong>Nenhum membro encontrado</strong>
-                    <span>Tente buscar por outro termo.</span>
-                    <button type="button" data-limpar>Limpar busca</button>
-                </div>
-            </aside>
-
-            <section class="mapa-detail-col" aria-live="polite">
-                <button type="button" class="mapa-back" id="mapa-voltar">
-                    <i class="bi bi-arrow-left"></i> Voltar para a equipe
-                </button>
-
-                {% for p in pessoas %}
-                <article class="mapa-detail-card" data-id="{{ p.pk }}" tabindex="-1" hidden>
-                    <div class="mapa-detail-top">
-                        <div class="mapa-detail-id">
-                            <span class="mapa-avatar-lg">{{ p.iniciais }}</span>
-                            <div style="min-width: 0;">
-                                <h2 class="mapa-detail-name">{{ p.nome }}</h2>
-                                <div class="mapa-pills">
-                                    <span class="mapa-pill pill-cargo">{{ p.cargo }}</span>
-                                    <span class="mapa-pill pill-{{ p.turno }}">
-                                        {% if p.turno == "matutino" %}<i class="bi bi-sun"></i>
-                                        {% elif p.turno == "vespertino" %}<i class="bi bi-sunset"></i>
-                                        {% else %}<i class="bi bi-clock"></i>{% endif %}
-                                        {{ p.turno_label }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        {% if e_admin %}
-                        <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-btn-edit">
-                            <i class="bi bi-pencil"></i> Editar
-                        </a>
-                        {% endif %}
-                    </div>
-
-                    <h3 class="mapa-section-title">
-                        Responsável por <span class="mapa-badge">{{ p.qtd }}</span>
-                    </h3>
-
-                    {% if p.atribuicoes %}
-                    <div class="mapa-resp-grid">
-                        {% for nome in p.atribuicoes %}
-                        <div class="mapa-resp-item">
-                            <span class="mapa-icon-box"><i class="bi bi-clipboard-check"></i></span>
-                            <span class="txt">{{ nome }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% elif e_admin %}
-                    <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-dashed">
-                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
-                        <strong>Nenhuma atribuição ainda</strong>
-                        <small>Clique para adicionar a primeira responsabilidade.</small>
-                    </a>
-                    {% else %}
-                    <div class="mapa-dashed">
-                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
-                        <strong>Nenhuma atribuição ainda</strong>
-                        <small>Nenhuma responsabilidade cadastrada para este membro.</small>
-                    </div>
-                    {% endif %}
-                </article>
-                {% endfor %}
-            </section>
-        </div>
-    </div>
-
-    <!-- ============ MODO 2: POR ATRIBUIÇÃO ============ -->
-    <div data-view="atribuicao" hidden>
-        <div class="mapa-grid">
+        <div class="mapa-grid" id="grid-atribuicoes">
             {% for a in atribuicoes %}
-            <article class="mapa-attr-card" data-search="{{ a.search }}">
+            <article class="mapa-attr-card" data-search="{{ a.search }}" data-search-nome="{{ a.search_nome }}">
                 <div class="mapa-attr-head">
                     <span class="mapa-icon-box"><i class="bi bi-clipboard-check"></i></span>
                     <h3 class="mapa-attr-title">{{ a.nome }}</h3>
@@ -418,14 +362,89 @@
             </article>
             {% endfor %}
         </div>
+    </section>
 
-        <div class="mapa-empty" id="mapa-vazio-atrib" hidden>
-            <i class="bi bi-search"></i>
-            <strong>Nenhuma atribuição encontrada</strong>
-            <span>Tente buscar por outro termo.</span>
-            <button type="button" data-limpar>Limpar busca</button>
+    <!-- ============ SEÇÃO: PESSOAS (Modo "Por pessoa" OU Resultados da Busca) ============ -->
+    <section class="mapa-section-block" id="sec-pessoas">
+        <h2 class="mapa-group-head" id="head-pessoas" hidden>
+            <i class="bi bi-people"></i>
+            <span id="label-sec-pessoas">Membros encontrados</span>
+            <span class="mapa-badge" id="count-sec-pessoas">0</span>
+        </h2>
+
+        <div class="mapa-people-grid" id="grid-pessoas">
+            {% for p in pessoas %}
+            <article class="mapa-person-card" id="card-pessoa-{{ p.pk }}"
+                     data-id="{{ p.pk }}"
+                     data-search="{{ p.search }}"
+                     data-search-perfil="{{ p.search_perfil }}">
+                <button type="button" class="mapa-person-trigger" aria-expanded="false" aria-controls="body-pessoa-{{ p.pk }}">
+                    <span class="mapa-avatar">{{ p.iniciais }}</span>
+                    <span class="mapa-member-info">
+                        <span class="mapa-member-name d-block">{{ p.nome }}</span>
+                        <span class="mapa-member-meta">
+                            <span class="mapa-dot dot-{{ p.turno }}"></span>
+                            <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
+                        </span>
+                    </span>
+                    <span class="mapa-trigger-right">
+                        <span class="mapa-count">{{ p.qtd }}</span>
+                        <span class="mapa-chevron"><i class="bi bi-chevron-down"></i></span>
+                    </span>
+                </button>
+
+                <!-- Preview compacto das tarefas que deram match durante uma busca -->
+                <div class="mapa-match-preview" hidden></div>
+
+                <!-- Corpo expansível -->
+                <div class="mapa-person-body" id="body-pessoa-{{ p.pk }}" hidden>
+                    <div class="mapa-body-head">
+                        <span class="mapa-body-label">
+                            Responsável por <span class="mapa-badge">{{ p.qtd }}</span>
+                        </span>
+                        {% if e_admin %}
+                        <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-btn-edit">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% if p.atribuicoes %}
+                    <div class="mapa-resp-list">
+                        {% for nome in p.atribuicoes %}
+                        <div class="mapa-resp-item">
+                            <span class="mapa-icon-box"><i class="bi bi-clipboard-check"></i></span>
+                            <span class="txt">{{ nome }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif e_admin %}
+                    <a href="{% url 'editar_atribuicao' p.pk %}" class="mapa-dashed">
+                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
+                        <strong>Nenhuma atribuição ainda</strong>
+                        <small>Clique para adicionar a primeira responsabilidade.</small>
+                    </a>
+                    {% else %}
+                    <div class="mapa-dashed">
+                        <span class="mapa-icon-box"><i class="bi bi-plus-lg"></i></span>
+                        <strong>Nenhuma atribuição ainda</strong>
+                        <small>Nenhuma responsabilidade cadastrada para este membro.</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
         </div>
+    </section>
+
+    <!-- Estado vazio unificado da busca -->
+    <div class="mapa-empty" id="mapa-vazio" hidden>
+        <i class="bi bi-search"></i>
+        <strong>Nenhum resultado encontrado</strong>
+        <span>Tente buscar por outro nome, cargo, turno ou atribuição.</span>
+        <button type="button" id="mapa-btn-limpar">Limpar busca</button>
     </div>
+
 </div>
 {% endblock %}
 
@@ -440,161 +459,223 @@
     const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
     const input = $("#mapa-busca");
-    const total = $("#mapa-total");
-    const split = $("#mapa-split");
-    const viewPessoa = $('[data-view="pessoa"]');
-    const viewAtrib = $('[data-view="atribuicao"]');
+    const clearX = $("#mapa-clear-x");
+    const totalBadge = $("#mapa-total");
+    const switchBox = $("#mapa-switch");
     const modeBtns = $$("[data-mode]");
-    const members = $$(".mapa-member");
-    const panels = $$(".mapa-detail-card");
-    const cards = $$(".mapa-attr-card");
-    const emptyP = $("#mapa-vazio-pessoa");
-    const emptyA = $("#mapa-vazio-atrib");
-    const desktop = window.matchMedia("(min-width: 1024px)");
-    const respGrids = $$(".mapa-resp-grid");
-    const persons = $$(".mapa-person");
 
-    // Guarda a ordem original para restaurar quando a busca for limpa
-    respGrids.forEach((g) => Array.from(g.children).forEach((el, i) => { el.dataset.idx = i; }));
+    const secAtrib = $("#sec-atribuicoes");
+    const headAtrib = $("#head-atribuicoes");
+    const countSecAtrib = $("#count-sec-atrib");
+    const attrCards = $$(".mapa-attr-card");
 
-    function hasTerm(text, terms) {
-        const t = norm(text);
-        return terms.some((x) => t.includes(x));
+    const secPessoas = $("#sec-pessoas");
+    const headPessoas = $("#head-pessoas");
+    const labelSecPessoas = $("#label-sec-pessoas");
+    const countSecPessoas = $("#count-sec-pessoas");
+    const personCards = $$(".mapa-person-card");
+
+    const emptyBox = $("#mapa-vazio");
+    const btnLimpar = $("#mapa-btn-limpar");
+
+    const openIds = new Set();
+    let mode = "pessoa";
+
+    // Guarda a ordem original das tarefas de cada pessoa para restaurar ao limpar a busca
+    personCards.forEach((card) => {
+        const list = card.querySelector(".mapa-resp-list");
+        if (list) {
+            Array.from(list.children).forEach((el, i) => { el.dataset.idx = i; });
+        }
+    });
+
+    function matchesAll(haystack, terms) {
+        return terms.every((t) => haystack.includes(t));
     }
 
-    // Pinta de azul o que casa com a busca (e sobe as atribuições encontradas para o topo)
-    function highlight(terms) {
-        respGrids.forEach((grid) => {
-            const items = Array.from(grid.children).sort((a, b) => a.dataset.idx - b.dataset.idx);
-            items.forEach((el) => el.classList.toggle("is-match", terms.length > 0 && hasTerm(el.textContent, terms)));
-            const ordered = terms.length
-                ? items.filter((el) => el.classList.contains("is-match")).concat(items.filter((el) => !el.classList.contains("is-match")))
-                : items;
-            ordered.forEach((el) => grid.appendChild(el));
-        });
-        cards.forEach((card) => {
-            const title = card.querySelector(".mapa-attr-title");
-            card.classList.toggle("is-match", terms.length > 0 && !!title && hasTerm(title.textContent, terms));
-        });
-        persons.forEach((el) => {
-            const name = el.querySelector(".mapa-person-name");
-            el.classList.toggle("is-match", terms.length > 0 && !!name && hasTerm(name.textContent, terms));
-        });
-    }
-
-    const state = {
-        mode: "pessoa",
-        selected: members.length ? members[0].dataset.id : null,
-        detailOpen: false,
-    };
-
-    function matches(el, terms) {
-        const hay = el.dataset.search || "";
-        return terms.every((t) => hay.includes(t));
+    function setCardOpen(card, isOpen) {
+        const btn = card.querySelector(".mapa-person-trigger");
+        const body = card.querySelector(".mapa-person-body");
+        card.classList.toggle("is-open", isOpen);
+        btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        body.hidden = !isOpen;
     }
 
     function render() {
         const terms = norm(input.value).split(/\s+/).filter(Boolean);
+        const isSearching = terms.length > 0;
 
-        modeBtns.forEach((b) => {
-            const on = b.dataset.mode === state.mode;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-        viewPessoa.hidden = state.mode !== "pessoa";
-        viewAtrib.hidden = state.mode !== "atribuicao";
+        clearX.hidden = !isSearching;
+        switchBox.hidden = isSearching;
 
-        // Por pessoa
-        const visibleMembers = members.filter((el) => {
-            const ok = matches(el, terms);
-            el.hidden = !ok;
-            return ok;
-        });
-        if (!visibleMembers.some((el) => el.dataset.id === state.selected)) {
-            state.selected = visibleMembers.length ? visibleMembers[0].dataset.id : null;
+        if (!isSearching) {
+            // ---------- MODO NAVEGAÇÃO NORMAL (SEM BUSCA) ----------
+            headAtrib.hidden = true;
+            headPessoas.hidden = true;
+            emptyBox.hidden = true;
+
+            modeBtns.forEach((b) => {
+                const on = b.dataset.mode === mode;
+                b.classList.toggle("is-active", on);
+                b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+
+            secPessoas.hidden = mode !== "pessoa";
+            secAtrib.hidden = mode !== "atribuicao";
+
+            personCards.forEach((card) => {
+                card.hidden = false;
+                const preview = card.querySelector(".mapa-match-preview");
+                preview.hidden = true;
+                preview.innerHTML = "";
+
+                const list = card.querySelector(".mapa-resp-list");
+                if (list) {
+                    const items = Array.from(list.children).sort((a, b) => a.dataset.idx - b.dataset.idx);
+                    items.forEach((el) => {
+                        el.classList.remove("is-match");
+                        list.appendChild(el);
+                    });
+                }
+                setCardOpen(card, openIds.has(card.dataset.id));
+            });
+
+            attrCards.forEach((card) => {
+                card.hidden = false;
+                card.classList.remove("is-match");
+            });
+
+            totalBadge.textContent = mode === "pessoa" ? personCards.length : attrCards.length;
+            return;
         }
-        members.forEach((el) => {
-            const on = el.dataset.id === state.selected;
-            el.classList.toggle("is-selected", on);
-            if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+
+        // ---------- MODO BUSCA UNIFICADA INTELIGENTE (SPOTLIGHT) ----------
+        // 1. Filtra atribuições cujo nome combina com a busca
+        let matchedAtribs = 0;
+        attrCards.forEach((card) => {
+            const ok = matchesAll(card.dataset.searchNome || "", terms);
+            card.hidden = !ok;
+            card.classList.toggle("is-match", ok);
+            if (ok) matchedAtribs++;
         });
-        panels.forEach((p) => { p.hidden = p.dataset.id !== state.selected; });
-        emptyP.hidden = visibleMembers.length > 0;
-        split.classList.toggle("detail-open", state.detailOpen && state.selected !== null);
 
-        // Por atribuição
-        const visibleCards = cards.filter((el) => {
-            const ok = matches(el, terms);
-            el.hidden = !ok;
-            return ok;
+        // 2. Filtra pessoas (por perfil OU por atribuição)
+        const profileMatches = [];
+        let matchedPessoas = 0;
+
+        personCards.forEach((card) => {
+            const ok = matchesAll(card.dataset.search || "", terms);
+            card.hidden = !ok;
+
+            const preview = card.querySelector(".mapa-match-preview");
+            const list = card.querySelector(".mapa-resp-list");
+            const matchedTaskTexts = [];
+
+            if (list) {
+                const items = Array.from(list.children).sort((a, b) => a.dataset.idx - b.dataset.idx);
+                items.forEach((el) => {
+                    const txt = el.querySelector("span.txt").textContent.trim();
+                    const itemMatch = ok && matchesAll(norm(txt), terms);
+                    el.classList.toggle("is-match", itemMatch);
+                    if (itemMatch) matchedTaskTexts.push(txt);
+                });
+                const ordered = items.filter((el) => el.classList.contains("is-match"))
+                    .concat(items.filter((el) => !el.classList.contains("is-match")));
+                ordered.forEach((el) => list.appendChild(el));
+            }
+
+            if (ok) {
+                matchedPessoas++;
+                const isProfileMatch = matchesAll(card.dataset.searchPerfil || "", terms);
+                if (isProfileMatch) profileMatches.push(card);
+
+                // Se deu match em tarefas específicas, mostra pílulas compactas no card fechado
+                if (matchedTaskTexts.length > 0) {
+                    preview.innerHTML = matchedTaskTexts
+                        .map((t) => `<span class="mapa-match-chip"><i class="bi bi-check2"></i> ${t}</span>`)
+                        .join("");
+                    preview.hidden = false;
+                } else {
+                    preview.hidden = true;
+                    preview.innerHTML = "";
+                }
+            } else {
+                preview.hidden = true;
+                preview.innerHTML = "";
+            }
         });
-        emptyA.hidden = visibleCards.length > 0;
 
-        highlight(terms);
+        // Se a busca encontrou 1 ou 2 pessoas diretamente pelo perfil (nome/cargo/turno), expande automaticamente
+        const autoExpand = profileMatches.length > 0 && profileMatches.length <= 2;
+        personCards.forEach((card) => {
+            if (card.hidden) return;
+            const shouldOpen = openIds.has(card.dataset.id) || (autoExpand && profileMatches.includes(card));
+            setCardOpen(card, shouldOpen);
+        });
 
-        total.textContent = state.mode === "pessoa" ? visibleMembers.length : visibleCards.length;
-        root.querySelectorAll("[data-limpar]").forEach((b) => { b.hidden = terms.length === 0; });
+        secAtrib.hidden = matchedAtribs === 0;
+        headAtrib.hidden = matchedAtribs === 0;
+        countSecAtrib.textContent = matchedAtribs;
+
+        secPessoas.hidden = matchedPessoas === 0;
+        headPessoas.hidden = matchedPessoas === 0;
+        countSecPessoas.textContent = matchedPessoas;
+        labelSecPessoas.textContent = (matchedAtribs > 0 && profileMatches.length === 0)
+            ? "Membros com essas atribuições"
+            : "Membros encontrados";
+
+        const totalFound = matchedAtribs > 0 ? matchedAtribs : matchedPessoas;
+        totalBadge.textContent = totalFound;
+        emptyBox.hidden = (matchedAtribs + matchedPessoas) > 0;
     }
 
-    function scrollToTop() {
-        root.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function openDetail(id) {
-        state.selected = id;
-        const wasOpen = state.detailOpen;
-        state.detailOpen = true;
-        render();
-        if (!desktop.matches) {
-            // O botão "voltar" do celular fecha o detalhe em vez de sair da página
-            if (!wasOpen) history.pushState({ mapaDetail: true }, "");
-            scrollToTop();
-            const panel = panels.find((p) => p.dataset.id === id);
-            if (panel) panel.focus({ preventScroll: true });
-        }
-    }
-
-    function closeDetail() {
-        state.detailOpen = false;
-        render();
-        const item = members.find((m) => m.dataset.id === state.selected);
-        if (item) item.scrollIntoView({ block: "center" });
-    }
-
-    members.forEach((el) => el.addEventListener("click", () => openDetail(el.dataset.id)));
-
-    $("#mapa-voltar").addEventListener("click", () => {
-        if (history.state && history.state.mapaDetail) history.back();
-        else closeDetail();
+    // Toggle de cada card de pessoa (Acordeão)
+    personCards.forEach((card) => {
+        const btn = card.querySelector(".mapa-person-trigger");
+        btn.addEventListener("click", () => {
+            const id = card.dataset.id;
+            const willOpen = !card.classList.contains("is-open");
+            if (willOpen) openIds.add(id);
+            else openIds.delete(id);
+            setCardOpen(card, willOpen);
+        });
     });
-    window.addEventListener("popstate", () => { if (state.detailOpen) closeDetail(); });
 
+    // Alternar abas ("Por pessoa" / "Por atribuição")
     modeBtns.forEach((b) => b.addEventListener("click", () => {
-        state.mode = b.dataset.mode;
-        state.detailOpen = false;
+        mode = b.dataset.mode;
         render();
     }));
 
+    // Busca em tempo real
     input.addEventListener("input", () => {
-        state.detailOpen = false; // filtrar sempre volta para a lista
+        openIds.clear();
         render();
     });
 
-    root.querySelectorAll("[data-limpar]").forEach((b) => b.addEventListener("click", () => {
+    function clearSearch() {
         input.value = "";
+        openIds.clear();
         render();
         input.focus();
-    }));
+    }
 
-    // Volta do formulário de edição: "#pessoa-<id>" seleciona essa pessoa
+    clearX.addEventListener("click", clearSearch);
+    btnLimpar.addEventListener("click", clearSearch);
+
+    // Ao voltar do formulário de edição ("#pessoa-<id>"), expande e rola até o servidor
     const alvo = (location.hash.match(/^#pessoa-(\d+)$/) || [])[1];
-    if (alvo && members.some((m) => m.dataset.id === alvo)) {
-        state.selected = alvo;
-        state.detailOpen = true; // no celular, já abre direto o detalhe dela
-        render();
-        const item = members.find((m) => m.dataset.id === alvo);
-        if (desktop.matches && item) item.scrollIntoView({ block: "center" });
-        return;
+    if (alvo) {
+        const targetCard = personCards.find((c) => c.dataset.id === alvo);
+        if (targetCard) {
+            mode = "pessoa";
+            openIds.add(alvo);
+            render();
+            requestAnimationFrame(() => {
+                targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+            return;
+        }
     }
 
     render();

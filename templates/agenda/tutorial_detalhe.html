@@ -27,7 +27,8 @@
     }
 
     .tut-page a:focus-visible,
-    .tut-page button:focus-visible {
+    .tut-page button:focus-visible,
+    .tut-page [tabindex="0"]:focus-visible {
         outline: 2px solid #1e40af;
         outline-offset: 2px;
     }
@@ -36,8 +37,24 @@
     .tp-balance { text-wrap: balance; }
     .tp-pretty  { text-wrap: pretty; }
 
+    /* ---- Transição de cena (só quando o contexto muda) ---- */
+    @keyframes tutSceneIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: none; }
+    }
+    @keyframes tutBadgeIn {
+        from { opacity: 0; transform: scale(.92); }
+        to   { opacity: 1; transform: none; }
+    }
+    .tut-scene-enter { animation: tutSceneIn .35s ease-out both; }
+    .tut-badge-enter { animation: tutBadgeIn .4s ease-out both; }
+    .tut-art-enter   { animation: tutSceneIn .3s ease-out both; }
+
     @media (prefers-reduced-motion: reduce) {
         .tut-page * { transition: none !important; }
+        .tut-scene-enter,
+        .tut-badge-enter,
+        .tut-art-enter { animation: none !important; }
     }
 </style>
 
@@ -144,34 +161,69 @@
     <!-- =============================================================== -->
     <div id="simulador-panel" class="td-tab-panel" role="tabpanel" aria-labelledby="simulador-tab">
 
-        <!-- Solicitação do cliente -->
-        <section class="bg-white border border-solid border-gray-200 rounded-2xl overflow-hidden mb-4 shadow-2xs" aria-label="Solicitação do atendimento">
+        <!-- Cena atual (muda a cada etapa quando o cenário evolui) -->
+        <section id="simSceneCard"
+                 class="bg-white border border-solid border-gray-200 border-l-4 border-l-blue-900 rounded-2xl overflow-hidden mb-4 shadow-2xs scroll-mt-4"
+                 aria-label="Solicitação do atendimento">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-solid border-gray-200">
-                <div class="w-10 h-10 rounded-full bg-blue-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
-                    {{ tutorial.simulador.cliente_avatar_iniciais }}
+                <div class="relative shrink-0">
+                    <div id="simSceneAvatar"
+                         class="w-10 h-10 rounded-full bg-blue-900 text-white font-bold text-sm flex items-center justify-center">{{ tutorial.simulador.cliente_avatar_iniciais }}</div>
+                    <span id="simSceneAvatarMark"
+                          class="absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full bg-white border border-solid border-blue-200 text-blue-900 text-[10px] flex items-center justify-center"
+                          aria-hidden="true"><i class="bi bi-building"></i></span>
                 </div>
                 <div class="min-w-0 flex-1 basis-[12rem]">
-                    <div class="font-bold text-sm sm:text-base text-gray-900 leading-snug">{{ tutorial.simulador.cliente_nome }}</div>
-                    <div class="text-[13px] text-gray-500 leading-snug">{{ tutorial.simulador.cliente_cargo }} &middot; {{ tutorial.simulador.cliente_unidade }}</div>
+                    <div id="simSceneName" class="font-bold text-sm sm:text-base text-gray-900 leading-snug">{{ tutorial.simulador.cliente_nome }}</div>
+                    <div id="simSceneRole" class="text-[13px] text-gray-500 leading-snug">{{ tutorial.simulador.cliente_cargo }} &middot; {{ tutorial.simulador.cliente_unidade }}</div>
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-solid border-blue-200 whitespace-nowrap">
-                    <i class="bi {{ tutorial.simulador.canal_icone }}"></i>
-                    {{ tutorial.simulador.canal }}
+                <span id="simSceneChannel"
+                      class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-solid border-blue-200 whitespace-nowrap">
+                    <i id="simSceneChannelIcon" class="bi {{ tutorial.simulador.canal_icone }}"></i>
+                    <span id="simSceneChannelText">{{ tutorial.simulador.canal }}</span>
                 </span>
             </div>
 
-            <div class="p-4 sm:p-6">
-                <p class="text-[15px] sm:text-base text-slate-800 leading-relaxed tp-pretty">
-                    “{{ tutorial.simulador.mensagem_inicial }}”
-                </p>
-
-                {% if tutorial.simulador.contexto_extra %}
-                <div class="mt-4 flex items-start gap-2.5 rounded-lg bg-blue-50/70 px-3.5 py-3 text-[13px] sm:text-sm text-slate-600 leading-relaxed">
-                    <i class="bi bi-info-circle-fill text-blue-700 mt-0.5 shrink-0"></i>
-                    <span class="min-w-0">{{ tutorial.simulador.contexto_extra }}</span>
-                </div>
-                {% endif %}
+            <!-- Momento, tipo de interlocutor e aviso de mudança -->
+            <div id="simSceneMeta" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 sm:px-6 pt-3.5">
+                <span id="simSceneMoment" class="hidden inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <i class="bi bi-clock"></i><span id="simSceneMomentText"></span>
+                </span>
+                <span id="simSceneType"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-solid border-blue-200 whitespace-nowrap">
+                    <i id="simSceneTypeIcon" class="bi bi-building"></i>
+                    <span id="simSceneTypeText">Escola / servidor</span>
+                </span>
+                <span id="simSceneChange"
+                      class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-solid border-amber-200 whitespace-nowrap"></span>
             </div>
+
+            <div id="simSceneBody" class="p-4 sm:p-6 pt-3">
+                <span id="simSceneMsgLabel" class="hidden block mb-1 text-xs font-semibold text-slate-500">Resumo da situação</span>
+                <p id="simSceneMessage" class="text-[15px] sm:text-base text-slate-800 leading-relaxed tp-pretty">“{{ tutorial.simulador.mensagem_inicial }}”</p>
+
+                <div id="simSceneContext" class="{% if not tutorial.simulador.contexto_extra %}hidden {% endif %}mt-4 flex items-start gap-2.5 rounded-lg bg-blue-50/70 px-3.5 py-3 text-[13px] sm:text-sm text-slate-600 leading-relaxed">
+                    <i class="bi bi-info-circle-fill text-blue-700 mt-0.5 shrink-0"></i>
+                    <span id="simSceneContextText" class="min-w-0">{{ tutorial.simulador.contexto_extra }}</span>
+                </div>
+            </div>
+
+            <!-- Histórico colapsável do caso -->
+            <div id="simHistoryWrap" class="hidden border-t border-solid border-gray-200 bg-slate-50/60">
+                <button type="button" id="simHistoryBtn" aria-expanded="false" aria-controls="simHistoryPanel"
+                        class="w-full flex items-center gap-2 px-4 sm:px-6 min-h-[44px] border-0 bg-transparent text-[13px] font-semibold text-slate-600 hover:text-blue-900 transition cursor-pointer text-left">
+                    <i class="bi bi-clock-history"></i>
+                    <span id="simHistoryLabel">Ver histórico do caso</span>
+                    <span id="simHistoryCount"
+                          class="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center bg-slate-200 text-slate-700 text-[11px] font-bold">0</span>
+                    <i id="simHistoryChevron" class="bi bi-chevron-down ml-auto"></i>
+                </button>
+                <div id="simHistoryPanel" class="hidden px-4 sm:px-6 pb-4" role="region" aria-label="Histórico do caso">
+                    <ol id="simHistoryList" class="list-none m-0 p-0 max-h-80 overflow-y-auto pr-1"></ol>
+                </div>
+            </div>
+
+            <div id="simSceneLive" class="sr-only" aria-live="polite"></div>
         </section>
 
         <!-- Progresso do simulador -->
@@ -194,6 +246,9 @@
         <section class="bg-white border border-solid border-gray-200 rounded-2xl p-4 sm:p-6 mb-4 shadow-2xs" id="simStageCard">
             <h2 class="text-lg sm:text-xl font-bold text-gray-900 leading-snug mb-2 tp-balance" id="simStageTitle">Carregando etapa...</h2>
             <p class="text-sm sm:text-[15px] text-gray-600 leading-relaxed mb-5 tp-pretty" id="simStageDesc"></p>
+
+            <!-- Artefato da etapa (tela de sistema, terminal, documento...) -->
+            <div id="simArtifact" class="hidden mb-5"></div>
 
             <div class="flex flex-col gap-2.5 sm:gap-3" id="simOptionsList" role="group" aria-label="Opções de resposta"></div>
 
@@ -371,6 +426,26 @@
 
 {% block extra_js %}
 <script>
+/* =====================================================================
+   CONTRATO DOS DADOS (tutoriais_data.py)
+
+   simulador (raiz): cliente_nome, cliente_cargo, cliente_unidade,
+       cliente_avatar_iniciais, canal, canal_icone, mensagem_inicial,
+       contexto_extra  -> continuam valendo como cena inicial (fallback).
+       Opcionais na raiz: tipo_interlocutor, momento.
+
+   etapa.cena (opcional) - qualquer subconjunto de:
+       interlocutor_nome, interlocutor_cargo, interlocutor_unidade,
+       interlocutor_iniciais, tipo_interlocutor ("externo" | "interno"),
+       canal, canal_icone, momento, mensagem,
+       mensagem_tipo ("fala" | "resumo"), contexto_extra
+
+   etapa.artefato (opcional) - "tipo":
+       "chamado_glpi" | "terminal_cmd" | "sistema" | "documento" | "template"
+       Blocos aceitos (variam por tipo, veja as funções render*):
+       campos, tabela, itens, corpo, barras, indicadores, linhas, saida,
+       cabecalho, secoes, badge, legenda, rotulo
+   ===================================================================== */
 document.addEventListener("DOMContentLoaded", function () {
     const SALVAR_URL = "{% url 'salvar_progresso_tutorial' tutorial.slug %}";
     const simuladorData = JSON.parse(document.getElementById("simulador-data").textContent);
@@ -422,6 +497,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const simStageCard = document.getElementById("simStageCard");
     const simStageTitle = document.getElementById("simStageTitle");
     const simStageDesc = document.getElementById("simStageDesc");
+    const simArtifact = document.getElementById("simArtifact");
     const simOptionsList = document.getElementById("simOptionsList");
     const simFeedbackBox = document.getElementById("simFeedbackBox");
     const simFeedbackIcon = document.getElementById("simFeedbackIcon");
@@ -435,6 +511,35 @@ document.addEventListener("DOMContentLoaded", function () {
     const simResultIcon = document.getElementById("simResultIcon");
     const simStatSaveStatus = document.getElementById("simStatSaveStatus");
     const simRetryBtn = document.getElementById("simRetryBtn");
+
+    // Elementos da cena
+    const simSceneCard = document.getElementById("simSceneCard");
+    const simSceneAvatar = document.getElementById("simSceneAvatar");
+    const simSceneAvatarMark = document.getElementById("simSceneAvatarMark");
+    const simSceneName = document.getElementById("simSceneName");
+    const simSceneRole = document.getElementById("simSceneRole");
+    const simSceneChannel = document.getElementById("simSceneChannel");
+    const simSceneChannelIcon = document.getElementById("simSceneChannelIcon");
+    const simSceneChannelText = document.getElementById("simSceneChannelText");
+    const simSceneMoment = document.getElementById("simSceneMoment");
+    const simSceneMomentText = document.getElementById("simSceneMomentText");
+    const simSceneType = document.getElementById("simSceneType");
+    const simSceneTypeIcon = document.getElementById("simSceneTypeIcon");
+    const simSceneTypeText = document.getElementById("simSceneTypeText");
+    const simSceneChange = document.getElementById("simSceneChange");
+    const simSceneBody = document.getElementById("simSceneBody");
+    const simSceneMsgLabel = document.getElementById("simSceneMsgLabel");
+    const simSceneMessage = document.getElementById("simSceneMessage");
+    const simSceneContext = document.getElementById("simSceneContext");
+    const simSceneContextText = document.getElementById("simSceneContextText");
+    const simSceneLive = document.getElementById("simSceneLive");
+    const simHistoryWrap = document.getElementById("simHistoryWrap");
+    const simHistoryBtn = document.getElementById("simHistoryBtn");
+    const simHistoryLabel = document.getElementById("simHistoryLabel");
+    const simHistoryCount = document.getElementById("simHistoryCount");
+    const simHistoryChevron = document.getElementById("simHistoryChevron");
+    const simHistoryPanel = document.getElementById("simHistoryPanel");
+    const simHistoryList = document.getElementById("simHistoryList");
 
     // Classes (tudo em um lugar para manter o visual consistente)
     const OPT_BASE = "sim-option-btn group flex w-full items-start gap-3 text-left p-3.5 sm:p-4 border-[1.5px] border-solid rounded-xl text-sm sm:text-[15px] leading-relaxed font-medium transition ";
@@ -495,6 +600,572 @@ document.addEventListener("DOMContentLoaded", function () {
         if (ultimoResultado) salvarProgressoNoBanco(ultimoResultado.acertos, ultimoResultado.total);
     });
 
+    // =================================================================
+    // CENAS: cada etapa pode redefinir interlocutor, canal, momento e fala
+    // =================================================================
+
+    // true  = uma etapa sem `cena` (ou com cena parcial) continua a cena da etapa anterior;
+    //         a primeira etapa parte dos dados raiz de `simulador`.
+    // false = cada etapa parte sempre dos dados raiz de `simulador`.
+    const HERDAR_CENA_ANTERIOR = true;
+
+    const TIPOS = {
+        externo: {
+            rotulo: "Escola / servidor",
+            icone: "bi-building",
+            card: "border-l-blue-900",
+            avatar: "bg-blue-900",
+            mark: "border-blue-200 text-blue-900",
+            pill: "bg-blue-50 text-blue-900 border-blue-200"
+        },
+        interno: {
+            rotulo: "Equipe GTE (interno)",
+            icone: "bi-people-fill",
+            card: "border-l-violet-600",
+            avatar: "bg-violet-700",
+            mark: "border-violet-200 text-violet-700",
+            pill: "bg-violet-50 text-violet-800 border-violet-200"
+        }
+    };
+
+    function tipoKey(c) {
+        return c && c.tipo_interlocutor === "interno" ? "interno" : "externo";
+    }
+
+    function trocarClasses(el, campo, chave) {
+        Object.keys(TIPOS).forEach(function (k) {
+            el.classList.remove(...TIPOS[k][campo].split(" "));
+        });
+        el.classList.add(...TIPOS[chave][campo].split(" "));
+    }
+
+    function iniciaisDe(nome) {
+        const ignorar = ["da", "de", "do", "das", "dos", "e"];
+        const partes = String(nome || "").trim().split(/\s+/).filter(function (p) {
+            return p && ignorar.indexOf(p.toLowerCase()) === -1;
+        });
+        if (!partes.length) return "?";
+        const a = partes[0].charAt(0);
+        const b = partes.length > 1 ? partes[partes.length - 1].charAt(0) : "";
+        return (a + b).toUpperCase();
+    }
+
+    const CENA_RAIZ = {
+        interlocutor_nome: simuladorData.cliente_nome || "",
+        interlocutor_cargo: simuladorData.cliente_cargo || "",
+        interlocutor_unidade: simuladorData.cliente_unidade || "",
+        interlocutor_iniciais: simuladorData.cliente_avatar_iniciais || iniciaisDe(simuladorData.cliente_nome),
+        tipo_interlocutor: simuladorData.tipo_interlocutor || "externo",
+        canal: simuladorData.canal || "",
+        canal_icone: simuladorData.canal_icone || "bi-chat-dots",
+        momento: simuladorData.momento || "",
+        mensagem: simuladorData.mensagem_inicial || "",
+        mensagem_tipo: simuladorData.mensagem_tipo || "fala",
+        contexto_extra: simuladorData.contexto_extra || ""
+    };
+
+    function definido(obj, chave) {
+        return obj[chave] !== undefined && obj[chave] !== null;
+    }
+
+    // Resolve a cena de todas as etapas uma única vez
+    const cenas = [];
+    etapas.forEach(function (et, i) {
+        const propria = (et && typeof et.cena === "object" && et.cena) || {};
+        const ref = (HERDAR_CENA_ANTERIOR && i > 0) ? cenas[i - 1] : CENA_RAIZ;
+        const c = Object.assign({}, ref, propria);
+
+        // O aviso de contexto inicial não "viaja" para as etapas seguintes
+        if (!definido(propria, "contexto_extra")) {
+            c.contexto_extra = (HERDAR_CENA_ANTERIOR && i > 0) ? "" : CENA_RAIZ.contexto_extra;
+        }
+
+        // Interlocutor novo: não arrasta cargo, unidade, iniciais nem fala do anterior
+        if (definido(propria, "interlocutor_nome") && propria.interlocutor_nome !== ref.interlocutor_nome) {
+            if (!definido(propria, "interlocutor_cargo")) c.interlocutor_cargo = "";
+            if (!definido(propria, "interlocutor_unidade")) c.interlocutor_unidade = "";
+            if (!definido(propria, "interlocutor_iniciais")) c.interlocutor_iniciais = iniciaisDe(propria.interlocutor_nome);
+            if (!definido(propria, "mensagem")) c.mensagem = "";
+        }
+
+        // Fala nova sem tipo explícito volta a ser fala (com aspas)
+        if (definido(propria, "mensagem") && !definido(propria, "mensagem_tipo")) {
+            c.mensagem_tipo = "fala";
+        }
+
+        if (!c.interlocutor_iniciais) c.interlocutor_iniciais = iniciaisDe(c.interlocutor_nome);
+        cenas.push(c);
+    });
+
+    // O que mudou em relação à etapa anterior (null = nada)
+    function mudancasDaCena(i) {
+        if (i <= 0 || !cenas[i] || !cenas[i - 1]) return null;
+        const a = cenas[i - 1];
+        const b = cenas[i];
+        const lista = [];
+        if (a.interlocutor_nome !== b.interlocutor_nome || tipoKey(a) !== tipoKey(b)) lista.push("interlocutor");
+        if (a.canal !== b.canal) lista.push("canal");
+        if (a.momento !== b.momento) lista.push("momento");
+        return lista.length ? lista : null;
+    }
+
+    function reanimar(el, classe) {
+        if (reduzirMovimento) return;
+        el.classList.remove(classe);
+        void el.offsetWidth; // força reflow para reiniciar a animação
+        el.classList.add(classe);
+    }
+
+    function textoRoleDaCena(c) {
+        return [c.interlocutor_cargo, c.interlocutor_unidade].filter(Boolean).join(" · ");
+    }
+
+    function textoMensagem(c) {
+        if (!c.mensagem) return "";
+        return c.mensagem_tipo === "resumo" ? c.mensagem : "“" + c.mensagem + "”";
+    }
+
+    // Devolve true quando a cena mudou de contexto em relação à etapa anterior
+    function renderizarCena() {
+        const c = cenas[etapaAtual];
+        if (!c) return false;
+
+        const chave = tipoKey(c);
+        const t = TIPOS[chave];
+
+        trocarClasses(simSceneCard, "card", chave);
+        trocarClasses(simSceneAvatar, "avatar", chave);
+        trocarClasses(simSceneAvatarMark, "mark", chave);
+        trocarClasses(simSceneChannel, "pill", chave);
+        trocarClasses(simSceneType, "pill", chave);
+
+        simSceneAvatar.textContent = c.interlocutor_iniciais;
+        simSceneAvatarMark.innerHTML = '<i class="bi ' + escapeHtml(t.icone) + '"></i>';
+        simSceneName.textContent = c.interlocutor_nome;
+        simSceneRole.textContent = textoRoleDaCena(c);
+        simSceneRole.classList.toggle("hidden", !textoRoleDaCena(c));
+
+        simSceneChannelIcon.className = "bi " + (c.canal_icone || "bi-chat-dots");
+        simSceneChannelText.textContent = c.canal;
+        simSceneChannel.classList.toggle("hidden", !c.canal);
+
+        simSceneTypeIcon.className = "bi " + t.icone;
+        simSceneTypeText.textContent = t.rotulo;
+
+        simSceneMomentText.textContent = c.momento;
+        simSceneMoment.classList.toggle("hidden", !c.momento);
+
+        const msg = textoMensagem(c);
+        simSceneMessage.textContent = msg;
+        simSceneMessage.classList.toggle("hidden", !msg);
+        simSceneMessage.classList.toggle("italic", c.mensagem_tipo === "resumo");
+        simSceneMsgLabel.classList.toggle("hidden", !(msg && c.mensagem_tipo === "resumo"));
+
+        simSceneContextText.textContent = c.contexto_extra;
+        simSceneContext.classList.toggle("hidden", !c.contexto_extra);
+
+        // Aviso de transição
+        const mud = mudancasDaCena(etapaAtual);
+        if (mud) {
+            const grande = mud.indexOf("interlocutor") !== -1 || mud.indexOf("canal") !== -1;
+            const rotulo = grande ? "Mudança de contexto" : "Novo momento";
+            const nomes = { interlocutor: "novo interlocutor", canal: "novo canal", momento: "novo momento" };
+            const detalhe = mud.map(function (m) { return nomes[m]; }).join(", ");
+
+            simSceneChange.innerHTML =
+                '<i class="bi ' + (grande ? "bi-arrow-repeat" : "bi-clock-history") + '" aria-hidden="true"></i>' +
+                "<span>" + rotulo + "</span>";
+            simSceneChange.title = detalhe.charAt(0).toUpperCase() + detalhe.slice(1);
+            simSceneChange.classList.remove("hidden");
+            reanimar(simSceneChange, "tut-badge-enter");
+            reanimar(simSceneBody, "tut-scene-enter");
+
+            simSceneLive.textContent =
+                rotulo + " (" + detalhe + "). Agora: " + c.interlocutor_nome +
+                (c.canal ? ", " + c.canal : "") + (c.momento ? ", " + c.momento : "") + ".";
+            return true;
+        }
+
+        simSceneChange.classList.add("hidden");
+        simSceneChange.title = "";
+        simSceneLive.textContent = "";
+        return false;
+    }
+
+    // ---------------- Histórico do caso ----------------
+    function htmlHistorico() {
+        let out = "";
+        for (let i = 0; i < etapaAtual; i++) {
+            const c = cenas[i];
+            const et = etapas[i] || {};
+            const correta = (et.opcoes || []).find(function (o) { return o.correta; });
+            const contextoNovo = i === 0 || !!mudancasDaCena(i);
+            const falaNova = i === 0 || cenas[i - 1].mensagem !== c.mensagem;
+            const t = TIPOS[tipoKey(c)];
+            const msg = textoMensagem(c);
+
+            out += '<li class="relative pl-6 pb-4 last:pb-0">';
+            out += '<span class="absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full ' + t.avatar + '" aria-hidden="true"></span>';
+            if (i < etapaAtual - 1) {
+                out += '<span class="absolute left-[4.5px] top-4 bottom-0 w-px bg-slate-200" aria-hidden="true"></span>';
+            }
+
+            out += '<div class="text-xs font-semibold text-slate-500">Etapa ' + (i + 1) + " · " + escapeHtml(et.titulo || "") + "</div>";
+
+            if (contextoNovo) {
+                out += '<div class="mt-0.5 text-[13px] text-slate-700 leading-snug">';
+                if (c.momento) out += '<i class="bi bi-clock mr-1 text-slate-400"></i>' + escapeHtml(c.momento) + " · ";
+                out += "<strong>" + escapeHtml(c.interlocutor_nome) + "</strong> (" + escapeHtml(t.rotulo) + ")";
+                if (c.canal) out += " · " + escapeHtml(c.canal);
+                out += "</div>";
+            }
+            if (falaNova && msg) {
+                out += '<p class="mt-1 text-[13px] sm:text-sm text-slate-700 leading-relaxed' +
+                    (c.mensagem_tipo === "resumo" ? " italic" : "") + '">' + escapeHtml(msg) + "</p>";
+            }
+            if (correta) {
+                out += '<p class="mt-1.5 text-[13px] text-green-800 leading-relaxed"><i class="bi bi-check2-circle mr-1"></i>' +
+                    "<strong>Sua conduta:</strong> " + escapeHtml(correta.texto) + "</p>";
+                if (correta.reacao_cliente) {
+                    out += '<p class="mt-1 text-[13px] text-slate-600 leading-relaxed"><i class="bi bi-chat-dots mr-1"></i>' +
+                        escapeHtml(correta.reacao_cliente) + "</p>";
+                }
+            }
+            out += "</li>";
+        }
+        return out;
+    }
+
+    function definirHistoricoAberto(aberto) {
+        simHistoryPanel.classList.toggle("hidden", !aberto);
+        simHistoryBtn.setAttribute("aria-expanded", aberto ? "true" : "false");
+        simHistoryLabel.textContent = aberto ? "Ocultar histórico" : "Ver histórico do caso";
+        simHistoryChevron.className = "bi ml-auto " + (aberto ? "bi-chevron-up" : "bi-chevron-down");
+    }
+
+    function renderizarHistorico() {
+        const n = etapaAtual;
+        simHistoryWrap.classList.toggle("hidden", n === 0);
+        simHistoryCount.textContent = n;
+        simHistoryList.innerHTML = n > 0 ? htmlHistorico() : "";
+        if (n === 0) definirHistoricoAberto(false);
+    }
+
+    simHistoryBtn.addEventListener("click", function () {
+        definirHistoricoAberto(simHistoryBtn.getAttribute("aria-expanded") !== "true");
+    });
+
+    // =================================================================
+    // ARTEFATOS: telas e documentos que o aluno precisa "ler"
+    // =================================================================
+    const TONS = {
+        verde:    { chip: "bg-green-100 text-green-800 border-green-200",  dot: "bg-green-500",  txt: "text-green-700",  bar: "bg-green-500",  tile: "border-t-green-500" },
+        vermelho: { chip: "bg-red-100 text-red-800 border-red-200",        dot: "bg-red-500",    txt: "text-red-700",    bar: "bg-red-500",    tile: "border-t-red-500" },
+        amarelo:  { chip: "bg-amber-100 text-amber-900 border-amber-200",  dot: "bg-amber-500",  txt: "text-amber-700",  bar: "bg-amber-500",  tile: "border-t-amber-500" },
+        azul:     { chip: "bg-blue-100 text-blue-800 border-blue-200",     dot: "bg-blue-500",   txt: "text-blue-700",   bar: "bg-blue-600",   tile: "border-t-blue-500" },
+        roxo:     { chip: "bg-violet-100 text-violet-800 border-violet-200", dot: "bg-violet-500", txt: "text-violet-700", bar: "bg-violet-500", tile: "border-t-violet-500" },
+        cinza:    { chip: "bg-slate-100 text-slate-700 border-slate-200",  dot: "bg-slate-400",  txt: "text-slate-600",  bar: "bg-slate-500",  tile: "border-t-slate-400" }
+    };
+    const ALIAS_COR = {
+        green: "verde", ok: "verde", red: "vermelho", erro: "vermelho", yellow: "amarelo", amber: "amarelo",
+        laranja: "amarelo", orange: "amarelo", blue: "azul", purple: "roxo", violet: "roxo", gray: "cinza", grey: "cinza"
+    };
+
+    function semAcento(s) {
+        return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function tom(cor) {
+        const k = semAcento(cor);
+        return TONS[ALIAS_COR[k] || k] || TONS.cinza;
+    }
+
+    function chip(texto, cor, icone) {
+        const t = tom(cor);
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-solid text-xs font-bold whitespace-nowrap ' + t.chip + '">' +
+            (icone ? '<i class="bi ' + escapeHtml(icone) + '" aria-hidden="true"></i>' : "") + escapeHtml(texto) + "</span>";
+    }
+
+    function valorComCor(texto, cor) {
+        const t = tom(cor);
+        return '<span class="inline-flex items-center gap-1.5 font-semibold ' + t.txt + '">' +
+            '<span class="w-2 h-2 rounded-full shrink-0 ' + t.dot + '" aria-hidden="true"></span>' + escapeHtml(texto) + "</span>";
+    }
+
+    function paragrafos(texto, destacarCampos) {
+        return String(texto == null ? "" : texto).split(/\n{2,}/).map(function (p) {
+            let h = escapeHtml(p);
+            if (destacarCampos) {
+                h = h.replace(/(\[[^\]\n]{1,60}\]|\{[^}\n]{1,60}\})/g,
+                    '<mark class="bg-amber-100 text-amber-900 rounded px-1">$1</mark>');
+            }
+            return '<p class="m-0 mb-2.5 last:mb-0 text-sm leading-relaxed text-slate-800 whitespace-pre-line break-words">' + h + "</p>";
+        }).join("");
+    }
+
+    function blocoCampos(campos) {
+        if (!Array.isArray(campos) || !campos.length) return "";
+        return '<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 m-0">' + campos.map(function (c) {
+            if (!c) return "";
+            const valor = c.cor ? valorComCor(c.valor, c.cor) : escapeHtml(c.valor);
+            return '<div class="min-w-0' + (c.largo ? " sm:col-span-2" : "") + '">' +
+                '<dt class="text-xs font-medium text-slate-500">' + escapeHtml(c.rotulo) + "</dt>" +
+                '<dd class="m-0 text-sm text-slate-900 break-words' + (c.mono ? " font-mono" : "") +
+                (c.destaque ? " font-semibold bg-amber-50 rounded px-1.5 py-0.5 inline-block" : "") + '">' + valor + "</dd></div>";
+        }).join("") + "</dl>";
+    }
+
+    function celulaHtml(c) {
+        if (c && typeof c === "object") {
+            return c.cor ? valorComCor(c.texto, c.cor) : (c.negrito ? "<strong>" + escapeHtml(c.texto) + "</strong>" : escapeHtml(c.texto));
+        }
+        return escapeHtml(c);
+    }
+
+    function blocoTabela(t) {
+        if (!t || !Array.isArray(t.linhas) || !t.linhas.length) return "";
+        const cols = Array.isArray(t.colunas) ? t.colunas : [];
+        const head = cols.length
+            ? '<thead class="bg-slate-100 text-slate-600"><tr>' + cols.map(function (c) {
+                return '<th scope="col" class="px-3 py-2 text-xs font-semibold whitespace-nowrap">' + escapeHtml(c) + "</th>";
+            }).join("") + "</tr></thead>"
+            : "";
+        const body = "<tbody>" + t.linhas.map(function (r) {
+            const cels = Array.isArray(r) ? r : (r && r.celulas) || [];
+            const dest = !Array.isArray(r) && r && r.destaque;
+            return '<tr class="border-t border-solid border-slate-200' + (dest ? " bg-amber-50" : "") + '">' + cels.map(function (c) {
+                return '<td class="px-3 py-2 align-top text-slate-800">' + celulaHtml(c) + "</td>";
+            }).join("") + "</tr>";
+        }).join("") + "</tbody>";
+        return '<div class="overflow-x-auto rounded-lg border border-solid border-slate-200" role="region" tabindex="0" aria-label="' +
+            escapeHtml(t.legenda || "Tabela") + '">' +
+            '<table class="w-full text-left text-[13px] sm:text-sm border-collapse">' + head + body + "</table></div>";
+    }
+
+    function blocoItens(itens) {
+        if (!Array.isArray(itens) || !itens.length) return "";
+        return '<ul class="list-none p-0 m-0 flex flex-col gap-2">' + itens.map(function (it) {
+            const o = (it && typeof it === "object") ? it : { texto: it };
+            let marca;
+            if (o.marcado !== undefined && o.marcado !== null) {
+                marca = '<i class="bi ' + (o.marcado ? "bi-check-square-fill text-blue-700" : "bi-square text-slate-400") + ' text-base leading-none mt-0.5 shrink-0" aria-hidden="true"></i>' +
+                    '<span class="sr-only">' + (o.marcado ? "Marcado:" : "Não marcado:") + "</span>";
+            } else if (o.codigo) {
+                marca = '<span class="shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-solid border-slate-200">' + escapeHtml(o.codigo) + "</span>";
+            } else {
+                marca = '<span class="shrink-0 w-1.5 h-1.5 rounded-full bg-slate-400 mt-2" aria-hidden="true"></span>';
+            }
+            return '<li class="flex items-start gap-2.5 text-sm leading-relaxed text-slate-800' +
+                (o.destaque ? " bg-amber-50 border border-solid border-amber-200 rounded-lg px-2.5 py-1.5" : "") + '">' +
+                marca + '<span class="min-w-0 break-words">' + escapeHtml(o.texto) + "</span></li>";
+        }).join("") + "</ul>";
+    }
+
+    function blocoBarras(lista) {
+        if (!Array.isArray(lista) || !lista.length) return "";
+        return '<div class="flex flex-col gap-3">' + lista.map(function (b) {
+            const pct = Math.max(0, Math.min(100, Number(b.percentual) || 0));
+            const cor = b.cor || (pct >= 90 ? "vermelho" : pct >= 75 ? "amarelo" : "verde");
+            return "<div>" +
+                '<div class="flex items-baseline justify-between gap-3 mb-1 text-[13px] text-slate-700">' +
+                "<span>" + escapeHtml(b.rotulo) + '</span><span class="font-mono text-xs text-slate-600">' + escapeHtml(b.texto != null ? b.texto : pct + "%") + "</span></div>" +
+                '<div class="h-2.5 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + escapeHtml(b.rotulo) + '">' +
+                '<div class="h-full rounded-full ' + tom(cor).bar + '" style="width:' + pct + '%"></div></div></div>';
+        }).join("") + "</div>";
+    }
+
+    function blocoIndicadores(lista) {
+        if (!Array.isArray(lista) || !lista.length) return "";
+        return '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' + lista.map(function (i) {
+            const t = tom(i.cor);
+            return '<div class="rounded-lg border border-solid border-slate-200 border-t-4 bg-white px-3 py-2 ' + t.tile + '">' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(i.rotulo) + "</div>" +
+                '<div class="text-base font-bold ' + t.txt + ' break-words">' + escapeHtml(i.valor) + "</div></div>";
+        }).join("") + "</div>";
+    }
+
+    // Une os blocos genéricos (ordem fixa e previsível)
+    function blocos(o) {
+        const partes = [];
+        if (o.indicadores) partes.push(blocoIndicadores(o.indicadores));
+        if (o.campos) partes.push(blocoCampos(o.campos));
+        if (o.barras || o.barra) partes.push(blocoBarras(o.barras || [o.barra]));
+        if (o.corpo) partes.push("<div>" + paragrafos(o.corpo, o.__template) + "</div>");
+        if (o.itens) partes.push(blocoItens(o.itens));
+        if (o.tabela) partes.push(blocoTabela(o.tabela));
+        return partes.filter(Boolean).join('<div class="h-3"></div>');
+    }
+
+    function tituloSecao(texto) {
+        return texto ? '<h3 class="m-0 mb-2 text-sm font-bold text-slate-900">' + escapeHtml(texto) + "</h3>" : "";
+    }
+
+    function secoesHtml(a) {
+        if (!Array.isArray(a.secoes)) return "";
+        return a.secoes.map(function (s) {
+            const copia = Object.assign({}, s, { __template: a.__template });
+            return '<div class="mt-4 pt-4 border-t border-solid border-slate-200">' + tituloSecao(s.titulo) + blocos(copia) + "</div>";
+        }).join("");
+    }
+
+    // ---- GLPI ----
+    function corDoStatus(status) {
+        const s = semAcento(status);
+        if (/atrasad|vencid|critic/.test(s)) return "vermelho";
+        if (/pendente|aguardand|espera/.test(s)) return "amarelo";
+        if (/atribu|atendimento|processando|planejad/.test(s)) return "azul";
+        if (/solucionad|resolvid|fechad|encerrad/.test(s)) return "cinza";
+        return "verde"; // Novo / Aberto
+    }
+
+    function corDaPrioridade(p) {
+        const s = semAcento(p);
+        if (/muito alta|urgente|critic/.test(s)) return "vermelho";
+        if (/alta/.test(s)) return "amarelo";
+        return "cinza";
+    }
+
+    function renderGlpi(a) {
+        const unico = !Array.isArray(a.chamados);
+        const lista = unico ? [a] : a.chamados;
+        const tituloJanela = unico ? (a.titulo_janela || "Chamado") : (a.titulo || "Fila de chamados");
+
+        const cards = lista.map(function (ch) {
+            if (!ch) return "";
+            const numero = String(ch.numero == null ? "" : ch.numero);
+            const campos = [];
+            [["Categoria", ch.categoria], ["Solicitante", ch.solicitante], ["Unidade", ch.unidade],
+             ["Aberto em", ch.aberto_em], ["Tempo", ch.tempo], ["Atribuído a", ch.atribuido]].forEach(function (p) {
+                if (p[1]) campos.push({ rotulo: p[0], valor: p[1] });
+            });
+            (ch.atores || []).forEach(function (x) { campos.push({ rotulo: x.papel, valor: x.nome }); });
+            (ch.tempos || []).forEach(function (x) { campos.push({ rotulo: x.rotulo, valor: x.valor, cor: x.cor }); });
+            (ch.campos || []).forEach(function (x) { campos.push(x); });
+
+            const acomp = Array.isArray(ch.acompanhamentos) && ch.acompanhamentos.length
+                ? '<div class="mt-3 flex flex-col gap-2">' + ch.acompanhamentos.map(function (x) {
+                    return '<div class="border-l-2 border-solid border-slate-300 pl-3 text-[13px] leading-relaxed text-slate-700">' +
+                        '<div class="text-xs text-slate-500">' + escapeHtml(x.autor) + (x.data ? " · " + escapeHtml(x.data) : "") + "</div>" +
+                        escapeHtml(x.texto) + "</div>";
+                }).join("") + "</div>"
+                : "";
+
+            return '<div class="rounded-lg bg-white border border-solid p-3 sm:p-3.5 ' +
+                (ch.destaque ? "border-blue-500 ring-1 ring-blue-300" : "border-slate-200") + '">' +
+                '<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">' +
+                (numero ? '<span class="font-mono font-bold text-blue-900">' + escapeHtml(numero.charAt(0) === "#" ? numero : "#" + numero) + "</span>" : "") +
+                (ch.status ? chip(ch.status, ch.status_cor || corDoStatus(ch.status)) : "") +
+                (ch.prioridade ? chip("Prioridade " + ch.prioridade, ch.prioridade_cor || corDaPrioridade(ch.prioridade)) : "") +
+                "</div>" +
+                (ch.titulo ? '<div class="mt-1.5 text-sm font-semibold text-slate-900 leading-snug break-words">' + escapeHtml(ch.titulo) + "</div>" : "") +
+                (campos.length ? '<div class="mt-2.5">' + blocoCampos(campos) + "</div>" : "") +
+                (ch.descricao ? '<p class="m-0 mt-2.5 text-[13px] leading-relaxed text-slate-600 whitespace-pre-line break-words">' + escapeHtml(ch.descricao) + "</p>" : "") +
+                acomp + "</div>";
+        }).join("");
+
+        return '<div class="rounded-xl border border-solid border-slate-300 overflow-hidden bg-slate-50">' +
+            '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5 bg-slate-100 border-b border-solid border-slate-300 text-sm font-semibold text-slate-800">' +
+            '<i class="bi bi-ticket-perforated text-blue-800" aria-hidden="true"></i><span>GLPI · ' + escapeHtml(tituloJanela) + "</span>" +
+            (a.filtro ? '<span class="sm:ml-auto text-xs font-medium text-slate-500">' + escapeHtml(a.filtro) + "</span>" : "") + "</div>" +
+            '<div class="p-3 flex flex-col gap-2.5">' + cards + "</div></div>";
+    }
+
+    // ---- Terminal / CMD ----
+    const LINHA_TERMINAL = {
+        erro: "text-red-400",
+        ok: "text-green-400",
+        aviso: "text-amber-300",
+        comentario: "text-slate-500",
+        prompt: "text-slate-50 font-bold",
+        destaque: "bg-sky-400/20 text-sky-200 rounded px-1"
+    };
+
+    function renderTerminal(a) {
+        const linhas = Array.isArray(a.linhas) ? a.linhas : String(a.saida || "").split("\n");
+        const html = linhas.map(function (l) {
+            const o = (l && typeof l === "object") ? l : { texto: l };
+            const cls = LINHA_TERMINAL[semAcento(o.tipo)] || "";
+            return '<span class="block whitespace-pre ' + cls + '">' + (o.texto === "" || o.texto == null ? "&nbsp;" : escapeHtml(o.texto)) + "</span>";
+        }).join("");
+
+        return '<div class="rounded-xl overflow-hidden border border-solid border-slate-700 bg-slate-950">' +
+            '<div class="flex items-center gap-2 px-3.5 py-2 bg-slate-800 text-slate-200 text-xs font-semibold">' +
+            '<i class="bi bi-terminal" aria-hidden="true"></i><span class="min-w-0 truncate">' + escapeHtml(a.titulo || "Prompt de Comando") + "</span></div>" +
+            '<div class="p-3.5 overflow-x-auto font-mono text-[12.5px] sm:text-[13px] leading-relaxed text-slate-200" role="region" tabindex="0" aria-label="Saída do terminal">' +
+            html + "</div></div>";
+    }
+
+    // ---- Sistema (Zabbix, SMAR, Google Workspace...) ----
+    function renderSistema(a) {
+        const corpoLinhas = Array.isArray(a.linhas) && a.linhas.length
+            ? '<pre class="m-0 mt-3 p-3 rounded-lg bg-slate-100 text-slate-800 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap break-words">' +
+              a.linhas.map(function (l) { return escapeHtml(l && typeof l === "object" ? l.texto : l); }).join("\n") + "</pre>"
+            : "";
+        const banner = a.badge
+            ? '<div class="mb-3 flex items-center gap-2.5 rounded-lg border border-solid px-3.5 py-2.5 text-sm font-bold ' + tom(a.badge.cor).chip + '">' +
+              '<span class="w-2.5 h-2.5 rounded-full shrink-0 ' + tom(a.badge.cor).dot + '" aria-hidden="true"></span>' +
+              "<span>" + escapeHtml(a.badge.texto) + "</span></div>"
+            : "";
+
+        return '<div class="rounded-xl border border-solid border-slate-300 overflow-hidden bg-white">' +
+            '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2.5 bg-slate-100 border-b border-solid border-slate-300 text-sm">' +
+            '<i class="bi ' + escapeHtml(a.icone || "bi-window-stack") + ' text-slate-700" aria-hidden="true"></i>' +
+            '<span class="font-bold text-slate-900">' + escapeHtml(a.sistema || "Sistema") + "</span>" +
+            (a.titulo ? '<span class="text-slate-500 min-w-0 truncate">' + escapeHtml(a.titulo) + "</span>" : "") + "</div>" +
+            '<div class="p-3.5">' + banner + blocos(a) + corpoLinhas + secoesHtml(a) + "</div></div>";
+    }
+
+    // ---- Documento / template ----
+    function renderDocumento(a, ehTemplate) {
+        const copia = Object.assign({}, a, { __template: ehTemplate });
+        const cab = Array.isArray(a.cabecalho) && a.cabecalho.length
+            ? '<dl class="m-0 mb-3 pb-3 border-b border-solid border-slate-200 flex flex-col gap-1">' + a.cabecalho.map(function (c) {
+                return '<div class="flex gap-2 text-sm"><dt class="shrink-0 w-16 font-semibold text-slate-500">' + escapeHtml(c.rotulo) +
+                    '</dt><dd class="m-0 min-w-0 break-words text-slate-900">' + escapeHtml(c.valor) + "</dd></div>";
+            }).join("") + "</dl>"
+            : "";
+        const selo = ehTemplate ? "Modelo" : (a.selo || "");
+
+        return '<div class="rounded-xl bg-white border border-solid ' + (ehTemplate ? "border-dashed border-slate-400" : "border-slate-300") + ' overflow-hidden">' +
+            '<div class="flex items-start gap-3 px-4 py-3 bg-slate-50 border-b border-solid border-slate-200">' +
+            '<i class="bi ' + escapeHtml(a.icone || (ehTemplate ? "bi-envelope-paper" : "bi-file-earmark-text")) + ' text-lg text-slate-600 leading-none mt-0.5" aria-hidden="true"></i>' +
+            '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-slate-900 leading-snug">' + escapeHtml(a.titulo || (ehTemplate ? "Modelo" : "Documento")) + "</div>" +
+            (a.subtitulo ? '<div class="text-[13px] text-slate-500 leading-snug">' + escapeHtml(a.subtitulo) + "</div>" : "") + "</div>" +
+            (selo ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold">' + escapeHtml(selo) + "</span>" : "") + "</div>" +
+            '<div class="p-4">' + cab + blocos(copia) + secoesHtml(copia) +
+            (a.rodape ? '<p class="m-0 mt-4 pt-3 border-t border-solid border-slate-200 text-[13px] text-slate-500 whitespace-pre-line leading-relaxed">' + escapeHtml(a.rodape) + "</p>" : "") +
+            "</div></div>";
+    }
+
+    function renderizarArtefato(art) {
+        if (!art || typeof art !== "object") {
+            simArtifact.classList.add("hidden");
+            simArtifact.innerHTML = "";
+            return;
+        }
+
+        const tipo = semAcento(art.tipo || "documento");
+        let html;
+        if (tipo === "chamado_glpi" || tipo === "glpi") html = renderGlpi(art);
+        else if (tipo === "terminal_cmd" || tipo === "terminal" || tipo === "cmd") html = renderTerminal(art);
+        else if (tipo === "sistema") html = renderSistema(art);
+        else if (tipo === "template") html = renderDocumento(art, true);
+        else html = renderDocumento(art, false);
+
+        simArtifact.innerHTML =
+            '<div class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">' +
+            '<i class="bi bi-eye" aria-hidden="true"></i>' + escapeHtml(art.rotulo || "Leia a tela antes de decidir") + "</div>" +
+            '<figure class="m-0" role="group" aria-label="Simulação de tela: ' + escapeHtml(art.sistema || art.titulo || tipo) + '">' + html +
+            (art.legenda ? '<figcaption class="mt-2 text-xs text-slate-500 leading-relaxed">' + escapeHtml(art.legenda) + "</figcaption>" : "") +
+            "</figure>";
+        simArtifact.classList.remove("hidden");
+        reanimar(simArtifact, "tut-art-enter");
+    }
+
+    // =================================================================
+    // HUD, etapas e avaliação
+    // =================================================================
+
     // Barra segmentada: uma peça por etapa
     function atualizarHud() {
         const total = etapas.length;
@@ -523,13 +1194,18 @@ document.addEventListener("DOMContentLoaded", function () {
         etapaConcluida = false;
 
         simHud.classList.remove("hidden");
+        simSceneCard.classList.remove("hidden");
         simStageCard.classList.remove("hidden");
         simResultCard.classList.add("hidden");
 
         atualizarHud();
 
+        const mudouContexto = renderizarCena();
+        renderizarHistorico();
+
         simStageTitle.textContent = (etapaAtual + 1) + ". " + etapa.titulo;
         simStageDesc.textContent = etapa.situacao;
+        renderizarArtefato(etapa.artefato);
 
         // Reseta feedback
         simFeedbackBox.className = "hidden mt-5 rounded-xl p-4 sm:p-5 text-sm sm:text-[15px] leading-relaxed";
@@ -553,7 +1229,9 @@ document.addEventListener("DOMContentLoaded", function () {
             simOptionsList.appendChild(btn);
         });
 
-        if (rolar) rolarPara(simHud, "start");
+        // Se a cena mudou (ou voltou ao início), mostra o card de contexto primeiro;
+        // senão mantém o foco no progresso, como antes.
+        if (rolar) rolarPara((mudouContexto || etapaAtual === 0) ? simSceneCard : simHud, "start");
     }
 
     function marcarEstado(btn, classeBtn, classeLetra, iconeHtml) {
@@ -620,6 +1298,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function finalizarSimulacao() {
         simHud.classList.add("hidden");
+        simSceneCard.classList.add("hidden");
         simStageCard.classList.add("hidden");
         simResultCard.classList.remove("hidden");
 
@@ -663,6 +1342,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("simRestartBtn").addEventListener("click", function () {
         etapaAtual = 0;
         acertosPrimeira = 0;
+        definirHistoricoAberto(false);
         renderizarEtapa(true);
     });
 
@@ -713,7 +1393,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function escapeHtml(str) {
-        return String(str)
+        return String(str == null ? "" : str)
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")

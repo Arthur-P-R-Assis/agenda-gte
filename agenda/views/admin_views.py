@@ -75,10 +75,7 @@ def _normalizar_busca(*textos):
 @login_required(login_url="login")
 def atribuicoes_equipe(request):
     """
-    Mapa de atribuições (Por pessoa / Por atribuição).
-
-    Todos os dados vão de uma vez para o template; a troca de modo, a seleção
-    de membro e a busca acontecem no navegador, sem recarregar a página.
+    Mapa de atribuições (Por pessoa / Por atribuição + Busca Unificada).
     """
     membros_ativos = (
         Funcionario.objects.filter(ativo=True)
@@ -111,6 +108,7 @@ def atribuicoes_equipe(request):
             "iniciais": _iniciais_mapa(f.nome),
             "atribuicoes": nomes,
             "qtd": len(nomes),
+            "search_perfil": _normalizar_busca(f.nome, cargo, f.get_turno_display()),
             "search": _normalizar_busca(f.nome, cargo, f.get_turno_display(), *nomes),
         })
 
@@ -127,6 +125,7 @@ def atribuicoes_equipe(request):
             "nome": a.nome,
             "responsaveis": responsaveis,
             "qtd": len(responsaveis),
+            "search_nome": _normalizar_busca(a.nome),
             "search": _normalizar_busca(
                 a.nome,
                 *[r["nome"] for r in responsaveis],
