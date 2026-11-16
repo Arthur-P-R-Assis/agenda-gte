@@ -108,7 +108,7 @@
     .pill-integral { background: #dcfce7; color: #15803d; }
 
     /* ==========================================================================
-       MODO NORMAL 1: "POR PESSOA" (MESTRE-DETALHE ORIGINAL)
+       MODO NORMAL 1: "POR PESSOA" (MESTRE-DETALHE)
        ========================================================================== */
     .mapa-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .mapa-list-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -146,6 +146,33 @@
         display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; padding: 0 6px;
         background: transparent; border: 0; color: var(--m-blue); font-size: .92rem; font-weight: 600; cursor: pointer;
     }
+
+    /* Tela inicial do painel direito antes de selecionar alguém (desktop) */
+    .mapa-detail-placeholder {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        min-height: 360px; padding: 48px 28px;
+        background: #fff; border: 1px solid var(--m-line); border-radius: 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    }
+    .mapa-placeholder-icon {
+        width: 64px; height: 64px; border-radius: 20px; margin-bottom: 18px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--m-soft); border: 1px solid var(--m-soft-2);
+        color: var(--m-blue); font-size: 1.65rem;
+    }
+    .mapa-detail-placeholder h2 {
+        margin: 0 0 8px; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; color: var(--m-ink);
+    }
+    .mapa-detail-placeholder p {
+        margin: 0; max-width: 400px; font-size: .92rem; line-height: 1.5; color: var(--m-muted);
+    }
+    .mapa-placeholder-tip {
+        display: inline-flex; align-items: center; gap: 7px; margin-top: 20px;
+        padding: 7px 14px; border-radius: 999px;
+        background: var(--m-panel); border: 1px solid #eef2f7;
+        font-size: .8rem; font-weight: 500; color: var(--m-muted);
+    }
+    .mapa-placeholder-tip i { color: var(--m-blue); }
 
     .mapa-detail-card {
         background: #fff; border: 1px solid var(--m-line); border-radius: 20px; padding: 16px;
@@ -393,7 +420,7 @@
     </div>
 
     <!-- ======================================================================
-         ABA 1 (SEM BUSCA): POR PESSOA — VISUAL ORIGINAL MESTRE-DETALHE
+         ABA 1 (SEM BUSCA): POR PESSOA — VISUAL MESTRE-DETALHE
          ====================================================================== -->
     <div id="view-pessoa-normal">
         <div class="mapa-split" id="mapa-split">
@@ -418,6 +445,18 @@
                 <button type="button" class="mapa-back" id="mapa-voltar">
                     <i class="bi bi-arrow-left"></i> Voltar para a equipe
                 </button>
+
+                <!-- Tela inicial antes de selecionar um servidor (desktop) -->
+                <div class="mapa-detail-placeholder" id="mapa-detail-placeholder">
+                    <span class="mapa-placeholder-icon">
+                        <i class="bi bi-person-lines-fill"></i>
+                    </span>
+                    <h2>Selecione um membro da equipe</h2>
+                    <p>Clique em qualquer servidor na lista ao lado para visualizar seu cargo, turno e todas as atribuições sob sua responsabilidade.</p>
+                    <span class="mapa-placeholder-tip">
+                        <i class="bi bi-search"></i> Ou digite na busca acima para localizar uma tarefa diretamente
+                    </span>
+                </div>
 
                 {% for p in pessoas %}
                 <article class="mapa-detail-card" data-id="{{ p.pk }}" tabindex="-1" hidden>
@@ -600,6 +639,7 @@
 
     // Mestre-detalhe (Por pessoa sem busca)
     const split = $("#mapa-split");
+    const placeholder = $("#mapa-detail-placeholder");
     const members = $$("#view-pessoa-normal .mapa-member");
     const panels = $$("#view-pessoa-normal .mapa-detail-card");
     const desktop = window.matchMedia("(min-width: 1024px)");
@@ -621,7 +661,7 @@
 
     const state = {
         mode: "pessoa",
-        selected: members.length ? members[0].dataset.id : null,
+        selected: null,
         detailOpen: false,
     };
 
@@ -662,7 +702,6 @@
         trigger.setAttribute("aria-expanded", isExpanded ? "true" : "false");
 
         if (isExpanded) {
-            // Mostra todas as atribuições do servidor e destaca as que bateram com a busca
             body.hidden = false;
             items.forEach((el) => {
                 el.hidden = false;
@@ -670,7 +709,6 @@
             });
             if (adminFoot) adminFoot.hidden = false;
         } else if (matchedTasks > 0) {
-            // Mostra apenas as atribuições que encaixam no filtro (mesmo visual dos cards de atribuição)
             body.hidden = false;
             items.forEach((el) => {
                 el.hidden = el.dataset.match !== "1";
@@ -678,7 +716,6 @@
             });
             if (adminFoot) adminFoot.hidden = true;
         } else {
-            // Match apenas por nome/cargo/turno com 3+ resultados: fechado até clicar
             body.hidden = true;
             if (adminFoot) adminFoot.hidden = true;
         }
@@ -711,6 +748,7 @@
                     if (on) el.setAttribute("aria-current", "true");
                     else el.removeAttribute("aria-current");
                 });
+                if (placeholder) placeholder.hidden = state.selected !== null;
                 panels.forEach((p) => { p.hidden = p.dataset.id !== state.selected; });
                 split.classList.toggle("detail-open", state.detailOpen && state.selected !== null);
 
@@ -809,9 +847,11 @@
     }
 
     function closeDetail() {
+        const lastSelected = state.selected;
         state.detailOpen = false;
+        state.selected = null;
         render();
-        const item = members.find((m) => m.dataset.id === state.selected);
+        const item = members.find((m) => m.dataset.id === lastSelected);
         if (item) item.scrollIntoView({ block: "center" });
     }
 
@@ -832,8 +872,6 @@
             const matchedCount = card.querySelectorAll('[data-task-item][data-match="1"]').length;
             const body = card.querySelector(".mapa-card-body");
 
-            // Se todas as tarefas da pessoa já estão visíveis porque todas bateram com o filtro,
-            // clicar alterna abrir/fechar o corpo do card normalmente
             if (matchedCount > 0 && matchedCount === total) {
                 const willHide = !body.hidden;
                 body.hidden = willHide;
