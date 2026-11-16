@@ -427,7 +427,7 @@
 
             <aside class="mapa-list-col" aria-label="Membros da equipe">
                 {% for p in pessoas %}
-                <button type="button" class="mapa-member" data-id="{{ p.pk }}">
+                <button type="button" class="mapa-member" data-id="{{ p.pk }}" aria-pressed="false">
                     <span class="mapa-avatar">{{ p.iniciais }}</span>
                     <span class="mapa-member-info">
                         <span class="mapa-member-name d-block">{{ p.nome }}</span>
@@ -745,6 +745,7 @@
                 members.forEach((el) => {
                     const on = el.dataset.id === state.selected;
                     el.classList.toggle("is-selected", on);
+                    el.setAttribute("aria-pressed", on ? "true" : "false");
                     if (on) el.setAttribute("aria-current", "true");
                     else el.removeAttribute("aria-current");
                 });
@@ -846,22 +847,36 @@
         }
     }
 
-    function closeDetail() {
+    function closeDetail(keepScroll) {
         const lastSelected = state.selected;
         state.detailOpen = false;
         state.selected = null;
         render();
-        const item = members.find((m) => m.dataset.id === lastSelected);
-        if (item) item.scrollIntoView({ block: "center" });
+        if (!keepScroll) {
+            const item = members.find((m) => m.dataset.id === lastSelected);
+            if (item) item.scrollIntoView({ block: "center" });
+        }
     }
 
-    members.forEach((el) => el.addEventListener("click", () => openDetail(el.dataset.id)));
+    function toggleMember(id) {
+        if (state.selected === id) {
+            if (!desktop.matches && history.state && history.state.mapaDetail) {
+                history.back();
+            } else {
+                closeDetail(desktop.matches);
+            }
+            return;
+        }
+        openDetail(id);
+    }
+
+    members.forEach((el) => el.addEventListener("click", () => toggleMember(el.dataset.id)));
 
     $("#mapa-voltar").addEventListener("click", () => {
         if (history.state && history.state.mapaDetail) history.back();
-        else closeDetail();
+        else closeDetail(false);
     });
-    window.addEventListener("popstate", () => { if (state.detailOpen) closeDetail(); });
+    window.addEventListener("popstate", () => { if (state.detailOpen) closeDetail(false); });
 
     // ---------- Acordeão dos cards de pessoa na busca ----------
     searchPersonCards.forEach((card) => {
