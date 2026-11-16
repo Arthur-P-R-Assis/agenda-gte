@@ -511,7 +511,6 @@
                     {% if form.outro %}
                     <div class="ass-outro" id="assOutroWrap">
                         <label for="{{ form.outro.id_for_label }}" class="ass-label">{{ form.outro.label }}</label>
-                        <p class="ass-outro-hint">Use <strong>Enter</strong> para separar tópicos ou pular linhas — a formatação será mantida no relatório.</p>
                         {{ form.outro }}
                         {% for error in form.outro.errors %}<div class="ass-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
                     </div>

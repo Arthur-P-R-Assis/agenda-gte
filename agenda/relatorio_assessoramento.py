@@ -451,7 +451,7 @@ def _escrever_listagem(ws, lin_cab, respostas):
                 c.fill = zebra
             c.alignment = Alignment(
                 horizontal="center" if col in (1, 3) else "left",
-                vertical="top" if col in (2, 4, 5) else "center",
+                vertical="center",
                 wrap_text=(col in (2, 4, 5)),
                 indent=1 if col not in (1, 3) else 0,
             )

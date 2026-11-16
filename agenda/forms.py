@@ -119,12 +119,6 @@ class AssessoramentoForm(forms.ModelForm):
                 attrs={
                     "class": "form-control",
                     "rows": 6,
-                    "placeholder": (
-                        "Ex.:\n"
-                        "PLANEJAMENTO WEB - LANÇAMENTO DE DADOS POR PERÍODO\n\n"
-                        "Equipamento: Chromebook\n\n"
-                        "Período de 03/11 à 10/11"
-                    ),
                 }
             ),
         }
