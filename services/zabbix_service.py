@@ -1,0 +1,266 @@
+# agenda/services/zabbix_service.py
+import requests
+from django.conf import settings
+from django.core.cache import cache
+
+
+class ZabbixAPIError(Exception):
+    pass
+
+
+def _zabbix_rpc(method: str, params: dict):
+    """Executa uma chamada JSON-RPC autenticada na API do Zabbix."""
+    headers = {
+        "Content-Type": "application/json-rpc",
+        "Authorization": f"Bearer {settings.ZABBIX_API_TOKEN}",
+    }
+    payload = {
+        "jsonrpc": "2.0",
+        "method": method,
+        "params": params,
+        "id": 1,
+    }
+
+    try:
+        response = requests.post(
+            settings.ZABBIX_URL,
+            json=payload,
+            headers=headers,
+            timeout=10,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except requests.RequestException as exc:
+        raise ZabbixAPIError(f"Falha de comunicação com o Zabbix: {exc}") from exc
+
+    if "error" in data:
+        err = data["error"]
+        raise ZabbixAPIError(f"Erro Zabbix ({err.get('code')}): {err.get('data') or err.get('message')}")
+
+    return data.get("result")
+
+
+def _obter_icones_base64(icon_ids: set[str]) -> dict[str, str]:
+    """Busca as imagens PNG dos ícones do mapa e mantém em cache por 24h."""
+    icon_ids = {i for i in icon_ids if i and i != "0"}
+    if not icon_ids:
+        return {}
+
+    cache_key = "zabbix_map_icons_" + "_".join(sorted(icon_ids))
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    imagens = _zabbix_rpc(
+        "image.get",
+        {
+            "imageids": list(icon_ids),
+            "output": ["imageid", "name"],
+            "select_image": True,
+        },
+    )
+
+    mapa_icones = {
+        img["imageid"]: f"data:image/png;base64,{img['image']}"
+        for img in imagens
+        if img.get("image")
+    }
+    cache.set(cache_key, mapa_icones, timeout=86400)
+    return mapa_icones
+
+
+def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = False) -> dict:
+    """Retorna toda a topologia, ícones e status em tempo real do mapa."""
+    map_id = str(sysmapid or settings.ZABBIX_MAP_ID)
+    cache_key = f"zabbix_mapa_dados_{map_id}"
+
+    if not forcar_atualizacao:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+    # 1. Busca estrutura do mapa (dimensões, nós e enlaces)
+    mapas = _zabbix_rpc(
+        "map.get",
+        {
+            "sysmapids": [map_id],
+            "output": ["sysmapid", "name", "width", "height", "backgroundid"],
+            "selectSelements": "extend",
+            "selectLinks": "extend",
+        },
+    )
+
+    if not mapas:
+        raise ZabbixAPIError(f"Mapa com sysmapid={map_id} não encontrado ou sem permissão.")
+
+    mapa = mapas[0]
+    selements = mapa.get("selements", [])
+    links = mapa.get("links", [])
+
+    # 2. Coleta IDs de hosts e ícones referenciados no mapa
+    host_ids = set()
+    icon_ids = set()
+
+    if mapa.get("backgroundid") and mapa["backgroundid"] != "0":
+        icon_ids.add(mapa["backgroundid"])
+
+    for el in selements:
+        for campo_icone in ("iconid_off", "iconid_on", "iconid_maintenance", "iconid_disabled"):
+            if el.get(campo_icone) and el[campo_icone] != "0":
+                icon_ids.add(el[campo_icone])
+
+        # elementtype "0" = Host
+        if str(el.get("elementtype")) == "0":
+            for item in el.get("elements", []):
+                if item.get("hostid"):
+                    host_ids.add(item["hostid"])
+
+    # 3. Busca detalhes dos hosts (nome visível, IP e manutenção)
+    hosts_info = {}
+    if host_ids:
+        hosts = _zabbix_rpc(
+            "host.get",
+            {
+                "hostids": list(host_ids),
+                "output": ["hostid", "host", "name", "status", "maintenance_status"],
+                "selectInterfaces": ["ip", "dns", "main"],
+            },
+        )
+        for h in hosts:
+            interfaces = h.get("interfaces", [])
+            ip_principal = next((i["ip"] for i in interfaces if i.get("main") == "1"), "")
+            if not ip_principal and interfaces:
+                ip_principal = interfaces[0].get("ip", "")
+
+            hosts_info[h["hostid"]] = {
+                "hostid": h["hostid"],
+                "nome": h.get("name") or h.get("host"),
+                "ip": ip_principal,
+                "desabilitado": h.get("status") == "1",
+                "manutencao": h.get("maintenance_status") == "1",
+            }
+
+    # 4. Busca triggers ativas (problemas em andamento) para esses hosts
+    problemas_por_host: dict[str, list[dict]] = {}
+    triggers_ativas_ids: dict[str, dict] = {}
+
+    if host_ids:
+        triggers = _zabbix_rpc(
+            "trigger.get",
+            {
+                "hostids": list(host_ids),
+                "output": ["triggerid", "description", "priority", "lastchange"],
+                "selectHosts": ["hostid"],
+                "filter": {"value": 1},
+                "monitored": True,
+                "skipDependent": True,
+                "sortfield": "priority",
+                "sortorder": "DESC",
+            },
+        )
+        for tr in triggers:
+            triggers_ativas_ids[tr["triggerid"]] = tr
+            for h in tr.get("hosts", []):
+                problemas_por_host.setdefault(h["hostid"], []).append(
+                    {
+                        "triggerid": tr["triggerid"],
+                        "descricao": tr["description"],
+                        "severidade": int(tr.get("priority", 0)),
+                    }
+                )
+
+    # 5. Baixa os ícones em Base64
+    icones = _obter_icones_base64(icon_ids)
+
+    # 6. Monta os nós formatados para o frontend
+    elementos_formatados = []
+    for el in selements:
+        tipo = str(el.get("elementtype"))
+        host_data = None
+        problemas = []
+        status_geral = "ok"  # ok | problem | maintenance | disabled | info
+        severidade_max = 0
+        icone_atual_id = el.get("iconid_off")
+
+        if tipo == "0" and el.get("elements"):
+            hid = el["elements"][0].get("hostid")
+            host_data = hosts_info.get(hid)
+            problemas = problemas_por_host.get(hid, [])
+
+            if host_data:
+                if host_data["desabilitado"]:
+                    status_geral = "disabled"
+                    icone_atual_id = el.get("iconid_disabled") or icone_atual_id
+                elif host_data["manutencao"]:
+                    status_geral = "maintenance"
+                    icone_atual_id = el.get("iconid_maintenance") or icone_atual_id
+                elif problemas:
+                    status_geral = "problem"
+                    severidade_max = max(p["severidade"] for p in problemas)
+                    icone_atual_id = el.get("iconid_on") or icone_atual_id
+        elif tipo == "4":
+            status_geral = "info"
+
+        # Resolve macros comuns do Zabbix no texto do rótulo
+        label = el.get("label") or ""
+        if host_data:
+            label = (
+                label.replace("{HOST.NAME}", host_data["nome"])
+                .replace("{HOSTNAME}", host_data["nome"])
+                .replace("{HOST.IP}", host_data["ip"])
+                .replace("{IPADDRESS}", host_data["ip"])
+            )
+
+        elementos_formatados.append(
+            {
+                "id": el["selementid"],
+                "tipo": tipo,
+                "label": label,
+                "x": int(el.get("x", 0)),
+                "y": int(el.get("y", 0)),
+                "icone": icones.get(icone_atual_id, ""),
+                "status": status_geral,
+                "severidade": severidade_max,
+                "host": host_data,
+                "problemas": problemas,
+            }
+        )
+
+    # 7. Monta os enlaces (linhas entre os equipamentos)
+    links_formatados = []
+    for lk in links:
+        cor = f"#{lk.get('color', '00CC00')}"
+        drawtype = str(lk.get("drawtype", "0"))
+        em_alerta = False
+
+        # Verifica se alguma trigger vinculada ao link disparou
+        for lt in lk.get("linktriggers", []):
+            if lt.get("triggerid") in triggers_ativas_ids:
+                cor = f"#{lt.get('color', 'DD0000')}"
+                drawtype = str(lt.get("drawtype", drawtype))
+                em_alerta = True
+                break
+
+        links_formatados.append(
+            {
+                "id": lk["linkid"],
+                "origem": lk["selementid1"],
+                "destino": lk["selementid2"],
+                "cor": cor,
+                "drawtype": drawtype,
+                "label": lk.get("label", ""),
+                "em_alerta": em_alerta,
+            }
+        )
+
+    resultado = {
+        "nome": mapa.get("name", "Mapa de Rede"),
+        "largura": int(mapa.get("width", 1000)),
+        "altura": int(mapa.get("height", 650)),
+        "fundo": icones.get(mapa.get("backgroundid"), ""),
+        "elementos": elementos_formatados,
+        "links": links_formatados,
+    }
+
+    cache.set(cache_key, resultado, timeout=20)
+    return resultado

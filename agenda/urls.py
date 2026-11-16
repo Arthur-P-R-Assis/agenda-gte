@@ -35,6 +35,10 @@ from .views.tutorial_views import (
     detalhe_tutorial,
     salvar_progresso_tutorial,
 )
+from .views.zabbix_views import (
+    mapa_rede,
+    mapa_rede_dados,
+)
 
 urlpatterns = [
     # Autenticação
@@ -59,6 +63,10 @@ urlpatterns = [
     path("atribuicoes/", atribuicoes_equipe, name="atribuicoes_equipe"),
     path("atribuicoes/<int:pk>/editar/", editar_atribuicao, name="editar_atribuicao"),
     path("painel/atribuicoes/gerenciar/", gerenciar_atribuicoes, name="gerenciar_atribuicoes"),
+
+    # Mapa de Rede (Zabbix)
+    path("mapa-rede/", mapa_rede, name="mapa_rede"),
+    path("api/mapa-rede/", mapa_rede_dados, name="mapa_rede_dados"),
 
     # Assessoramento
     path("assessoramento/", assessoramento, name="assessoramento"),

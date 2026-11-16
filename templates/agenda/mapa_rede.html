@@ -1,0 +1,417 @@
+{% extends 'agenda/base.html' %}
+
+{% block title %}Mapa de Rede — GTE{% endblock %}
+
+{% block content %}
+<style>
+    .zabbix-wrapper {
+        --bg-card: #ffffff;
+        --border: #dfe3e8;
+        --text-main: #1f2937;
+        --text-muted: #6b7280;
+        --ok: #16a34a;
+        --warn: #f59e0b;
+        --high: #ea580c;
+        --disaster: #dc2626;
+        --maint: #7c3aed;
+        color: var(--text-main);
+    }
+
+    .zabbix-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 16px;
+    }
+
+    .zabbix-topbar h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    .zabbix-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .zabbix-btn {
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-main);
+    }
+
+    .zabbix-btn:hover {
+        background: #f9fafb;
+    }
+
+    .zabbix-status-pill {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        padding: 4px 10px;
+        background: #f3f4f6;
+        border-radius: 999px;
+    }
+
+    .zabbix-layout {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        min-height: 75vh;
+    }
+
+    @media (max-width: 960px) {
+        .zabbix-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .zabbix-canvas-wrapper {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: auto;
+        position: relative;
+        max-height: 78vh;
+    }
+
+    #mapa-svg {
+        transform-origin: 0 0;
+        transition: transform 0.15s ease;
+        display: block;
+    }
+
+    .node-group {
+        cursor: pointer;
+    }
+
+    .node-group:hover .node-halo {
+        stroke-width: 3;
+    }
+
+    .node-label {
+        font-size: 12px;
+        fill: #111827;
+        font-weight: 600;
+        text-anchor: middle;
+        paint-order: stroke;
+        stroke: #ffffff;
+        stroke-width: 3px;
+        stroke-linejoin: round;
+    }
+
+    .zabbix-sidebar {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        overflow-y: auto;
+        max-height: 78vh;
+    }
+
+    .zabbix-sidebar h2 {
+        margin: 0 0 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+    }
+
+    .zbx-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .zbx-badge-ok { background: var(--ok); }
+    .zbx-badge-problem { background: var(--disaster); }
+    .zbx-badge-maintenance { background: var(--maint); }
+    .zbx-badge-disabled { background: #6b7280; }
+
+    .zbx-alerta-item {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: #fef2f2;
+        border-left: 4px solid var(--disaster);
+        font-size: 0.85rem;
+    }
+
+    .zbx-erro-banner {
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        border-radius: 8px;
+        display: none;
+    }
+</style>
+
+<div class="zabbix-wrapper">
+    <div class="zabbix-topbar">
+        <h1 id="mapa-titulo">Mapa de Rede</h1>
+        <div class="zabbix-controls">
+            <span class="zabbix-status-pill" id="ultima-atualizacao">Carregando...</span>
+            <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
+            <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Zoom 100%">100%</button>
+            <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
+            <button type="button" class="zabbix-btn" id="btn-refresh">Atualizar agora</button>
+        </div>
+    </div>
+
+    <div class="zbx-erro-banner" id="erro-banner"></div>
+
+    <div class="zabbix-layout">
+        <div class="zabbix-canvas-wrapper">
+            <svg id="mapa-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <aside class="zabbix-sidebar">
+            <h2>Detalhes do Equipamento</h2>
+            <div id="detalhes-conteudo">
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Clique em qualquer equipamento no mapa para visualizar IP, status e alertas ativos.
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const svg = document.getElementById('mapa-svg');
+    const tituloEl = document.getElementById('mapa-titulo');
+    const statusEl = document.getElementById('ultima-atualizacao');
+    const erroBanner = document.getElementById('erro-banner');
+    const detalhesEl = document.getElementById('detalhes-conteudo');
+
+    let zoomAtual = 1;
+    let elementoSelecionadoId = null;
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const ICON_SIZE = 48;
+
+    function criarSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, v);
+        }
+        return el;
+    }
+
+    function corStatus(el) {
+        if (el.status === 'maintenance') return '#7c3aed';
+        if (el.status === 'disabled') return '#6b7280';
+        if (el.status === 'problem') {
+            if (el.severidade >= 4) return '#dc2626';
+            if (el.severidade === 3) return '#ea580c';
+            return '#f59e0b';
+        }
+        return '#16a34a';
+    }
+
+    function renderizarDetalhes(el) {
+        if (!el) return;
+        elementoSelecionadoId = el.id;
+
+        const labelsStatus = {
+            ok: ['Operacional', 'zbx-badge-ok'],
+            problem: ['Com Alerta', 'zbx-badge-problem'],
+            maintenance: ['Em Manutenção', 'zbx-badge-maintenance'],
+            disabled: ['Desabilitado', 'zbx-badge-disabled'],
+            info: ['Elemento Visual', 'zbx-badge-disabled'],
+        };
+        const [textoStatus, classeBadge] = labelsStatus[el.status] || ['Desconhecido', 'zbx-badge-disabled'];
+
+        let html = `
+            <p style="margin: 0 0 8px;"><strong>${el.label || 'Sem rótulo'}</strong></p>
+            <p style="margin: 0 0 12px;"><span class="zbx-badge ${classeBadge}">${textoStatus}</span></p>
+        `;
+
+        if (el.host) {
+            html += `
+                <p style="margin: 4px 0; font-size: 0.9rem;"><strong>Host Zabbix:</strong> ${el.host.nome}</p>
+                <p style="margin: 4px 0 12px; font-size: 0.9rem;"><strong>Endereço IP:</strong> ${el.host.ip || 'Não informado'}</p>
+            `;
+        }
+
+        if (el.problemas && el.problemas.length > 0) {
+            html += `<strong style="font-size: 0.85rem;">Alertas ativos (${el.problemas.length}):</strong>`;
+            el.problemas.forEach(p => {
+                html += `<div class="zbx-alerta-item">${p.descricao}</div>`;
+            });
+        } else if (el.host) {
+            html += `<p style="color: #16a34a; font-size: 0.85rem;">Nenhum incidente ativo neste equipamento.</p>`;
+        }
+
+        detalhesEl.innerHTML = html;
+    }
+
+    function renderizarMapa(mapa) {
+        tituloEl.textContent = mapa.nome;
+        svg.setAttribute('width', mapa.largura);
+        svg.setAttribute('height', mapa.altura);
+        svg.setAttribute('viewBox', `0 0 ${mapa.largura} ${mapa.altura}`);
+        svg.innerHTML = '';
+
+        if (mapa.fundo) {
+            svg.appendChild(criarSvgEl('image', {
+                href: mapa.fundo,
+                x: 0,
+                y: 0,
+                width: mapa.largura,
+                height: mapa.altura,
+            }));
+        }
+
+        const mapaElementos = new Map(mapa.elementos.map(e => [e.id, e]));
+
+        const grupoLinks = criarSvgEl('g', { id: 'camada-links' });
+        mapa.links.forEach(lk => {
+            const orig = mapaElementos.get(lk.origem);
+            const dest = mapaElementos.get(lk.destino);
+            if (!orig || !dest) return;
+
+            const x1 = orig.x + ICON_SIZE / 2;
+            const y1 = orig.y + ICON_SIZE / 2;
+            const x2 = dest.x + ICON_SIZE / 2;
+            const y2 = dest.y + ICON_SIZE / 2;
+
+            const attrsLinha = {
+                x1, y1, x2, y2,
+                stroke: lk.cor,
+                'stroke-width': lk.drawtype === '2' || lk.em_alerta ? '3.5' : '2',
+            };
+
+            if (lk.drawtype === '3') attrsLinha['stroke-dasharray'] = '3,4';
+            if (lk.drawtype === '4') attrsLinha['stroke-dasharray'] = '8,5';
+
+            grupoLinks.appendChild(criarSvgEl('line', attrsLinha));
+
+            if (lk.label) {
+                const textoLink = criarSvgEl('text', {
+                    x: (x1 + x2) / 2,
+                    y: (y1 + y2) / 2 - 4,
+                    class: 'node-label',
+                    style: 'font-size: 11px;',
+                });
+                textoLink.textContent = lk.label;
+                grupoLinks.appendChild(textoLink);
+            }
+        });
+        svg.appendChild(grupoLinks);
+
+        const grupoNos = criarSvgEl('g', { id: 'camada-nos' });
+        mapa.elementos.forEach(el => {
+            const g = criarSvgEl('g', { class: 'node-group' });
+            const cx = el.x + ICON_SIZE / 2;
+            const cy = el.y + ICON_SIZE / 2;
+
+            if (el.tipo !== '4') {
+                g.appendChild(criarSvgEl('circle', {
+                    cx,
+                    cy,
+                    r: ICON_SIZE / 2 + 5,
+                    fill: el.status === 'problem' ? 'rgba(220, 38, 38, 0.14)' : 'rgba(255, 255, 255, 0.85)',
+                    stroke: corStatus(el),
+                    'stroke-width': el.status === 'problem' ? '3' : '1.8',
+                    class: 'node-halo',
+                }));
+            }
+
+            if (el.icone) {
+                g.appendChild(criarSvgEl('image', {
+                    href: el.icone,
+                    x: el.x,
+                    y: el.y,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
+                }));
+            } else {
+                g.appendChild(criarSvgEl('rect', {
+                    x: el.x,
+                    y: el.y,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
+                    rx: 8,
+                    fill: '#e5e7eb',
+                }));
+            }
+
+            if (el.label) {
+                const linhas = el.label.split('\n');
+                linhas.forEach((linha, idx) => {
+                    const textEl = criarSvgEl('text', {
+                        x: cx,
+                        y: el.y + ICON_SIZE + 17 + (idx * 14),
+                        class: 'node-label',
+                    });
+                    textEl.textContent = linha;
+                    g.appendChild(textEl);
+                });
+            }
+
+            g.addEventListener('click', () => renderizarDetalhes(el));
+            grupoNos.appendChild(g);
+        });
+        svg.appendChild(grupoNos);
+
+        if (elementoSelecionadoId && mapaElementos.has(elementoSelecionadoId)) {
+            renderizarDetalhes(mapaElementos.get(elementoSelecionadoId));
+        }
+    }
+
+    async function carregarDados(forcar = false) {
+        const url = `{% url 'mapa_rede_dados' %}${forcar ? '?refresh=1' : ''}`;
+        try {
+            const resp = await fetch(url);
+            const json = await resp.json();
+
+            if (!resp.ok || !json.ok) {
+                throw new Error(json.erro || 'Erro ao consultar dados do Zabbix.');
+            }
+
+            erroBanner.style.display = 'none';
+            renderizarMapa(json.mapa);
+
+            const agora = new Date().toLocaleTimeString('pt-BR');
+            statusEl.textContent = `Atualizado às ${agora}`;
+        } catch (err) {
+            erroBanner.textContent = err.message;
+            erroBanner.style.display = 'block';
+            statusEl.textContent = 'Falha na atualização';
+        }
+    }
+
+    function aplicarZoom(novoZoom) {
+        zoomAtual = Math.min(2, Math.max(0.4, novoZoom));
+        svg.style.transform = `scale(${zoomAtual})`;
+    }
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => aplicarZoom(zoomAtual + 0.15));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => aplicarZoom(zoomAtual - 0.15));
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => aplicarZoom(1));
+    document.getElementById('btn-refresh').addEventListener('click', () => carregarDados(true));
+
+    carregarDados();
+    setInterval(() => carregarDados(false), 20000);
+});
+</script>
+{% endblock %}

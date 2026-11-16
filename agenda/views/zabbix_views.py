@@ -1,0 +1,39 @@
+# agenda/views/zabbix_views.py
+import logging
+
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import render
+
+from agenda.services.zabbix_service import ZabbixAPIError, obter_dados_mapa
+from agenda.utils import e_administrador
+
+logger = logging.getLogger(__name__)
+
+
+@login_required(login_url="login")
+def mapa_rede(request):
+    """Renderiza a página com a topologia de rede do Zabbix."""
+    contexto = {
+        "pagina_atual": "mapa_rede",
+        "e_admin": e_administrador(request.user),
+    }
+    return render(request, "agenda/mapa_rede.html", contexto)
+
+
+@login_required(login_url="login")
+def mapa_rede_dados(request):
+    """Endpoint JSON consumido pelo frontend para atualizar o mapa em tempo real."""
+    forcar = request.GET.get("refresh") == "1"
+    try:
+        dados = obter_dados_mapa(forcar_atualizacao=forcar)
+        return JsonResponse({"ok": True, "mapa": dados})
+    except ZabbixAPIError as exc:
+        logger.warning("Erro ao consultar API do Zabbix: %s", exc)
+        return JsonResponse({"ok": False, "erro": str(exc)}, status=502)
+    except Exception:
+        logger.exception("Erro inesperado ao carregar mapa do Zabbix")
+        return JsonResponse(
+            {"ok": False, "erro": "Erro interno ao processar os dados do mapa."},
+            status=500,
+        )
