@@ -69,6 +69,87 @@
         gap: 6px;
     }
 
+    /* Campo de busca rápido (estilo Ctrl+F para celular e desktop) */
+    .zabbix-search-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 36px;
+        padding: 0 6px 0 9px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .zabbix-search-box:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .zabbix-search-box input {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.85rem;
+        color: var(--text-main);
+        width: 155px;
+        min-width: 0;
+        padding: 0;
+    }
+
+    .zabbix-search-box input::placeholder {
+        color: #9ca3af;
+    }
+
+    .zabbix-search-box input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .zbx-search-count {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+        padding: 0 3px;
+        user-select: none;
+    }
+
+    .zbx-search-count.sem-resultado {
+        color: var(--disaster);
+    }
+
+    .zbx-search-nav-btn {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 5px;
+        background: #f3f4f6;
+        color: #374151;
+        font-size: 0.95rem;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .zbx-search-nav-btn:hover {
+        background: #e5e7eb;
+        color: #111827;
+    }
+
+    .zbx-search-nav-btn[hidden],
+    .zbx-search-count[hidden] {
+        display: none !important;
+    }
+
     .zabbix-zoom-group {
         display: inline-flex;
         align-items: center;
@@ -238,6 +319,19 @@
     .node-hover-box {
         opacity: 0;
         transition: opacity 0.12s ease;
+    }
+
+    .node-search-ring {
+        pointer-events: none;
+    }
+
+    .node-search-ring.is-active-match {
+        animation: zbxSearchPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes zbxSearchPulse {
+        0%, 100% { stroke-opacity: 1; }
+        50% { stroke-opacity: 0.35; }
     }
 
     .node-label {
@@ -480,9 +574,18 @@
             justify-content: space-between;
         }
 
+        .zabbix-search-box {
+            flex: 1 1 100%;
+        }
+
+        .zabbix-search-box input {
+            width: 100%;
+            flex: 1;
+        }
+
         .zabbix-canvas-wrapper {
-            height: calc(100vh - 190px);
-            height: calc(100dvh - 190px);
+            height: calc(100vh - 225px);
+            height: calc(100dvh - 225px);
             min-height: 400px;
         }
     }
@@ -523,6 +626,18 @@
         </div>
 
         <div class="zabbix-controls">
+            <div class="zabbix-search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="input-busca-mapa" placeholder="Buscar escola ou IP..." aria-label="Buscar escola ou IP no mapa" autocomplete="off">
+                <span class="zbx-search-count" id="busca-contador" hidden></span>
+                <button type="button" class="zbx-search-nav-btn" id="btn-busca-ant" title="Resultado anterior" aria-label="Resultado anterior" hidden>&lsaquo;</button>
+                <button type="button" class="zbx-search-nav-btn" id="btn-busca-prox" title="Próximo resultado (Enter)" aria-label="Próximo resultado" hidden>&rsaquo;</button>
+                <button type="button" class="zbx-search-nav-btn" id="btn-busca-limpar" title="Limpar busca" aria-label="Limpar busca" hidden>&times;</button>
+            </div>
+
             <div class="zabbix-zoom-group">
                 <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
                 <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar 125% e voltar ao topo esquerdo">125%</button>
@@ -574,6 +689,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnZoomReset = document.getElementById('btn-zoom-reset');
     const btnRefresh = document.getElementById('btn-refresh');
 
+    const inputBuscaMapa = document.getElementById('input-busca-mapa');
+    const buscaContadorEl = document.getElementById('busca-contador');
+    const btnBuscaAnt = document.getElementById('btn-busca-ant');
+    const btnBuscaProx = document.getElementById('btn-busca-prox');
+    const btnBuscaLimpar = document.getElementById('btn-busca-limpar');
+
     const modalBackdrop = document.getElementById('modal-equipamento');
     const modalTituloEl = document.getElementById('modal-equip-titulo');
     const modalBadgeEl = document.getElementById('modal-equip-badge');
@@ -583,6 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ZOOM_PADRAO = 1.25;
     const STORAGE_KEY_MAPA = 'zbx_mapa_rede_cache_v1';
+    let viewXAtual = 0;
+    let viewYAtual = 0;
     let larguraView = 0;
     let alturaView = 0;
     let zoomAtual = ZOOM_PADRAO;
@@ -590,6 +713,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let mapaJaRenderizado = false;
     let elementoSelecionadoId = null;
     let hostSelecionadoId = null;
+
+    let elementosRenderizados = [];
+    let centrosRenderizados = new Map();
+    let gruposNosPorId = new Map();
+    let resultadosBusca = [];
+    let indiceBuscaAtual = -1;
+
     const pingsEmAndamento = new Set();
     const resultadosPingCache = new Map();
     const dimensoesIconesCache = new Map();
@@ -611,6 +741,15 @@ document.addEventListener('DOMContentLoaded', () => {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function normalizarTexto(txt) {
+        return String(txt ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
     }
 
     function esconderLoadingOverlay() {
@@ -682,6 +821,131 @@ document.addEventListener('DOMContentLoaded', () => {
         canvasWrapper.scrollLeft = 0;
         canvasWrapper.scrollTop = 0;
     }
+
+    function centralizarNo(elId) {
+        const centro = centrosRenderizados.get(elId);
+        if (!centro) return;
+
+        const px = (centro.cx - viewXAtual) * zoomAtual;
+        const py = (centro.cy - viewYAtual) * zoomAtual;
+
+        const destinoX = Math.max(0, Math.round(px - canvasWrapper.clientWidth / 2));
+        const destinoY = Math.max(0, Math.round(py - canvasWrapper.clientHeight / 2));
+
+        canvasWrapper.scrollTo({
+            left: destinoX,
+            top: destinoY,
+            behavior: 'smooth',
+        });
+    }
+
+    function atualizarDestaquesBusca({ centralizar = false, manterIndice = false } = {}) {
+        const termo = normalizarTexto(inputBuscaMapa.value);
+        btnBuscaLimpar.hidden = termo.length === 0;
+
+        // Remove destaques anteriores do SVG
+        svg.querySelectorAll('.node-search-ring').forEach(el => el.remove());
+
+        if (!termo) {
+            resultadosBusca = [];
+            indiceBuscaAtual = -1;
+            buscaContadorEl.hidden = true;
+            btnBuscaAnt.hidden = true;
+            btnBuscaProx.hidden = true;
+            return;
+        }
+
+        const idAnterior = manterIndice && indiceBuscaAtual >= 0 && resultadosBusca[indiceBuscaAtual]
+            ? resultadosBusca[indiceBuscaAtual].id
+            : null;
+
+        resultadosBusca = elementosRenderizados.filter(el => {
+            const textoBuscavel = normalizarTexto(
+                `${el.label || ''} ${el.host ? `${el.host.nome} ${el.host.ip}` : ''}`
+            );
+            return textoBuscavel.includes(termo);
+        });
+
+        buscaContadorEl.hidden = false;
+
+        if (resultadosBusca.length === 0) {
+            indiceBuscaAtual = -1;
+            buscaContadorEl.textContent = '0';
+            buscaContadorEl.classList.add('sem-resultado');
+            btnBuscaAnt.hidden = true;
+            btnBuscaProx.hidden = true;
+            return;
+        }
+
+        buscaContadorEl.classList.remove('sem-resultado');
+
+        if (idAnterior) {
+            const idxMantido = resultadosBusca.findIndex(e => e.id === idAnterior);
+            indiceBuscaAtual = idxMantido >= 0 ? idxMantido : 0;
+        } else if (indiceBuscaAtual < 0 || indiceBuscaAtual >= resultadosBusca.length) {
+            indiceBuscaAtual = 0;
+        }
+
+        buscaContadorEl.textContent = `${indiceBuscaAtual + 1}/${resultadosBusca.length}`;
+        const temVarios = resultadosBusca.length > 1;
+        btnBuscaAnt.hidden = !temVarios;
+        btnBuscaProx.hidden = !temVarios;
+
+        const ativo = resultadosBusca[indiceBuscaAtual];
+
+        resultadosBusca.forEach(el => {
+            const g = gruposNosPorId.get(el.id);
+            const info = centrosRenderizados.get(el.id);
+            if (!g || !info) return;
+
+            const ehAtivo = ativo && el.id === ativo.id;
+            const ring = criarSvgEl('rect', {
+                x: el.x - 8,
+                y: el.y - 8,
+                width: info.w + 16,
+                height: info.h + 16,
+                rx: 9,
+                fill: ehAtivo ? 'rgba(249, 115, 22, 0.20)' : 'rgba(37, 99, 235, 0.14)',
+                stroke: ehAtivo ? '#f97316' : '#2563eb',
+                'stroke-width': ehAtivo ? '2.5' : '1.8',
+                class: ehAtivo ? 'node-search-ring is-active-match' : 'node-search-ring',
+            });
+            g.insertBefore(ring, g.firstChild);
+        });
+
+        if (centralizar && ativo) {
+            centralizarNo(ativo.id);
+        }
+    }
+
+    function navegarBusca(delta) {
+        if (resultadosBusca.length === 0) return;
+        indiceBuscaAtual = (indiceBuscaAtual + delta + resultadosBusca.length) % resultadosBusca.length;
+        atualizarDestaquesBusca({ centralizar: true, manterIndice: false });
+    }
+
+    inputBuscaMapa.addEventListener('input', () => {
+        indiceBuscaAtual = 0;
+        atualizarDestaquesBusca({ centralizar: true, manterIndice: false });
+    });
+
+    inputBuscaMapa.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            navegarBusca(e.shiftKey ? -1 : 1);
+        } else if (e.key === 'Escape') {
+            inputBuscaMapa.value = '';
+            atualizarDestaquesBusca();
+        }
+    });
+
+    btnBuscaAnt.addEventListener('click', () => navegarBusca(-1));
+    btnBuscaProx.addEventListener('click', () => navegarBusca(1));
+    btnBuscaLimpar.addEventListener('click', () => {
+        inputBuscaMapa.value = '';
+        atualizarDestaquesBusca();
+        inputBuscaMapa.focus();
+    });
 
     function infoStatusNo(el) {
         if (el.status === 'maintenance') return { texto: 'Manutenção', cor: '#7c3aed' };
@@ -911,6 +1175,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        viewXAtual = viewX;
+        viewYAtual = viewY;
+
         svg.setAttribute('viewBox', `${viewX} ${viewY} ${larguraView} ${alturaView}`);
         svg.innerHTML = '';
 
@@ -938,6 +1205,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             mapaElementos.set(e.id, e);
         });
+
+        elementosRenderizados = mapa.elementos;
+        centrosRenderizados = centrosElementos;
+        gruposNosPorId = new Map();
 
         const grupoLinks = criarSvgEl('g', { id: 'camada-links' });
         mapa.links.forEach(lk => {
@@ -977,6 +1248,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mapa.elementos.forEach(el => {
             const g = criarSvgEl('g', { class: 'node-group' });
             const info = centrosElementos.get(el.id);
+            gruposNosPorId.set(el.id, g);
 
             g.appendChild(criarSvgEl('rect', {
                 x: el.x - 4,
@@ -1064,6 +1336,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         mapaJaRenderizado = true;
         esconderLoadingOverlay();
+
+        // Reaplica o destaque caso já exista um termo digitado na busca
+        if (inputBuscaMapa.value.trim()) {
+            atualizarDestaquesBusca({ centralizar: false, manterIndice: true });
+        }
 
         if (primeiraCarga) {
             primeiraCarga = false;
