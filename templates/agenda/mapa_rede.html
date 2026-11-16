@@ -4,7 +4,6 @@
 
 {% block content %}
 <style>
-    /* Expande o contêiner pai do base.html apenas nesta página para ocupar toda a largura */
     main:has(.zabbix-wrapper),
     .content:has(.zabbix-wrapper),
     .main-content:has(.zabbix-wrapper),
@@ -32,7 +31,6 @@
         box-sizing: border-box;
     }
 
-    /* Barra superior responsiva */
     .zabbix-topbar {
         display: flex;
         flex-wrap: wrap;
@@ -122,7 +120,6 @@
         white-space: nowrap;
     }
 
-    /* Área do mapa ocupando a tela toda com pan fluido no touch */
     .zabbix-canvas-wrapper {
         background: var(--bg-card);
         border: 1px solid var(--border);
@@ -175,7 +172,6 @@
         text-anchor: middle;
     }
 
-    /* Badges e alertas */
     .zbx-badge {
         display: inline-flex;
         align-items: center;
@@ -212,7 +208,6 @@
         font-size: 0.9rem;
     }
 
-    /* ================= MODAL RESPONSIVO (prefixo zbx- evita conflito com Bootstrap) ================= */
     .zbx-modal-backdrop {
         position: fixed;
         inset: 0;
@@ -374,7 +369,6 @@
         justify-content: flex-end;
     }
 
-    /* ================= AJUSTES PARA TABLETS E SMARTPHONES ================= */
     @media (max-width: 768px) {
         main:has(.zabbix-wrapper),
         .content:has(.zabbix-wrapper),
@@ -408,7 +402,7 @@
     @media (max-width: 480px) {
         .zbx-modal-backdrop {
             padding: 10px;
-            align-items: flex-end; /* Estilo bottom-sheet confortável no celular */
+            align-items: flex-end;
         }
 
         .zbx-modal-dialog {
@@ -441,7 +435,7 @@
         <div class="zabbix-controls">
             <div class="zabbix-zoom-group">
                 <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
-                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar zoom padrão">85%</button>
+                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar 125% e centralizar">125%</button>
                 <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
             </div>
             <button type="button" class="zabbix-btn" id="btn-refresh">Atualizar agora</button>
@@ -482,7 +476,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const erroBanner = document.getElementById('erro-banner');
     const btnZoomReset = document.getElementById('btn-zoom-reset');
 
-    // Elementos do Modal
     const modalBackdrop = document.getElementById('modal-equipamento');
     const modalTituloEl = document.getElementById('modal-equip-titulo');
     const modalBadgeEl = document.getElementById('modal-equip-badge');
@@ -490,11 +483,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnFecharX = document.getElementById('btn-fechar-modal-x');
     const btnFecharRodape = document.getElementById('btn-fechar-modal-rodape');
 
+    const ZOOM_PADRAO = 1.25;
     let larguraOriginal = 0;
     let alturaOriginal = 0;
-    let zoomInicial = 0.85;
-    let zoomAtual = 0.85;
+    let zoomAtual = ZOOM_PADRAO;
     let primeiraCarga = true;
+    let ultimosElementos = [];
     let elementoSelecionadoId = null;
     const resultadosPingCache = new Map();
     const dimensoesIconesCache = new Map();
@@ -553,22 +547,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
     }
 
-    function calcularZoomInicial(larguraMapa) {
-        const larguraTela = window.innerWidth;
-        const larguraDisponivel = Math.max(280, canvasWrapper.clientWidth - 16);
-
-        if (larguraTela < 640) {
-            return 0.45; // Celular: equilíbrio entre visão geral e leitura
-        }
-        if (larguraTela < 1024) {
-            return 0.65; // Tablet
-        }
-        const proporcao = larguraDisponivel / larguraMapa;
-        return Math.min(0.95, Math.max(0.65, Math.round(proporcao * 20) / 20));
-    }
-
     function aplicarZoom(novoZoom) {
-        zoomAtual = Math.min(2.0, Math.max(0.3, Number(novoZoom.toFixed(2))));
+        zoomAtual = Math.min(2.5, Math.max(0.3, Number(novoZoom.toFixed(2))));
         btnZoomReset.textContent = `${Math.round(zoomAtual * 100)}%`;
 
         if (larguraOriginal > 0 && alturaOriginal > 0) {
@@ -579,6 +559,29 @@ document.addEventListener('DOMContentLoaded', () => {
             svg.style.width = `${w}px`;
             svg.style.height = `${h}px`;
         }
+    }
+
+    function centralizarMapa() {
+        let alvoX = svg.scrollWidth / 2;
+        let alvoY = svg.scrollHeight / 2;
+
+        if (ultimosElementos.length > 0) {
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            ultimosElementos.forEach(el => {
+                const dim = dimensoesIconesCache.get(el.icone) || { w: 32, h: 32 };
+                if (el.x < minX) minX = el.x;
+                if (el.x + dim.w > maxX) maxX = el.x + dim.w;
+                if (el.y < minY) minY = el.y;
+                if (el.y + dim.h > maxY) maxY = el.y + dim.h;
+            });
+            if (isFinite(minX) && isFinite(maxX)) {
+                alvoX = ((minX + maxX) / 2) * zoomAtual;
+                alvoY = ((minY + maxY) / 2) * zoomAtual;
+            }
+        }
+
+        canvasWrapper.scrollLeft = Math.max(0, alvoX - canvasWrapper.clientWidth / 2);
+        canvasWrapper.scrollTop = Math.max(0, alvoY - canvasWrapper.clientHeight / 2);
     }
 
     function infoStatusNo(el) {
@@ -724,17 +727,12 @@ document.addEventListener('DOMContentLoaded', () => {
     async function renderizarMapa(mapa) {
         await obterDimensoesIcones(mapa.elementos);
 
+        ultimosElementos = mapa.elementos;
         larguraOriginal = mapa.largura;
         alturaOriginal = mapa.altura;
 
         svg.setAttribute('viewBox', `0 0 ${larguraOriginal} ${alturaOriginal}`);
         svg.innerHTML = '';
-
-        if (primeiraCarga) {
-            zoomInicial = calcularZoomInicial(larguraOriginal);
-            zoomAtual = zoomInicial;
-            primeiraCarga = false;
-        }
 
         aplicarZoom(zoomAtual);
 
@@ -761,7 +759,6 @@ document.addEventListener('DOMContentLoaded', () => {
             mapaElementos.set(e.id, e);
         });
 
-        // 1. Camada de linhas (enlaces)
         const grupoLinks = criarSvgEl('g', { id: 'camada-links' });
         mapa.links.forEach(lk => {
             const orig = centrosElementos.get(lk.origem);
@@ -796,7 +793,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         svg.appendChild(grupoLinks);
 
-        // 2. Camada de equipamentos e rótulos
         const grupoNos = criarSvgEl('g', { id: 'camada-nos' });
         mapa.elementos.forEach(el => {
             const g = criarSvgEl('g', { class: 'node-group' });
@@ -886,7 +882,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         svg.appendChild(grupoNos);
 
-        // Atualiza dados silenciosamente apenas se o modal já estiver aberto
+        if (primeiraCarga) {
+            primeiraCarga = false;
+            requestAnimationFrame(() => centralizarMapa());
+        }
+
         if (elementoSelecionadoId && modalBackdrop.classList.contains('aberto') && mapaElementos.has(elementoSelecionadoId)) {
             renderizarDetalhes(mapaElementos.get(elementoSelecionadoId), false);
         }
@@ -914,7 +914,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Zoom com Ctrl + Scroll do mouse no desktop
     canvasWrapper.addEventListener('wheel', (e) => {
         if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
@@ -925,7 +924,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-zoom-in').addEventListener('click', () => aplicarZoom(zoomAtual + 0.1));
     document.getElementById('btn-zoom-out').addEventListener('click', () => aplicarZoom(zoomAtual - 0.1));
-    btnZoomReset.addEventListener('click', () => aplicarZoom(zoomInicial));
+    btnZoomReset.addEventListener('click', () => {
+        aplicarZoom(ZOOM_PADRAO);
+        centralizarMapa();
+    });
     document.getElementById('btn-refresh').addEventListener('click', () => carregarDados(true));
 
     carregarDados();
