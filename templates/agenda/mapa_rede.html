@@ -12,8 +12,8 @@
     .container-fluid:has(.zabbix-wrapper) {
         max-width: 100% !important;
         width: 100% !important;
-        padding-left: 16px !important;
-        padding-right: 16px !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
     }
 
     .zabbix-wrapper {
@@ -21,8 +21,8 @@
         --border: #dfe3e8;
         --text-main: #1f2937;
         --text-muted: #6b7280;
-        --ok: #16a34a;
-        --warn: #f59e0b;
+        --ok: #009900;
+        --warn: #d97706;
         --high: #ea580c;
         --disaster: #dc2626;
         --maint: #7c3aed;
@@ -32,19 +32,27 @@
         box-sizing: border-box;
     }
 
+    /* Barra superior responsiva */
     .zabbix-topbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 14px 20px;
+        gap: 10px 16px;
+        padding: 12px 18px;
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: 10px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
         width: 100%;
         box-sizing: border-box;
+    }
+
+    .zabbix-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
     }
 
     .zabbix-topbar h1 {
@@ -57,23 +65,36 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
+    }
+
+    .zabbix-zoom-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
     }
 
     .zabbix-btn {
-        padding: 6px 12px;
+        padding: 7px 12px;
         border: 1px solid var(--border);
         background: #fff;
-        border-radius: 6px;
+        border-radius: 7px;
         cursor: pointer;
         font-size: 0.875rem;
         font-weight: 500;
         color: var(--text-main);
         min-width: 38px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
     .zabbix-btn:hover:not(:disabled) {
-        background: #f9fafb;
+        background: #f3f4f6;
+        border-color: #cbd5e1;
     }
 
     .zabbix-btn:disabled {
@@ -81,83 +102,91 @@
         cursor: not-allowed;
     }
 
+    .zabbix-btn-primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+
+    .zabbix-btn-primary:hover:not(:disabled) {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+    }
+
     .zabbix-status-pill {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         color: var(--text-muted);
         padding: 4px 10px;
         background: #f3f4f6;
         border-radius: 999px;
+        white-space: nowrap;
     }
 
-    .zabbix-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        width: 100%;
-    }
-
+    /* Área do mapa ocupando a tela toda com pan fluido no touch */
     .zabbix-canvas-wrapper {
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: 10px;
         overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
         position: relative;
         width: 100%;
-        height: 84vh;
-        min-height: 600px;
+        height: calc(100vh - 170px);
+        height: calc(100dvh - 170px);
+        min-height: 460px;
         box-sizing: border-box;
     }
 
     #mapa-svg {
         display: block;
+        font-family: Tahoma, Arial, Helvetica, sans-serif;
+        shape-rendering: geometricPrecision;
+    }
+
+    #mapa-svg image {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
     }
 
     .node-group {
         cursor: pointer;
     }
 
-    .node-group:hover .node-halo {
-        stroke-width: 3;
+    .node-group:hover .node-hover-box {
+        opacity: 1;
+    }
+
+    .node-hover-box {
+        opacity: 0;
+        transition: opacity 0.12s ease;
     }
 
     .node-label {
-        font-size: 12px;
-        fill: #111827;
-        font-weight: 600;
+        font-size: 11px;
+        fill: #1f2937;
+        font-weight: 400;
         text-anchor: middle;
-        paint-order: stroke;
-        stroke: #ffffff;
-        stroke-width: 3px;
-        stroke-linejoin: round;
     }
 
-    .zabbix-detalhes-panel {
-        background: var(--bg-card);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 20px;
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .zabbix-detalhes-panel h2 {
-        margin: 0 0 14px;
-        font-size: 1.05rem;
+    .node-status-text {
+        font-size: 11px;
         font-weight: 700;
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 10px;
+        text-anchor: middle;
     }
 
+    /* Badges e alertas */
     .zbx-badge {
-        display: inline-block;
-        padding: 3px 10px;
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
         border-radius: 6px;
         font-size: 0.78rem;
         font-weight: 600;
         color: #fff;
     }
 
-    .zbx-badge-ok { background: var(--ok); }
+    .zbx-badge-ok { background: #16a34a; }
     .zbx-badge-problem { background: var(--disaster); }
     .zbx-badge-maintenance { background: var(--maint); }
     .zbx-badge-disabled { background: #6b7280; }
@@ -168,47 +197,280 @@
         border-radius: 6px;
         background: #fef2f2;
         border-left: 4px solid var(--disaster);
-        font-size: 0.88rem;
+        font-size: 0.86rem;
+        word-break: break-word;
     }
 
     .zbx-erro-banner {
-        margin-bottom: 16px;
+        margin-bottom: 12px;
         padding: 12px 16px;
         background: #fef2f2;
         border: 1px solid #fecaca;
         color: #991b1b;
         border-radius: 8px;
         display: none;
+        font-size: 0.9rem;
+    }
+
+    /* ================= MODAL RESPONSIVO (prefixo zbx- evita conflito com Bootstrap) ================= */
+    .zbx-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 9999;
+        box-sizing: border-box;
+    }
+
+    .zbx-modal-backdrop.aberto {
+        display: flex;
+        animation: zbxFadeIn 0.16s ease-out;
+    }
+
+    @keyframes zbxFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .zbx-modal-dialog {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+        width: 100%;
+        max-width: 540px;
+        max-height: 88vh;
+        max-height: 88dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: zbxSlideUp 0.18s ease-out;
+    }
+
+    @keyframes zbxSlideUp {
+        from { transform: translateY(14px) scale(0.98); opacity: 0; }
+        to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .zbx-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: #f8fafc;
+    }
+
+    .zbx-modal-title-wrap h2 {
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.3;
+    }
+
+    .zbx-modal-close {
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        color: #6b7280;
+        font-size: 1.4rem;
+        line-height: 1;
+        width: 36px;
+        height: 36px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .zbx-modal-close:hover {
+        background: #e5e7eb;
+        color: #111827;
+    }
+
+    .zbx-modal-body {
+        padding: 18px 20px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        flex: 1;
+    }
+
+    .zbx-info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+    }
+
+    .zbx-info-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 0.9rem;
+    }
+
+    .zbx-info-label {
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    .zbx-info-value {
+        font-weight: 600;
+        color: #111827;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .zbx-copy-btn {
+        padding: 3px 8px;
+        font-size: 0.75rem;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        border-radius: 5px;
+        cursor: pointer;
+        color: #374151;
+    }
+
+    .zbx-copy-btn:hover {
+        background: #f3f4f6;
+    }
+
+    .zbx-ping-box {
+        margin-bottom: 16px;
+    }
+
+    .zbx-ping-terminal {
+        margin-top: 10px;
+        padding: 12px;
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        overflow-x: auto;
+        white-space: pre;
+        line-height: 1.45;
+    }
+
+    .zbx-modal-footer {
+        padding: 12px 20px;
+        border-top: 1px solid var(--border);
+        background: #f8fafc;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    /* ================= AJUSTES PARA TABLETS E SMARTPHONES ================= */
+    @media (max-width: 768px) {
+        main:has(.zabbix-wrapper),
+        .content:has(.zabbix-wrapper),
+        .main-content:has(.zabbix-wrapper),
+        .container:has(.zabbix-wrapper),
+        .container-fluid:has(.zabbix-wrapper) {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+        }
+
+        .zabbix-topbar {
+            padding: 10px 12px;
+        }
+
+        .zabbix-topbar h1 {
+            font-size: 1.05rem;
+        }
+
+        .zabbix-controls {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .zabbix-canvas-wrapper {
+            height: calc(100vh - 205px);
+            height: calc(100dvh - 205px);
+            min-height: 380px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .zbx-modal-backdrop {
+            padding: 10px;
+            align-items: flex-end; /* Estilo bottom-sheet confortável no celular */
+        }
+
+        .zbx-modal-dialog {
+            max-width: 100%;
+            max-height: 86dvh;
+            border-radius: 16px 16px 12px 12px;
+        }
+
+        .zbx-modal-header,
+        .zbx-modal-body,
+        .zbx-modal-footer {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        #btn-testar-ping,
+        .zbx-modal-footer .zabbix-btn {
+            width: 100%;
+        }
     }
 </style>
 
 <div class="zabbix-wrapper">
     <div class="zabbix-topbar">
-        <h1 id="mapa-titulo">Mapa de Rede</h1>
-        <div class="zabbix-controls">
+        <div class="zabbix-title-group">
+            <h1 id="mapa-titulo">Mapa de Rede</h1>
             <span class="zabbix-status-pill" id="ultima-atualizacao">Carregando...</span>
-            <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
-            <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Ajustar zoom à tela">65%</button>
-            <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
+        </div>
+
+        <div class="zabbix-controls">
+            <div class="zabbix-zoom-group">
+                <button type="button" class="zabbix-btn" id="btn-zoom-out" title="Diminuir zoom">-</button>
+                <button type="button" class="zabbix-btn" id="btn-zoom-reset" title="Restaurar zoom padrão">85%</button>
+                <button type="button" class="zabbix-btn" id="btn-zoom-in" title="Aumentar zoom">+</button>
+            </div>
             <button type="button" class="zabbix-btn" id="btn-refresh">Atualizar agora</button>
         </div>
     </div>
 
     <div class="zbx-erro-banner" id="erro-banner"></div>
 
-    <div class="zabbix-layout">
-        <div class="zabbix-canvas-wrapper" id="canvas-wrapper">
-            <svg id="mapa-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="zabbix-canvas-wrapper" id="canvas-wrapper">
+        <svg id="mapa-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+</div>
+
+<!-- Modal de Detalhes do Equipamento e Teste de Ping -->
+<div class="zbx-modal-backdrop" id="modal-equipamento" role="dialog" aria-modal="true" aria-labelledby="modal-equip-titulo">
+    <div class="zbx-modal-dialog">
+        <div class="zbx-modal-header">
+            <div class="zbx-modal-title-wrap">
+                <h2 id="modal-equip-titulo">Equipamento</h2>
+                <div id="modal-equip-badge"></div>
+            </div>
+            <button type="button" class="zbx-modal-close" id="btn-fechar-modal-x" aria-label="Fechar modal">&times;</button>
         </div>
 
-        <section class="zabbix-detalhes-panel">
-            <h2>Detalhes do Equipamento</h2>
-            <div id="detalhes-conteudo">
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
-                    Clique em qualquer equipamento no mapa acima para visualizar IP, status, alertas ativos e testar ping.
-                </p>
-            </div>
-        </section>
+        <div class="zbx-modal-body" id="detalhes-conteudo"></div>
+
+        <div class="zbx-modal-footer">
+            <button type="button" class="zabbix-btn" id="btn-fechar-modal-rodape">Fechar</button>
+        </div>
     </div>
 </div>
 
@@ -218,19 +480,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const svg = document.getElementById('mapa-svg');
     const statusEl = document.getElementById('ultima-atualizacao');
     const erroBanner = document.getElementById('erro-banner');
-    const detalhesEl = document.getElementById('detalhes-conteudo');
     const btnZoomReset = document.getElementById('btn-zoom-reset');
+
+    // Elementos do Modal
+    const modalBackdrop = document.getElementById('modal-equipamento');
+    const modalTituloEl = document.getElementById('modal-equip-titulo');
+    const modalBadgeEl = document.getElementById('modal-equip-badge');
+    const detalhesEl = document.getElementById('detalhes-conteudo');
+    const btnFecharX = document.getElementById('btn-fechar-modal-x');
+    const btnFecharRodape = document.getElementById('btn-fechar-modal-rodape');
 
     let larguraOriginal = 0;
     let alturaOriginal = 0;
-    let zoomInicial = 0.65;
-    let zoomAtual = 0.65;
+    let zoomInicial = 0.85;
+    let zoomAtual = 0.85;
     let primeiraCarga = true;
     let elementoSelecionadoId = null;
     const resultadosPingCache = new Map();
+    const dimensoesIconesCache = new Map();
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const ICON_SIZE = 48;
 
     function criarSvgEl(tag, attrs = {}) {
         const el = document.createElementNS(SVG_NS, tag);
@@ -240,8 +509,66 @@ document.addEventListener('DOMContentLoaded', () => {
         return el;
     }
 
+    function abrirModal() {
+        modalBackdrop.classList.add('aberto');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function fecharModal() {
+        modalBackdrop.classList.remove('aberto');
+        document.body.style.overflow = '';
+        elementoSelecionadoId = null;
+    }
+
+    btnFecharX.addEventListener('click', fecharModal);
+    btnFecharRodape.addEventListener('click', fecharModal);
+    modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) fecharModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalBackdrop.classList.contains('aberto')) {
+            fecharModal();
+        }
+    });
+
+    async function obterDimensoesIcones(elementos) {
+        const urlsUnicas = [...new Set(elementos.map(e => e.icone).filter(Boolean))];
+        await Promise.all(urlsUnicas.map(src => {
+            if (dimensoesIconesCache.has(src)) return Promise.resolve();
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    dimensoesIconesCache.set(src, {
+                        w: img.naturalWidth || 32,
+                        h: img.naturalHeight || 32,
+                    });
+                    resolve();
+                };
+                img.onerror = () => {
+                    dimensoesIconesCache.set(src, { w: 32, h: 32 });
+                    resolve();
+                };
+                img.src = src;
+            });
+        }));
+    }
+
+    function calcularZoomInicial(larguraMapa) {
+        const larguraTela = window.innerWidth;
+        const larguraDisponivel = Math.max(280, canvasWrapper.clientWidth - 16);
+
+        if (larguraTela < 640) {
+            return 0.45; // Celular: equilíbrio entre visão geral e leitura
+        }
+        if (larguraTela < 1024) {
+            return 0.65; // Tablet
+        }
+        const proporcao = larguraDisponivel / larguraMapa;
+        return Math.min(0.95, Math.max(0.65, Math.round(proporcao * 20) / 20));
+    }
+
     function aplicarZoom(novoZoom) {
-        zoomAtual = Math.min(2.0, Math.max(0.25, Number(novoZoom.toFixed(2))));
+        zoomAtual = Math.min(2.0, Math.max(0.3, Number(novoZoom.toFixed(2))));
         btnZoomReset.textContent = `${Math.round(zoomAtual * 100)}%`;
 
         if (larguraOriginal > 0 && alturaOriginal > 0) {
@@ -254,21 +581,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function corStatus(el) {
-        if (el.status === 'maintenance') return '#7c3aed';
-        if (el.status === 'disabled') return '#6b7280';
+    function infoStatusNo(el) {
+        if (el.status === 'maintenance') return { texto: 'Manutenção', cor: '#7c3aed' };
+        if (el.status === 'disabled') return { texto: 'Inativo', cor: '#dc2626' };
         if (el.status === 'problem') {
-            if (el.severidade >= 4) return '#dc2626';
-            if (el.severidade === 3) return '#ea580c';
-            return '#f59e0b';
+            const principal = el.problemas && el.problemas[0] ? el.problemas[0].descricao : 'Alerta';
+            const resumo = principal.length > 26 ? principal.slice(0, 25) + '…' : principal;
+            return { texto: resumo, cor: '#dc2626' };
         }
-        return '#16a34a';
+        if (el.host) return { texto: 'OK', cor: '#009900' };
+        return null;
     }
 
     async function executarPing(hostid, btnEl, containerEl) {
         btnEl.disabled = true;
         btnEl.textContent = 'Pingando...';
-        containerEl.innerHTML = `<p style="font-size: 0.85rem; color: #6b7280; margin: 8px 0 0;">Executando teste ICMP via Zabbix...</p>`;
+        containerEl.innerHTML = `<p style="font-size: 0.85rem; color: #6b7280; margin: 10px 0 0;">Executando teste ICMP via Zabbix...</p>`;
 
         try {
             const url = `{% url 'mapa_rede_ping' %}?hostid=${encodeURIComponent(hostid)}`;
@@ -290,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (metricas.perda_pct !== undefined) extras.push(`Perda: <strong>${metricas.perda_pct}%</strong>`);
 
                 html += `
-                    <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem;">
+                    <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem;">
                         <span class="zbx-badge ${badgeClass}">${statusTxt}</span>
                         ${extras.join(' &bull; ')}
                     </div>
@@ -298,9 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (saida_terminal) {
-                html += `
-                    <pre style="margin-top: 10px; padding: 12px; background: #111827; color: #e5e7eb; border-radius: 8px; font-size: 0.8rem; overflow-x: auto; line-height: 1.45;">${saida_terminal}</pre>
-                `;
+                html += `<pre class="zbx-ping-terminal">${saida_terminal}</pre>`;
             }
 
             resultadosPingCache.set(hostid, html);
@@ -315,7 +641,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function renderizarDetalhes(el) {
+    function renderizarDetalhes(el, deveAbrirModal = true) {
         if (!el) return;
         elementoSelecionadoId = el.id;
 
@@ -328,42 +654,76 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const [textoStatus, classeBadge] = labelsStatus[el.status] || ['Desconhecido', 'zbx-badge-disabled'];
 
-        let html = `
-            <p style="margin: 0 0 8px; font-size: 1rem;"><strong>${el.label || 'Sem rótulo'}</strong></p>
-            <p style="margin: 0 0 14px;"><span class="zbx-badge ${classeBadge}">${textoStatus}</span></p>
-        `;
+        const tituloLimpo = (el.label || 'Equipamento').split('\n')[0];
+        modalTituloEl.textContent = tituloLimpo;
+        modalBadgeEl.innerHTML = `<span class="zbx-badge ${classeBadge}">${textoStatus}</span>`;
+
+        let html = '';
 
         if (el.host) {
             const pingAnterior = resultadosPingCache.get(el.host.hostid) || '';
+            const ipTexto = el.host.ip || 'Não informado';
             html += `
-                <p style="margin: 4px 0; font-size: 0.92rem;"><strong>Host Zabbix:</strong> ${el.host.nome}</p>
-                <p style="margin: 4px 0 12px; font-size: 0.92rem;"><strong>Endereço IP:</strong> ${el.host.ip || 'Não informado'}</p>
-                <div style="margin-bottom: 14px;">
-                    <button type="button" class="zabbix-btn" id="btn-testar-ping">Testar Ping</button>
+                <div class="zbx-info-grid">
+                    <div class="zbx-info-row">
+                        <span class="zbx-info-label">Host Zabbix:</span>
+                        <span class="zbx-info-value">${el.host.nome}</span>
+                    </div>
+                    <div class="zbx-info-row">
+                        <span class="zbx-info-label">Endereço IP:</span>
+                        <span class="zbx-info-value">
+                            <span>${ipTexto}</span>
+                            ${el.host.ip ? `<button type="button" class="zbx-copy-btn" id="btn-copiar-ip" data-ip="${el.host.ip}">Copiar</button>` : ''}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="zbx-ping-box">
+                    <button type="button" class="zabbix-btn zabbix-btn-primary" id="btn-testar-ping">
+                        Testar Ping
+                    </button>
                     <div id="resultado-ping">${pingAnterior}</div>
                 </div>
             `;
         }
 
         if (el.problemas && el.problemas.length > 0) {
-            html += `<strong style="font-size: 0.88rem;">Alertas ativos (${el.problemas.length}):</strong>`;
+            html += `<div style="margin-top: 6px;"><strong style="font-size: 0.88rem;">Alertas ativos (${el.problemas.length}):</strong>`;
             el.problemas.forEach(p => {
                 html += `<div class="zbx-alerta-item">${p.descricao}</div>`;
             });
+            html += `</div>`;
         } else if (el.host) {
-            html += `<p style="color: #16a34a; font-size: 0.88rem; margin: 0;">Nenhum incidente ativo neste equipamento.</p>`;
+            html += `<p style="color: #16a34a; font-size: 0.88rem; margin: 4px 0 0;">Nenhum incidente ativo neste equipamento.</p>`;
+        } else {
+            html += `<p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">Elemento informativo do mapa sem host vinculado.</p>`;
         }
 
         detalhesEl.innerHTML = html;
+
+        const btnCopiar = document.getElementById('btn-copiar-ip');
+        if (btnCopiar) {
+            btnCopiar.addEventListener('click', () => {
+                navigator.clipboard?.writeText(btnCopiar.dataset.ip);
+                btnCopiar.textContent = 'Copiado!';
+                setTimeout(() => { btnCopiar.textContent = 'Copiar'; }, 1800);
+            });
+        }
 
         const btnPing = document.getElementById('btn-testar-ping');
         const resPing = document.getElementById('resultado-ping');
         if (btnPing && resPing && el.host) {
             btnPing.addEventListener('click', () => executarPing(el.host.hostid, btnPing, resPing));
         }
+
+        if (deveAbrirModal) {
+            abrirModal();
+        }
     }
 
-    function renderizarMapa(mapa) {
+    async function renderizarMapa(mapa) {
+        await obterDimensoesIcones(mapa.elementos);
+
         larguraOriginal = mapa.largura;
         alturaOriginal = mapa.altura;
 
@@ -371,10 +731,7 @@ document.addEventListener('DOMContentLoaded', () => {
         svg.innerHTML = '';
 
         if (primeiraCarga) {
-            const larguraDisponivel = Math.max(300, canvasWrapper.clientWidth - 20);
-            const proporcaoTela = larguraDisponivel / larguraOriginal;
-            // Inicia ajustado à largura da tela (limitado entre 45% e 75% para evitar excesso de zoom)
-            zoomInicial = Math.min(0.75, Math.max(0.45, Math.round(proporcaoTela * 20) / 20));
+            zoomInicial = calcularZoomInicial(larguraOriginal);
             zoomAtual = zoomInicial;
             primeiraCarga = false;
         }
@@ -391,36 +748,47 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
         }
 
-        const mapaElementos = new Map(mapa.elementos.map(e => [e.id, e]));
+        const centrosElementos = new Map();
+        const mapaElementos = new Map();
+        mapa.elementos.forEach(e => {
+            const dim = dimensoesIconesCache.get(e.icone) || { w: 32, h: 32 };
+            centrosElementos.set(e.id, {
+                cx: Math.round(e.x + dim.w / 2),
+                cy: Math.round(e.y + dim.h / 2),
+                w: dim.w,
+                h: dim.h,
+            });
+            mapaElementos.set(e.id, e);
+        });
 
+        // 1. Camada de linhas (enlaces)
         const grupoLinks = criarSvgEl('g', { id: 'camada-links' });
         mapa.links.forEach(lk => {
-            const orig = mapaElementos.get(lk.origem);
-            const dest = mapaElementos.get(lk.destino);
+            const orig = centrosElementos.get(lk.origem);
+            const dest = centrosElementos.get(lk.destino);
             if (!orig || !dest) return;
 
-            const x1 = orig.x + ICON_SIZE / 2;
-            const y1 = orig.y + ICON_SIZE / 2;
-            const x2 = dest.x + ICON_SIZE / 2;
-            const y2 = dest.y + ICON_SIZE / 2;
-
+            const ehReta = orig.cx === dest.cx || orig.cy === dest.cy;
             const attrsLinha = {
-                x1, y1, x2, y2,
+                x1: orig.cx,
+                y1: orig.cy,
+                x2: dest.cx,
+                y2: dest.cy,
                 stroke: lk.cor,
-                'stroke-width': lk.drawtype === '2' || lk.em_alerta ? '3.5' : '2',
+                'stroke-width': lk.drawtype === '2' || lk.em_alerta ? '2.5' : '1.5',
             };
 
-            if (lk.drawtype === '3') attrsLinha['stroke-dasharray'] = '3,4';
-            if (lk.drawtype === '4') attrsLinha['stroke-dasharray'] = '8,5';
+            if (ehReta) attrsLinha['shape-rendering'] = 'crispEdges';
+            if (lk.drawtype === '3') attrsLinha['stroke-dasharray'] = '3,3';
+            if (lk.drawtype === '4') attrsLinha['stroke-dasharray'] = '6,4';
 
             grupoLinks.appendChild(criarSvgEl('line', attrsLinha));
 
             if (lk.label) {
                 const textoLink = criarSvgEl('text', {
-                    x: (x1 + x2) / 2,
-                    y: (y1 + y2) / 2 - 4,
+                    x: Math.round((orig.cx + dest.cx) / 2),
+                    y: Math.round((orig.cy + dest.cy) / 2) - 4,
                     class: 'node-label',
-                    style: 'font-size: 11px;',
                 });
                 textoLink.textContent = lk.label;
                 grupoLinks.appendChild(textoLink);
@@ -428,63 +796,99 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         svg.appendChild(grupoLinks);
 
+        // 2. Camada de equipamentos e rótulos
         const grupoNos = criarSvgEl('g', { id: 'camada-nos' });
         mapa.elementos.forEach(el => {
             const g = criarSvgEl('g', { class: 'node-group' });
-            const cx = el.x + ICON_SIZE / 2;
-            const cy = el.y + ICON_SIZE / 2;
+            const info = centrosElementos.get(el.id);
 
-            if (el.tipo !== '4') {
-                g.appendChild(criarSvgEl('circle', {
-                    cx,
-                    cy,
-                    r: ICON_SIZE / 2 + 5,
-                    fill: el.status === 'problem' ? 'rgba(220, 38, 38, 0.14)' : 'rgba(255, 255, 255, 0.85)',
-                    stroke: corStatus(el),
-                    'stroke-width': el.status === 'problem' ? '3' : '1.8',
-                    class: 'node-halo',
-                }));
-            }
+            g.appendChild(criarSvgEl('rect', {
+                x: el.x - 4,
+                y: el.y - 4,
+                width: info.w + 8,
+                height: info.h + 8,
+                rx: 6,
+                fill: 'rgba(59, 130, 246, 0.08)',
+                stroke: '#3b82f6',
+                'stroke-width': '1',
+                class: 'node-hover-box',
+            }));
 
             if (el.icone) {
                 g.appendChild(criarSvgEl('image', {
                     href: el.icone,
                     x: el.x,
                     y: el.y,
-                    width: ICON_SIZE,
-                    height: ICON_SIZE,
+                    width: info.w,
+                    height: info.h,
                 }));
             } else {
                 g.appendChild(criarSvgEl('rect', {
                     x: el.x,
                     y: el.y,
-                    width: ICON_SIZE,
-                    height: ICON_SIZE,
-                    rx: 8,
+                    width: info.w,
+                    height: info.h,
+                    rx: 6,
                     fill: '#e5e7eb',
                 }));
             }
 
+            let yTextoAtual = el.y + info.h + 13;
+
             if (el.label) {
                 const linhas = el.label.split('\n');
-                linhas.forEach((linha, idx) => {
+                linhas.forEach(linha => {
+                    const larguraAprox = linha.length * 6.1 + 6;
+                    g.appendChild(criarSvgEl('rect', {
+                        x: info.cx - larguraAprox / 2,
+                        y: yTextoAtual - 10,
+                        width: larguraAprox,
+                        height: 13,
+                        fill: 'rgba(255, 255, 255, 0.88)',
+                        rx: 2,
+                    }));
+
                     const textEl = criarSvgEl('text', {
-                        x: cx,
-                        y: el.y + ICON_SIZE + 17 + (idx * 14),
+                        x: info.cx,
+                        y: yTextoAtual,
                         class: 'node-label',
                     });
                     textEl.textContent = linha;
                     g.appendChild(textEl);
+                    yTextoAtual += 13;
                 });
             }
 
-            g.addEventListener('click', () => renderizarDetalhes(el));
+            const statusInfo = infoStatusNo(el);
+            if (statusInfo) {
+                const larguraStatus = statusInfo.texto.length * 6.4 + 6;
+                g.appendChild(criarSvgEl('rect', {
+                    x: info.cx - larguraStatus / 2,
+                    y: yTextoAtual - 10,
+                    width: larguraStatus,
+                    height: 13,
+                    fill: 'rgba(255, 255, 255, 0.88)',
+                    rx: 2,
+                }));
+
+                const statusTextEl = criarSvgEl('text', {
+                    x: info.cx,
+                    y: yTextoAtual,
+                    class: 'node-status-text',
+                    fill: statusInfo.cor,
+                });
+                statusTextEl.textContent = statusInfo.texto;
+                g.appendChild(statusTextEl);
+            }
+
+            g.addEventListener('click', () => renderizarDetalhes(el, true));
             grupoNos.appendChild(g);
         });
         svg.appendChild(grupoNos);
 
-        if (elementoSelecionadoId && mapaElementos.has(elementoSelecionadoId)) {
-            renderizarDetalhes(mapaElementos.get(elementoSelecionadoId));
+        // Atualiza dados silenciosamente apenas se o modal já estiver aberto
+        if (elementoSelecionadoId && modalBackdrop.classList.contains('aberto') && mapaElementos.has(elementoSelecionadoId)) {
+            renderizarDetalhes(mapaElementos.get(elementoSelecionadoId), false);
         }
     }
 
@@ -499,7 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             erroBanner.style.display = 'none';
-            renderizarMapa(json.mapa);
+            await renderizarMapa(json.mapa);
 
             const agora = new Date().toLocaleTimeString('pt-BR');
             statusEl.textContent = `Atualizado às ${agora}`;
@@ -509,6 +913,15 @@ document.addEventListener('DOMContentLoaded', () => {
             statusEl.textContent = 'Falha na atualização';
         }
     }
+
+    // Zoom com Ctrl + Scroll do mouse no desktop
+    canvasWrapper.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.1 : -0.1;
+            aplicarZoom(zoomAtual + delta);
+        }
+    }, { passive: false });
 
     document.getElementById('btn-zoom-in').addEventListener('click', () => aplicarZoom(zoomAtual + 0.1));
     document.getElementById('btn-zoom-out').addEventListener('click', () => aplicarZoom(zoomAtual - 0.1));
