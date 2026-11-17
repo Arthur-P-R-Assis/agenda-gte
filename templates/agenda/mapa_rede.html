@@ -1036,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 html += `
                     <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.88rem;">
                         ${badgeHtml}
-                        ${extras.join(' &bull; ')}
+                        <span style="white-space: nowrap;">${extras.join(' &bull; ')}</span>
                     </div>
                 `;
             }

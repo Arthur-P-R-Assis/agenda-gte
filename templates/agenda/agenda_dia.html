@@ -140,6 +140,10 @@
             margin-top: 6px; padding-top: 10px; border-top: 1px solid #e5e7eb;
         }
         .table-gte td:not([data-label])::before { display: none; }
+        /* A regra "tr:last-child td" (acima) usa space-between e empurrava os
+           botões da ÚLTIMA linha para a esquerda: aqui força sempre à direita. */
+        .table-gte tr:last-child td:not([data-label]) { justify-content: flex-end; }
+        .table-gte td:not([data-label]) .acoes { margin-left: auto; }
     }
 </style>
 {% endblock %}
