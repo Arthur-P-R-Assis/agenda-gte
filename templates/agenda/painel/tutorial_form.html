@@ -5,411 +5,809 @@
 
 {% block extra_css %}
 <style>
-    .editor-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-    .sub-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
-    .step-card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #1e3a8a; border-radius: 14px; padding: 16px; }
-    .stage-card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #047857; border-radius: 14px; padding: 16px; }
-    .opt-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
-    .opt-row.is-correct { background: #f0fdf4; border-color: #86efac; }
-    .icon-chip { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; transition: all .15s; }
-    .icon-chip:hover { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; }
-    .mini-label { font-size: .75rem; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
-
-    /* ---------- Retoques visuais gerais ---------- */
-    .step-card, .stage-card { box-shadow: 0 1px 3px rgba(15, 23, 42, .05); }
-    #formTutorialModulo .form-control:focus,
-    #formTutorialModulo .form-select:focus {
-        border-color: #1d4ed8;
-        box-shadow: 0 0 0 3px rgba(29, 78, 216, .12);
-    }
-    /* gutters compactos nas linhas densas geradas pelo JS (g-1.5 não existe no Bootstrap) */
-    .stage-card .row.g-1\.5 { --bs-gutter-x: .5rem; --bs-gutter-y: .4rem; }
-    .stage-card .row.g-1\.5 > * { margin-top: var(--bs-gutter-y); }
-    .table-responsive td .form-control,
-    .table-responsive td .form-select { min-width: 130px; }
-    .step-card .btn-sm, .stage-card .btn-sm { min-height: 32px; }
-    #textareaJsonBruto { line-height: 1.5; tab-size: 2; }
-
-    /* ---------- Cabeçalho da página ---------- */
-    .form-head h1 { line-height: 1.25; word-break: break-word; }
-
-    /* ---------- Abas com rolagem horizontal ---------- */
-    .editor-tabs-scroll {
-        overflow-x: auto; overflow-y: hidden; margin-bottom: 1.25rem;
-        border-bottom: 1px solid #dee2e6;
-        scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;
-    }
-    .editor-tabs-scroll::-webkit-scrollbar { display: none; }
-    .editor-tabs-scroll .nav-tabs { flex-wrap: nowrap; min-width: max-content; border-bottom: 0; margin-bottom: 0 !important; }
-    .editor-tabs-scroll .nav-link { white-space: nowrap; padding: .6rem .9rem; font-size: .88rem; }
-
-    /* ---------- Barra de ações ---------- */
-    .form-actions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .form-actions-bar > div { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    /* ---------- Tablet e abaixo ---------- */
-    @media (max-width: 767.98px) {
-        .form-head h1 { font-size: 1.3rem !important; }
-        .form-head > div:first-child { flex: 1 1 100%; min-width: 0; }
-        .form-head > a.btn { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-
-        .editor-card { padding: 14px; border-radius: 12px; }
-        .step-card, .stage-card { padding: 12px; border-radius: 12px; }
-        .sub-box { padding: 10px; }
-        .editor-tabs-scroll .nav-item.ms-auto { margin-left: 0 !important; }
-
-        /* evita zoom automático do iOS ao focar campos */
-        #formTutorialModulo .form-control,
-        #formTutorialModulo .form-select { font-size: 16px; }
-        #formTutorialModulo #textareaJsonBruto { font-size: 13px; }
-
-        /* linhas densas (indicadores, campos, barras, itens, terminal): empilham no celular */
-        .stage-card .row.g-1\.5 > .col-2,
-        .stage-card .row.g-1\.5 > .col-3 { flex: 0 0 auto; width: 50%; }
-        .stage-card .row.g-1\.5 > .col-4,
-        .stage-card .row.g-1\.5 > .col-5,
-        .stage-card .row.g-1\.5 > .col-6,
-        .stage-card .row.g-1\.5 > .col-7,
-        .stage-card .row.g-1\.5 > .col-8,
-        .stage-card .row.g-1\.5 > .col-9 { flex: 0 0 auto; width: 100%; }
-
-        /* linhas com botão de remover: o botão fica no canto superior direito */
-        .stage-card .row.g-1\.5:has(> .col-1) {
-            position: relative; padding: 0 40px 10px 0; margin-bottom: 10px !important;
-            border-bottom: 1px dashed #cbd5e1;
-        }
-        .stage-card .row.g-1\.5:has(> .col-1):last-child { border-bottom: 0; margin-bottom: 0 !important; }
-        .stage-card .row.g-1\.5 > .col-1 {
-            position: absolute; top: 0; right: 0; width: 36px; flex: none; padding: 0; margin-top: 0;
-        }
-        .stage-card .row.g-1\.5 > .col-1 .btn { width: 36px; height: 36px; padding: 0; }
-
-        .opt-row { padding: 10px; }
-        .stage-card .d-flex.flex-wrap.gap-2 > .btn { flex: 1 1 100%; text-align: left; }
-    }
-
-    /* ---------- Celular ---------- */
-    @media (max-width: 575.98px) {
-        .form-actions-bar {
-            position: sticky; bottom: 0; z-index: 30;
-            flex-direction: column-reverse; align-items: stretch;
-            margin: 16px -4px 0; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom));
-            border-radius: 14px 14px 0 0; box-shadow: 0 -6px 18px rgba(15, 23, 42, .1);
-        }
-        .form-actions-bar > div { flex-direction: column-reverse; width: 100%; }
-        .form-actions-bar .btn,
-        .form-actions-bar .btn-primary-gte,
-        .form-actions-bar a.btn {
-            width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
-        }
-        .json-actions { width: 100%; }
-        .json-actions .btn { flex: 1 1 100%; min-height: 40px; }
-    }
-
-    /* =====================================================
-       Paleta azul padrão do sistema (mesma do Painel Admin)
-       ===================================================== */
     :root {
-        --gte-blue: #1e3a8a;      /* azul principal */
-        --gte-blue-600: #1d4ed8;  /* azul de destaque / foco */
+        --gte-blue: #1e3a8a;
+        --gte-blue-600: #1d4ed8;
         --gte-blue-200: #bfdbfe;
         --gte-blue-100: #dbeafe;
         --gte-blue-50: #eff6ff;
     }
 
-    /* Cards: guia em azul principal, simulador em azul de destaque */
-    .step-card  { border-left-color: var(--gte-blue); }
-    .stage-card { border-left-color: var(--gte-blue-600); }
-    .editor-card h5 { color: #0f172a; }
-    .editor-card h5 > .bi { color: var(--gte-blue-600) !important; }
-
-    /* Abas */
-    .editor-tabs-scroll .nav-link { color: #475569 !important; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; margin-bottom: -1px; }
-    .editor-tabs-scroll .nav-link:hover { color: var(--gte-blue) !important; background: var(--gte-blue-50); }
-    .editor-tabs-scroll .nav-link.active { color: var(--gte-blue) !important; background: transparent; border-bottom-color: var(--gte-blue-600); }
-    .editor-tabs-scroll .nav-link.text-muted:not(.active) { color: #94a3b8 !important; }
-
-    /* Badges e botões: troca o azul/verde padrão do Bootstrap pelo azul do sistema */
-    #formTutorialModulo .badge.bg-primary,
-    #formTutorialModulo .badge.bg-success { background-color: var(--gte-blue) !important; color: #fff; }
-    #formTutorialModulo .stage-card .badge.bg-success { background-color: var(--gte-blue-600) !important; }
-    #formTutorialModulo .badge.bg-primary-subtle { background-color: var(--gte-blue-100) !important; color: var(--gte-blue) !important; }
-    #formTutorialModulo .text-primary, .form-head .text-primary { color: var(--gte-blue-600) !important; }
-    #formTutorialModulo .border-primary, #formTutorialModulo .border-primary-subtle { border-color: var(--gte-blue-200) !important; }
-
-    .btn-outline-primary { --bs-btn-color: var(--gte-blue); --bs-btn-border-color: var(--gte-blue-200);
-        --bs-btn-hover-bg: var(--gte-blue); --bs-btn-hover-border-color: var(--gte-blue); --bs-btn-hover-color: #fff;
-        --bs-btn-active-bg: var(--gte-blue); --bs-btn-active-border-color: var(--gte-blue); --bs-btn-active-color: #fff; }
-    .btn-outline-success { --bs-btn-color: var(--gte-blue-600); --bs-btn-border-color: var(--gte-blue-200);
-        --bs-btn-hover-bg: var(--gte-blue-600); --bs-btn-hover-border-color: var(--gte-blue-600); --bs-btn-hover-color: #fff;
-        --bs-btn-active-bg: var(--gte-blue-600); --bs-btn-active-border-color: var(--gte-blue-600); --bs-btn-active-color: #fff; }
-    #formTutorialModulo .btn-primary,
-    #formTutorialModulo .btn-info { --bs-btn-bg: var(--gte-blue); --bs-btn-border-color: var(--gte-blue); --bs-btn-color: #fff;
-        --bs-btn-hover-bg: var(--gte-blue-600); --bs-btn-hover-border-color: var(--gte-blue-600); --bs-btn-hover-color: #fff;
-        --bs-btn-active-bg: var(--gte-blue-600); --bs-btn-active-border-color: var(--gte-blue-600); --bs-btn-active-color: #fff; }
-    #formTutorialModulo .btn-info { --bs-btn-bg: var(--gte-blue-600); --bs-btn-border-color: var(--gte-blue-600); }
-
-    .form-check-input:checked { background-color: var(--gte-blue-600); border-color: var(--gte-blue-600); }
-    .form-check-input:focus { border-color: var(--gte-blue-600); box-shadow: 0 0 0 3px rgba(29, 78, 216, .15); }
-    .icon-chip:hover { border-color: var(--gte-blue-600); background: var(--gte-blue-50); color: var(--gte-blue-600); }
-    .input-group-text.bg-blue-50 { background: var(--gte-blue-50) !important; color: var(--gte-blue) !important; border-color: #cbd5e1; }
-
-    /* Bloco de contexto dos sub-boxes e cabeçalho do editor */
-    .sub-box { background: #f8fafc; }
-    .sub-box.border-primary, .sub-box.border-primary-subtle { background: var(--gte-blue-50); }
-
-    /* Estado vazio (nenhum passo / etapa ainda) */
-    .empty-state {
-        text-align: center; padding: 28px 16px; border: 2px dashed var(--gte-blue-200);
-        border-radius: 14px; background: var(--gte-blue-50); color: #475569;
+    .editor-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, .03);
     }
-    .empty-state .bi { font-size: 1.8rem; color: var(--gte-blue-600); display: block; margin-bottom: 6px; }
-    .empty-state strong { display: block; color: var(--gte-blue); margin-bottom: 2px; }
-    .empty-state p { font-size: .82rem; margin: 0 0 12px; }
+
+    .section-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .section-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--gte-blue-50);
+        color: var(--gte-blue);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .mini-label {
+        font-size: .78rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 5px;
+        display: block;
+    }
+    .field-hint {
+        font-size: .73rem;
+        color: #64748b;
+        margin-top: 4px;
+        display: block;
+    }
+
+    .sub-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px;
+    }
+    .sub-box.is-blue {
+        background: var(--gte-blue-50);
+        border-color: var(--gte-blue-200);
+    }
+
+    /* Cards recolhíveis de Passo e Etapa */
+    .builder-card {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid var(--gte-blue);
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+        overflow: hidden;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .builder-card.is-sim {
+        border-left-color: var(--gte-blue-600);
+    }
+    .builder-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        cursor: pointer;
+        user-select: none;
+    }
+    .builder-card.is-collapsed .builder-card-head {
+        border-bottom: 0;
+    }
+    .builder-card-body {
+        padding: 16px;
+    }
+    .builder-card.is-collapsed .builder-card-body {
+        display: none;
+    }
+
+    /* Alternativas do Simulador */
+    .opt-card {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        padding: 14px;
+        transition: border-color .15s, background-color .15s;
+    }
+    .opt-card.is-correct {
+        border-color: #4ade80;
+        background: #f0fdf4;
+    }
+    .opt-card.is-wrong {
+        border-color: #e2e8f0;
+        background: #fafafa;
+    }
+    .opt-status-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: .78rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+        transition: all .15s;
+    }
+    .opt-card.is-correct .opt-status-toggle {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #fff;
+    }
+    .opt-reaction-box {
+        background: #fff;
+        border: 1px solid #bbf7d0;
+        border-left: 3px solid #16a34a;
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+
+    /* Seletor visual de ícones */
+    .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 6px;
+    }
+    .icon-option-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        color: #334155;
+        font-size: .76rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-align: left;
+        transition: all .15s;
+    }
+    .icon-option-btn:hover {
+        border-color: var(--gte-blue-600);
+        background: var(--gte-blue-50);
+        color: var(--gte-blue);
+    }
+    .icon-option-btn.active {
+        border-color: var(--gte-blue-600);
+        background: var(--gte-blue-50);
+        color: var(--gte-blue);
+        font-weight: 700;
+        box-shadow: 0 0 0 2px rgba(29, 78, 216, .12);
+    }
+
+    /* Canal rápido */
+    .channel-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+        font-size: .75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .15s;
+    }
+    .channel-pill-btn:hover {
+        border-color: var(--gte-blue-600);
+        background: var(--gte-blue-50);
+        color: var(--gte-blue);
+    }
+
+    /* Abas / Etapas de Criação */
+    .stepper-tabs-wrap {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 6px;
+        margin-bottom: 18px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .stepper-tabs-wrap::-webkit-scrollbar { display: none; }
+    .stepper-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: max-content;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .stepper-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 10px;
+        border: 0;
+        background: transparent;
+        color: #475569;
+        font-size: .85rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all .15s;
+    }
+    .stepper-tab-btn:hover {
+        background: #f8fafc;
+        color: var(--gte-blue);
+    }
+    .stepper-tab-btn.active {
+        background: var(--gte-blue-50);
+        color: var(--gte-blue);
+    }
+    .step-num-pill {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .74rem;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: #475569;
+    }
+    .stepper-tab-btn.active .step-num-pill {
+        background: var(--gte-blue);
+        color: #fff;
+    }
+
+    /* Prévia do Card */
+    .preview-module-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-top: 4px solid var(--gte-blue);
+        border-radius: 14px;
+        padding: 16px;
+    }
+
+    /* Estado vazio */
+    .empty-state {
+        text-align: center;
+        padding: 32px 16px;
+        border: 2px dashed var(--gte-blue-200);
+        border-radius: 14px;
+        background: var(--gte-blue-50);
+        color: #475569;
+    }
+    .empty-state .bi {
+        font-size: 2rem;
+        color: var(--gte-blue-600);
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    /* Foco e cores padrão GTE */
+    #formTutorialModulo .form-control:focus,
+    #formTutorialModulo .form-select:focus {
+        border-color: var(--gte-blue-600);
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, .12);
+    }
+    .form-check-input:checked {
+        background-color: var(--gte-blue-600);
+        border-color: var(--gte-blue-600);
+    }
+    .btn-outline-primary {
+        --bs-btn-color: var(--gte-blue);
+        --bs-btn-border-color: var(--gte-blue-200);
+        --bs-btn-hover-bg: var(--gte-blue);
+        --bs-btn-hover-border-color: var(--gte-blue);
+        --bs-btn-hover-color: #fff;
+    }
+
+    /* Gutters compactos dos artefatos */
+    .builder-card .row.g-1\.5 { --bs-gutter-x: .5rem; --bs-gutter-y: .4rem; }
+    .builder-card .row.g-1\.5 > * { margin-top: var(--bs-gutter-y); }
+
+    /* Barra de ações */
+    .form-actions-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .form-actions-bar > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    @media (max-width: 767.98px) {
+        .editor-card { padding: 15px; border-radius: 12px; }
+        .builder-card-body { padding: 12px; }
+        #formTutorialModulo .form-control,
+        #formTutorialModulo .form-select { font-size: 16px; }
+        #formTutorialModulo #textareaJsonBruto { font-size: 13px; }
+
+        .builder-card .row.g-1\.5 > .col-2,
+        .builder-card .row.g-1\.5 > .col-3 { flex: 0 0 auto; width: 50%; }
+        .builder-card .row.g-1\.5 > .col-4,
+        .builder-card .row.g-1\.5 > .col-5,
+        .builder-card .row.g-1\.5 > .col-6,
+        .builder-card .row.g-1\.5 > .col-7,
+        .builder-card .row.g-1\.5 > .col-8,
+        .builder-card .row.g-1\.5 > .col-9 { flex: 0 0 auto; width: 100%; }
+
+        .builder-card .row.g-1\.5:has(> .col-1) {
+            position: relative;
+            padding: 0 40px 10px 0;
+            margin-bottom: 10px !important;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+        .builder-card .row.g-1\.5:has(> .col-1):last-child { border-bottom: 0; margin-bottom: 0 !important; }
+        .builder-card .row.g-1\.5 > .col-1 {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 36px;
+            flex: none;
+            padding: 0;
+            margin-top: 0;
+        }
+        .builder-card .row.g-1\.5 > .col-1 .btn { width: 36px; height: 36px; padding: 0; }
+    }
+
+    @media (max-width: 575.98px) {
+        .form-actions-bar {
+            position: sticky;
+            bottom: 0;
+            z-index: 30;
+            flex-direction: column-reverse;
+            align-items: stretch;
+            margin: 16px -4px 0;
+            padding: 12px;
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            border-radius: 14px 14px 0 0;
+            box-shadow: 0 -6px 18px rgba(15, 23, 42, .1);
+        }
+        .form-actions-bar > div { flex-direction: column-reverse; width: 100%; }
+        .form-actions-bar .btn,
+        .form-actions-bar .btn-primary-gte,
+        .form-actions-bar a.btn {
+            width: 100%;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="max-w-5xl mx-auto pb-16">
-    <div class="form-head d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <!-- Cabeçalho -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <a href="{% url 'painel_admin' %}#tutoriais" class="text-decoration-none text-sm font-semibold text-primary d-inline-flex align-items-center gap-1 mb-1">
+            <a href="{% url 'painel_admin' %}#tutoriais" class="text-decoration-none text-sm font-semibold text-blue-800 d-inline-flex align-items-center gap-1 mb-1">
                 <i class="bi bi-arrow-left"></i> Voltar ao Painel Admin
             </a>
             <h1 class="text-2xl font-bold text-gray-900 mb-0">
                 {% if modo == 'editar' %}Editar Módulo: {{ modulo.titulo }}{% else %}Criar Novo Módulo de Tutorial{% endif %}
             </h1>
+            <p class="text-xs text-gray-500 mt-1 mb-0">
+                Preencha as 3 etapas abaixo para montar a página de leitura e o simulador prático deste procedimento.
+            </p>
         </div>
         {% if modulo %}
         <a href="{% url 'tutorial_detalhe' modulo.slug %}" target="_blank" class="btn btn-outline-primary rounded-xl text-sm font-semibold">
-            <i class="bi bi-eye me-1"></i> Abrir no Site
+            <i class="bi bi-box-arrow-up-right me-1"></i> Abrir no Site
         </a>
         {% endif %}
     </div>
 
-    <form method="POST" id="formTutorialModulo">
+    <!-- Alerta amigável de validação -->
+    <div id="alertaValidacaoForm" class="alert alert-danger d-none rounded-xl text-sm mb-3" role="alert">
+        <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-exclamation-triangle-fill mt-0.5"></i>
+            <div id="alertaValidacaoTexto"></div>
+        </div>
+    </div>
+
+    <form method="POST" id="formTutorialModulo" novalidate>
         {% csrf_token %}
         <input type="hidden" name="guia_json" id="guia_json">
         <input type="hidden" name="simulador_json" id="simulador_json">
 
-        <div class="editor-tabs-scroll">
-        <ul class="nav nav-tabs" id="editorTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active font-semibold" id="tab-info-btn" data-bs-toggle="tab" data-bs-target="#tab-info" type="button" role="tab">
-                    <i class="bi bi-card-heading me-1"></i> 1. Informações Gerais
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link font-semibold" id="tab-guia-btn" data-bs-toggle="tab" data-bs-target="#tab-guia" type="button" role="tab">
-                    <i class="bi bi-book me-1"></i> 2. Guia Passo a Passo (<span id="badgeCountPassos">0</span>)
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link font-semibold" id="tab-sim-btn" data-bs-toggle="tab" data-bs-target="#tab-sim" type="button" role="tab">
-                    <i class="bi bi-controller me-1"></i> 3. Simulador Interativo (<span id="badgeCountEtapas">0</span>)
-                </button>
-            </li>
-            <li class="nav-item ms-auto" role="presentation">
-                <button class="nav-link font-semibold text-muted" id="tab-json-btn" data-bs-toggle="tab" data-bs-target="#tab-json" type="button" role="tab" onclick="sincronizarPainelJson()">
-                    <i class="bi bi-code-slash me-1"></i> Importar / Exportar JSON
-                </button>
-            </li>
-        </ul>
+        <!-- Navegação por Etapas -->
+        <div class="stepper-tabs-wrap">
+            <ul class="stepper-tabs" id="editorTabs" role="tablist">
+                <li role="presentation">
+                    <button class="stepper-tab-btn active" id="tab-info-btn" data-bs-toggle="tab" data-bs-target="#tab-info" type="button" role="tab">
+                        <span class="step-num-pill">1</span>
+                        <span>Informações Gerais</span>
+                    </button>
+                </li>
+                <li role="presentation">
+                    <button class="stepper-tab-btn" id="tab-guia-btn" data-bs-toggle="tab" data-bs-target="#tab-guia" type="button" role="tab">
+                        <span class="step-num-pill">2</span>
+                        <span>Guia Passo a Passo</span>
+                        <span class="badge bg-blue-100 text-blue-900 rounded-pill" id="badgeCountPassos">0</span>
+                    </button>
+                </li>
+                <li role="presentation">
+                    <button class="stepper-tab-btn" id="tab-sim-btn" data-bs-toggle="tab" data-bs-target="#tab-sim" type="button" role="tab">
+                        <span class="step-num-pill">3</span>
+                        <span>Simulador Interativo</span>
+                        <span class="badge bg-blue-100 text-blue-900 rounded-pill" id="badgeCountEtapas">0</span>
+                    </button>
+                </li>
+                <li class="ms-auto" role="presentation">
+                    <button class="stepper-tab-btn text-muted" id="tab-json-btn" data-bs-toggle="tab" data-bs-target="#tab-json" type="button" role="tab" onclick="sincronizarPainelJson()">
+                        <i class="bi bi-code-slash"></i>
+                        <span>JSON</span>
+                    </button>
+                </li>
+            </ul>
         </div>
 
         <div class="tab-content">
-            <!-- ABA 1: INFORMAÇÕES GERAIS -->
+            <!-- =============================================================== -->
+            <!-- ABA 1: INFORMAÇÕES GERAIS                                       -->
+            <!-- =============================================================== -->
             <div class="tab-pane fade show active" id="tab-info" role="tabpanel">
-                <div class="editor-card space-y-4">
-                    <div class="row g-3">
-                        <div class="col-md-2">
-                            <label class="mini-label">Número *</label>
-                            <input type="number" name="numero" class="form-control" min="1" value="{{ proximo_num }}" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="mini-label">Título do Módulo *</label>
-                            <input type="text" name="titulo" id="inpTitulo" class="form-control"
-                                   value="{{ modulo.titulo|default:'' }}" placeholder="Ex: Fluxo Completo GLPI e Visitas" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Slug (URL amigável)</label>
-                            <input type="text" name="slug" id="inpSlug" class="form-control font-mono text-xs"
-                                   value="{{ modulo.slug|default:'' }}" placeholder="gerado-automaticamente">
-                        </div>
-                    </div>
+                <div class="row g-4">
+                    <div class="col-lg-8 space-y-4">
+                        <div class="editor-card space-y-4">
+                            <div class="section-header">
+                                <span class="section-icon"><i class="bi bi-card-text"></i></span>
+                                <div>
+                                    <h5 class="font-bold text-base mb-0">Identificação do Módulo</h5>
+                                    <span class="text-xs text-gray-500">Nome, categoria e resumo que aparecem para a equipe na página de Tutoriais.</span>
+                                </div>
+                            </div>
 
-                    <div>
-                        <label class="mini-label">Subtítulo (aparece no topo do módulo)</label>
-                        <input type="text" name="subtitulo" class="form-control"
-                               value="{{ modulo.subtitulo|default:'' }}" placeholder="Descrição curta do que o servidor vai aprender">
-                    </div>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="mini-label" for="inpTitulo">Título do Módulo *</label>
+                                    <input type="text" name="titulo" id="inpTitulo" class="form-control"
+                                           value="{{ modulo.titulo|default:'' }}"
+                                           placeholder="Ex: Triagem e Atendimento no GLPI" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="mini-label" for="selCategoria">Categoria *</label>
+                                    <select name="categoria" id="selCategoria" class="form-select" required>
+                                        {% for cat in categorias %}
+                                        <option value="{{ cat.pk }}" {% if modulo and modulo.categoria_id == cat.pk %}selected{% endif %}>{{ cat.nome }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
 
-                    <div>
-                        <label class="mini-label">Resumo do Card (aparece na grade inicial de tutoriais)</label>
-                        <textarea name="resumo" class="form-control" rows="2" placeholder="Texto resumido exibido no cartão do módulo...">{{ modulo.resumo|default:'' }}</textarea>
-                    </div>
+                            <div>
+                                <label class="mini-label" for="inpSubtitulo">Subtítulo</label>
+                                <input type="text" name="subtitulo" id="inpSubtitulo" class="form-control"
+                                       value="{{ modulo.subtitulo|default:'' }}"
+                                       placeholder="Frase curta explicando o que o servidor vai aprender">
+                            </div>
 
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="mini-label">Categoria *</label>
-                            <select name="categoria" class="form-select" required>
-                                {% for cat in categorias %}
-                                <option value="{{ cat.pk }}" {% if modulo and modulo.categoria_id == cat.pk %}selected{% endif %}>{{ cat.nome }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Nível</label>
-                            <input type="text" name="nivel" list="listaNiveis" class="form-control"
-                                   value="{{ modulo.nivel|default:'Nível 1 • Triagem e Rotina' }}">
-                            <datalist id="listaNiveis">
-                                <option value="Nível 1 • Triagem e Rotina">
-                                <option value="Nível 2 • Suporte Técnico">
-                                <option value="Nível 3 • Crítico / Alta Complexidade">
-                            </datalist>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Tempo Estimado</label>
-                            <input type="text" name="tempo_estimado" class="form-control"
-                                   value="{{ modulo.tempo_estimado|default:'20 min' }}" placeholder="Ex: 25 min">
-                        </div>
-                    </div>
+                            <div>
+                                <label class="mini-label" for="inpResumo">Resumo do Card</label>
+                                <textarea name="resumo" id="inpResumo" class="form-control" rows="2"
+                                          placeholder="Resumo breve exibido no cartão da lista inicial...">{{ modulo.resumo|default:'' }}</textarea>
+                            </div>
 
-                    <div class="row g-3 align-items-end">
-                        <div class="col-md-5">
-                            <label class="mini-label">Ícone Bootstrap (<a href="https://icons.getbootstrap.com/" target="_blank">ver lista</a>)</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-blue-50 text-blue-900"><i id="previewIconeMod" class="bi {{ modulo.icone|default:'bi-journal-bookmark' }}"></i></span>
-                                <input type="text" name="icone" id="inpIconeMod" class="form-control font-mono text-sm"
-                                       value="{{ modulo.icone|default:'bi-journal-bookmark' }}"
-                                       oninput="document.getElementById('previewIconeMod').className = 'bi ' + (this.value || 'bi-journal-bookmark')">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="mini-label" for="inpNivel">Nível de Complexidade</label>
+                                    <input type="text" name="nivel" id="inpNivel" list="listaNiveis" class="form-control"
+                                           value="{{ modulo.nivel|default:'Nível 1 • Triagem e Rotina' }}"
+                                           placeholder="Escolha ou digite o nível">
+                                    <datalist id="listaNiveis">
+                                        <option value="Nível 1 • Triagem e Rotina">
+                                        <option value="Nível 2 • Suporte Técnico">
+                                        <option value="Nível 3 • Crítico / Alta Complexidade">
+                                    </datalist>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="mini-label" for="inpTempo">Tempo Estimado de Leitura/Prática</label>
+                                    <input type="text" name="tempo_estimado" id="inpTempo" class="form-control"
+                                           value="{{ modulo.tempo_estimado|default:'20 min' }}"
+                                           placeholder="Ex: 20 min">
+                                </div>
+                            </div>
+
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-7">
+                                    <label class="mini-label" for="inpTags">Palavras-chave de Busca (opcional)</label>
+                                    <input type="text" name="tags" id="inpTags" class="form-control"
+                                           value="{{ tags_texto }}"
+                                           placeholder="Ex: glpi, chamados, visitas, impressora">
+                                    <span class="field-hint">Separe por vírgula para facilitar a busca na tela de tutoriais.</span>
+                                </div>
+                                <div class="col-md-5 pt-md-2">
+                                    <div class="sub-box py-2.5 px-3">
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="chkAtivo" name="ativo"
+                                                   {% if not modulo or modulo.ativo %}checked{% endif %}>
+                                            <label class="form-check-label fw-semibold text-sm" for="chkAtivo">Visível para a equipe</label>
+                                        </div>
+                                        <span class="field-hint mt-1">Desmarque se quiser salvar como rascunho oculto.</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-7">
-                            <span class="mini-label">Ícones rápidos:</span>
-                            <div class="d-flex flex-wrap gap-1.5" id="quickIconsMod"></div>
-                        </div>
-                    </div>
 
-                    <div class="row g-3 align-items-center">
-                        <div class="col-md-8">
-                            <label class="mini-label">Tags de Busca (separadas por vírgula)</label>
-                            <input type="text" name="tags" class="form-control" value="{{ tags_texto }}"
-                                   placeholder="Ex: glpi, chamados, assessoria, visitas, gte bot">
+                        <!-- Seletor Visual de Ícone -->
+                        <div class="editor-card space-y-3">
+                            <div class="section-header mb-2">
+                                <span class="section-icon"><i id="previewIconeMod" class="bi {{ modulo.icone|default:'bi-journal-bookmark' }}"></i></span>
+                                <div class="flex-1 min-w-0">
+                                    <h5 class="font-bold text-base mb-0">Ícone do Módulo</h5>
+                                    <span class="text-xs text-gray-500">Clique em um ícone abaixo para selecionar.</span>
+                                </div>
+                            </div>
+
+                            <div class="icon-grid" id="quickIconsMod"></div>
+
+                            <div class="pt-2">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-xs text-muted"
+                                        onclick="document.getElementById('boxIconeCustom').classList.toggle('d-none')">
+                                    <i class="bi bi-sliders me-1"></i> Informar código de ícone personalizado (Bootstrap Icons)
+                                </button>
+                                <div id="boxIconeCustom" class="d-none mt-2 row g-2 align-items-center">
+                                    <div class="col-sm-6">
+                                        <input type="text" name="icone" id="inpIconeMod" class="form-control form-control-sm font-mono"
+                                               value="{{ modulo.icone|default:'bi-journal-bookmark' }}"
+                                               placeholder="bi-journal-bookmark"
+                                               oninput="atualizarIconeSelecionado(this.value)">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <a href="https://icons.getbootstrap.com/" target="_blank" class="text-xs text-blue-700">
+                                            Consultar catálogo de ícones <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-4 pt-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="chkAtivo" name="ativo"
-                                       {% if not modulo or modulo.ativo %}checked{% endif %}>
-                                <label class="form-check-label fw-semibold text-sm" for="chkAtivo">Módulo visível para os usuários</label>
+
+                        <!-- Configurações Avançadas (URL / Ordem) -->
+                        <div class="editor-card">
+                            <button type="button" class="btn btn-link p-0 text-decoration-none w-100 d-flex align-items-center justify-content-between text-dark font-semibold text-sm"
+                                    onclick="document.getElementById('boxConfigAvancada').classList.toggle('d-none')">
+                                <span><i class="bi bi-gear text-blue-700 me-1.5"></i> Configurações avançadas (Endereço URL e ordem)</span>
+                                <i class="bi bi-chevron-down text-muted"></i>
+                            </button>
+                            <div id="boxConfigAvancada" class="d-none mt-3 pt-3 border-top">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="mini-label" for="inpNumero">Ordem</label>
+                                        <input type="number" name="numero" id="inpNumero" class="form-control" min="1" value="{{ proximo_num }}" required>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label class="mini-label mb-0" for="inpSlug">Identificador na URL (Slug)</label>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-xs text-decoration-none" onclick="regerarSlugDoTitulo()">
+                                                Gerar pelo título
+                                            </button>
+                                        </div>
+                                        <input type="text" name="slug" id="inpSlug" class="form-control font-mono text-xs mt-1"
+                                               value="{{ modulo.slug|default:'' }}"
+                                               placeholder="gerado-automaticamente-ao-digitar-o-titulo">
+                                        <span class="field-hint">Endereço final: <code id="previewSlugUrl">/tutoriais/{{ modulo.slug|default:'novo-modulo' }}/</code></span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Coluna Lateral: Prévia Visual do Card -->
+                    <div class="col-lg-4">
+                        <div class="sticky-top" style="top: 84px;">
+                            <div class="text-xs font-bold text-uppercase tracking-wider text-gray-500 mb-2">
+                                <i class="bi bi-eye me-1"></i> Prévia na lista de tutoriais
+                            </div>
+                            <div class="preview-module-card shadow-2xs">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2.5">
+                                    <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-900 d-inline-flex align-items-center justify-content-center text-lg">
+                                        <i id="cardPreviewIcon" class="bi {{ modulo.icone|default:'bi-journal-bookmark' }}"></i>
+                                    </span>
+                                    <span class="badge bg-blue-50 text-blue-900 border border-blue-200" id="cardPreviewCat">Categoria</span>
+                                </div>
+                                <div class="text-xs text-gray-400 font-semibold mb-0.5">Módulo <span id="cardPreviewNum">{{ proximo_num|stringformat:"02d" }}</span></div>
+                                <h6 class="font-bold text-gray-900 mb-1.5" id="cardPreviewTitulo">
+                                    {{ modulo.titulo|default:'Título do módulo aparecerá aqui' }}
+                                </h6>
+                                <p class="text-xs text-gray-600 mb-3" id="cardPreviewResumo">
+                                    {{ modulo.resumo|default:modulo.subtitulo|default:'O resumo do módulo será exibido aqui para orientar a equipe.' }}
+                                </p>
+                                <div class="pt-2.5 border-top d-flex flex-wrap gap-2 text-xs text-gray-500">
+                                    <span><i class="bi bi-clock me-1"></i><span id="cardPreviewTempo">{{ modulo.tempo_estimado|default:'20 min' }}</span></span>
+                                    <span>&middot;</span>
+                                    <span id="cardPreviewNivel">{{ modulo.nivel|default:'Nível 1 • Triagem e Rotina' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950">
+                                <strong>Dica:</strong> Após preencher os dados básicos, avance para a etapa <strong>2. Guia Passo a Passo</strong>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="button" class="btn btn-outline-primary rounded-xl px-4 font-semibold text-sm" onclick="irParaAba('tab-guia-btn')">
+                        Próximo: Guia Passo a Passo <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- ABA 2: GUIA PASSO A PASSO -->
+            <!-- =============================================================== -->
+            <!-- ABA 2: GUIA PASSO A PASSO                                       -->
+            <!-- =============================================================== -->
             <div class="tab-pane fade" id="tab-guia" role="tabpanel">
-                <div class="editor-card mb-3">
-                    <label class="mini-label"><i class="bi bi-bullseye text-primary me-1"></i> Objetivo do Procedimento</label>
-                    <textarea id="guiaObjetivo" class="form-control" rows="3"
-                              placeholder="Explique o objetivo geral deste procedimento..."></textarea>
+                <div class="editor-card mb-4">
+                    <div class="section-header mb-3">
+                        <span class="section-icon"><i class="bi bi-bullseye"></i></span>
+                        <div>
+                            <h5 class="font-bold text-base mb-0">Objetivo do Procedimento</h5>
+                            <span class="text-xs text-gray-500">Caixa de destaque exibida no topo do guia antes do Passo 1.</span>
+                        </div>
+                    </div>
+                    <textarea id="guiaObjetivo" class="form-control" rows="2"
+                              placeholder="Ex: Padronizar o atendimento, diagnóstico e encerramento de chamados desta rotina..."></textarea>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h5 class="font-bold text-base mb-0">Passos do Guia</h5>
-                    <button type="button" class="btn-primary-gte text-sm" onclick="adicionarPassoGuia()">
-                        <i class="bi bi-plus-lg"></i> Adicionar Passo
-                    </button>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h5 class="font-bold text-base mb-0">Passos do Guia</h5>
+                        <span class="text-xs text-gray-500">Organize a sequência de ações que o servidor deve seguir.</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg" onclick="alternarTodosPassos(true)">
+                            Recolher todos
+                        </button>
+                        <button type="button" class="btn-primary-gte text-sm" onclick="adicionarPassoGuia()">
+                            <i class="bi bi-plus-lg"></i> Novo Passo
+                        </button>
+                    </div>
                 </div>
 
                 <div id="listaPassosGuia" class="space-y-3"></div>
+
+                <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-xl px-4 font-semibold text-sm" onclick="irParaAba('tab-info-btn')">
+                        <i class="bi bi-arrow-left me-1"></i> Voltar: Informações Gerais
+                    </button>
+                    <button type="button" class="btn btn-outline-primary rounded-xl px-4 font-semibold text-sm" onclick="irParaAba('tab-sim-btn')">
+                        Próximo: Simulador Interativo <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- ABA 3: SIMULADOR INTERATIVO -->
+            <!-- =============================================================== -->
+            <!-- ABA 3: SIMULADOR INTERATIVO                                     -->
+            <!-- =============================================================== -->
             <div class="tab-pane fade" id="tab-sim" role="tabpanel">
                 <div class="editor-card mb-4">
-                    <h5 class="font-bold text-base mb-1"><i class="bi bi-chat-square-quote text-primary me-1"></i> Cena Inicial do Atendimento</h5>
-                    <p class="text-xs text-muted mb-3">Define quem abre a solicitação no início do simulador. Cada etapa abaixo pode manter esta cena ou evoluir para um novo interlocutor/canal/momento.</p>
+                    <div class="section-header">
+                        <span class="section-icon"><i class="bi bi-chat-square-quote"></i></span>
+                        <div>
+                            <h5 class="font-bold text-base mb-0">Cenário Inicial do Atendimento</h5>
+                            <span class="text-xs text-gray-500">Define quem está abrindo a solicitação e qual mensagem aparece no início da simulação.</span>
+                        </div>
+                    </div>
 
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="mini-label">Nome do Solicitante / Interlocutor</label>
-                            <input type="text" id="simClienteNome" class="form-control" placeholder="Ex: Juliana Martins">
+                            <input type="text" id="simClienteNome" class="form-control" placeholder="Ex: Maria Silva">
                         </div>
                         <div class="col-md-4">
-                            <label class="mini-label">Cargo / Papel</label>
+                            <label class="mini-label">Cargo / Função</label>
                             <input type="text" id="simClienteCargo" class="form-control" placeholder="Ex: Secretária Escolar">
                         </div>
                         <div class="col-md-4">
-                            <label class="mini-label">Unidade / Setor</label>
-                            <input type="text" id="simClienteUnidade" class="form-control" placeholder="Ex: EMEF Feu Rosa">
+                            <label class="mini-label">Escola / Setor</label>
+                            <input type="text" id="simClienteUnidade" class="form-control" placeholder="Ex: EMEF Jardim Limoeiro">
                         </div>
-                        <div class="col-md-2">
-                            <label class="mini-label">Iniciais Avatar</label>
-                            <input type="text" id="simClienteIniciais" class="form-control" maxlength="3" placeholder="Auto">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="mini-label">Tipo de Interlocutor</label>
+
+                        <div class="col-md-4">
+                            <label class="mini-label">Perfil do Interlocutor</label>
                             <select id="simTipoInterlocutor" class="form-select">
                                 <option value="externo">Escola / Servidor (Externo)</option>
                                 <option value="interno">Equipe GTE (Interno)</option>
                             </select>
                         </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Canal de Atendimento</label>
-                            <input type="text" id="simCanal" class="form-control" placeholder="Ex: GLPI + WhatsApp GTE">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="mini-label">Ícone do Canal</label>
-                            <input type="text" id="simCanalIcone" class="form-control font-mono text-xs" placeholder="bi-whatsapp">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Momento (opcional)</label>
-                            <input type="text" id="simMomento" class="form-control" placeholder="Ex: Quinta-feira, 12/11 • 08:05">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="mini-label">Formato da Mensagem</label>
-                            <select id="simMensagemTipo" class="form-select">
-                                <option value="fala">Fala direta (com aspas)</option>
-                                <option value="resumo">Resumo da situação</option>
-                            </select>
-                        </div>
                         <div class="col-md-5">
-                            <label class="mini-label">Contexto Extra (caixa azul opcional)</label>
-                            <input type="text" id="simContextoExtra" class="form-control" placeholder="Ex: Você acabou de abrir o GLPI...">
+                            <label class="mini-label">Canal de Atendimento</label>
+                            <input type="text" id="simCanal" class="form-control" placeholder="Ex: WhatsApp GTE, GLPI, Telefone">
+                            <div class="d-flex flex-wrap gap-1 mt-1.5">
+                                <button type="button" class="channel-pill-btn" onclick="definirCanalRapido('WhatsApp GTE', 'bi-whatsapp')"><i class="bi bi-whatsapp"></i> WhatsApp</button>
+                                <button type="button" class="channel-pill-btn" onclick="definirCanalRapido('Chamado GLPI', 'bi-ticket-perforated')"><i class="bi bi-ticket-perforated"></i> GLPI</button>
+                                <button type="button" class="channel-pill-btn" onclick="definirCanalRapido('Telefone', 'bi-telephone')"><i class="bi bi-telephone"></i> Telefone</button>
+                                <button type="button" class="channel-pill-btn" onclick="definirCanalRapido('E-mail Institucional', 'bi-envelope')"><i class="bi bi-envelope"></i> E-mail</button>
+                            </div>
                         </div>
+                        <div class="col-md-3">
+                            <label class="mini-label">Horário / Momento (opcional)</label>
+                            <input type="text" id="simMomento" class="form-control" placeholder="Ex: Segunda-feira • 08:15">
+                        </div>
+
                         <div class="col-12">
-                            <label class="mini-label">Mensagem Inicial</label>
-                            <textarea id="simMensagemInicial" class="form-control" rows="3" placeholder="Texto da solicitação inicial..."></textarea>
+                            <label class="mini-label">Mensagem ou Situação Inicial</label>
+                            <textarea id="simMensagemInicial" class="form-control" rows="3"
+                                      placeholder="Escreva a fala do solicitante ou o resumo inicial do chamado..."></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-xs text-muted"
+                                    onclick="document.getElementById('boxCenaAvancada').classList.toggle('d-none')">
+                                <i class="bi bi-sliders me-1"></i> Opções adicionais da cena (formato da mensagem, contexto extra, ícone e iniciais)
+                            </button>
+                            <div id="boxCenaAvancada" class="d-none mt-2 pt-2 border-top row g-3">
+                                <div class="col-md-3">
+                                    <label class="mini-label">Formato do Texto</label>
+                                    <select id="simMensagemTipo" class="form-select form-select-sm">
+                                        <option value="fala">Fala direta (com aspas)</option>
+                                        <option value="resumo">Resumo da situação</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="mini-label">Ícone do Canal</label>
+                                    <input type="text" id="simCanalIcone" class="form-control form-control-sm font-mono" placeholder="bi-chat-dots">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="mini-label">Iniciais Avatar</label>
+                                    <input type="text" id="simClienteIniciais" class="form-control form-control-sm" maxlength="3" placeholder="Auto">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="mini-label">Nota de Contexto Extra (azul)</label>
+                                    <input type="text" id="simContextoExtra" class="form-control form-control-sm" placeholder="Informação adicional opcional...">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h5 class="font-bold text-base mb-0">Etapas de Decisão do Simulador</h5>
-                    <button type="button" class="btn-primary-gte text-sm" onclick="adicionarEtapaSimulador()">
-                        <i class="bi bi-plus-lg"></i> Adicionar Etapa
-                    </button>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h5 class="font-bold text-base mb-0">Etapas de Decisão</h5>
+                        <span class="text-xs text-gray-500">Cada etapa apresenta uma situação e alternativas para o servidor escolher.</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg" onclick="alternarTodasEtapas(true)">
+                            Recolher todas
+                        </button>
+                        <button type="button" class="btn-primary-gte text-sm" onclick="adicionarEtapaSimulador()">
+                            <i class="bi bi-plus-lg"></i> Nova Etapa
+                        </button>
+                    </div>
                 </div>
 
                 <div id="listaEtapasSimulador" class="space-y-4"></div>
+
+                <div class="d-flex justify-content-start mt-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-xl px-4 font-semibold text-sm" onclick="irParaAba('tab-guia-btn')">
+                        <i class="bi bi-arrow-left me-1"></i> Voltar: Guia Passo a Passo
+                    </button>
+                </div>
             </div>
 
-            <!-- ABA 4: IMPORTAR / EXPORTAR JSON -->
+            <!-- =============================================================== -->
+            <!-- ABA 4: IMPORTAR / EXPORTAR JSON                                 -->
+            <!-- =============================================================== -->
             <div class="tab-pane fade" id="tab-json" role="tabpanel">
                 <div class="editor-card space-y-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
                             <h5 class="font-bold text-base mb-0">Estrutura JSON (Guia + Simulador)</h5>
-                            <p class="text-xs text-muted mb-0">Útil para fazer backup de um módulo ou importar uma estrutura pronta.</p>
+                            <p class="text-xs text-muted mb-0">Para backup rápido deste módulo ou importação de estrutura pronta.</p>
                         </div>
-                        <div class="json-actions d-flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copiarJsonBruto()">
                                 <i class="bi bi-clipboard me-1"></i> Copiar JSON
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="aplicarJsonBruto()">
-                                <i class="bi bi-arrow-repeat me-1"></i> Carregar no Editor Visual
+                                <i class="bi bi-arrow-repeat me-1"></i> Aplicar no Editor
                             </button>
                         </div>
                     </div>
@@ -418,6 +816,7 @@
             </div>
         </div>
 
+        <!-- Barra de Ações Fixa / Final -->
         <div class="editor-card form-actions-bar mt-4">
             <a href="{% url 'painel_admin' %}#tutoriais" class="btn btn-outline-secondary rounded-xl px-4">Cancelar</a>
             <div>
@@ -438,10 +837,15 @@
 
 {% block extra_js %}
 <script>
+const MODO_FORM = "{{ modo }}";
 const guiaState = JSON.parse(document.getElementById("guia-inicial-data").textContent || '{"objetivo":"","passos":[]}');
 const simState = JSON.parse(document.getElementById("simulador-inicial-data").textContent || '{"etapas":[]}');
 if (!Array.isArray(guiaState.passos)) guiaState.passos = [];
 if (!Array.isArray(simState.etapas)) simState.etapas = [];
+
+const passosRecolhidos = new Set();
+const etapasRecolhidas = new Set();
+let slugEditadoManualmente = (MODO_FORM === "editar");
 
 function esc(v) {
     return String(v == null ? "" : v)
@@ -449,27 +853,133 @@ function esc(v) {
         .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
-(function () {
-    const icones = [
-        "bi-ticket-perforated", "bi-tools", "bi-arrow-left-right", "bi-person-badge",
-        "bi-person-check", "bi-printer", "bi-hdd-network", "bi-pc-display",
-        "bi-pc-display-horizontal", "bi-envelope-paper", "bi-headset", "bi-clipboard-data",
-        "bi-shield-check", "bi-wifi", "bi-journal-bookmark"
+function slugifyTexto(txt) {
+    return String(txt || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-");
+}
+
+function irParaAba(btnId) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    bootstrap.Tab.getOrCreateInstance(btn).show();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// =========================================================================
+// INFORMAÇÕES GERAIS: SLUG AUTOMÁTICO, ÍCONES E PRÉVIA DO CARD
+// =========================================================================
+function atualizarPreviaCard() {
+    const titulo = document.getElementById("inpTitulo").value.trim();
+    const resumo = document.getElementById("inpResumo").value.trim();
+    const subtitulo = document.getElementById("inpSubtitulo").value.trim();
+    const nivel = document.getElementById("inpNivel").value.trim();
+    const tempo = document.getElementById("inpTempo").value.trim();
+    const numero = document.getElementById("inpNumero").value || "1";
+    const selCat = document.getElementById("selCategoria");
+    const catNome = selCat && selCat.selectedIndex >= 0 ? selCat.options[selCat.selectedIndex].text : "Categoria";
+    const slug = document.getElementById("inpSlug").value.trim() || slugifyTexto(titulo) || "novo-modulo";
+
+    document.getElementById("cardPreviewTitulo").textContent = titulo || "Título do módulo aparecerá aqui";
+    document.getElementById("cardPreviewResumo").textContent = resumo || subtitulo || "O resumo do módulo será exibido aqui para orientar a equipe.";
+    document.getElementById("cardPreviewNivel").textContent = nivel || "Nível 1 • Triagem e Rotina";
+    document.getElementById("cardPreviewTempo").textContent = tempo || "20 min";
+    document.getElementById("cardPreviewNum").textContent = String(numero).padStart(2, "0");
+    document.getElementById("cardPreviewCat").textContent = catNome;
+    document.getElementById("previewSlugUrl").textContent = "/tutoriais/" + slug + "/";
+}
+
+function regerarSlugDoTitulo() {
+    const titulo = document.getElementById("inpTitulo").value;
+    document.getElementById("inpSlug").value = slugifyTexto(titulo);
+    slugEditadoManualmente = false;
+    atualizarPreviaCard();
+}
+
+function atualizarIconeSelecionado(ic) {
+    const classe = (ic || "bi-journal-bookmark").trim();
+    document.getElementById("inpIconeMod").value = classe;
+    document.getElementById("previewIconeMod").className = "bi " + classe;
+    document.getElementById("cardPreviewIcon").className = "bi " + classe;
+    document.querySelectorAll("#quickIconsMod .icon-option-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.icon === classe);
+    });
+}
+
+(function initInfoGeral() {
+    const iconesCatalogo = [
+        { ic: "bi-journal-bookmark", label: "Tutorial" },
+        { ic: "bi-ticket-perforated", label: "Chamados" },
+        { ic: "bi-headset", label: "Atendimento" },
+        { ic: "bi-tools", label: "Manutenção" },
+        { ic: "bi-pc-display", label: "Computador" },
+        { ic: "bi-printer", label: "Impressora" },
+        { ic: "bi-wifi", label: "Rede / Wi-Fi" },
+        { ic: "bi-hdd-network", label: "Infraestrutura" },
+        { ic: "bi-envelope-paper", label: "E-mail" },
+        { ic: "bi-person-badge", label: "Usuários" },
+        { ic: "bi-arrow-left-right", label: "Fluxo / Troca" },
+        { ic: "bi-clipboard-check", label: "Checklist" },
+        { ic: "bi-shield-check", label: "Segurança" },
+        { ic: "bi-window-stack", label: "Sistemas" },
+        { ic: "bi-geo-alt", label: "Visitas" },
     ];
     const box = document.getElementById("quickIconsMod");
-    icones.forEach(ic => {
+    const atual = document.getElementById("inpIconeMod").value || "bi-journal-bookmark";
+
+    iconesCatalogo.forEach(({ ic, label }) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "icon-chip";
-        b.title = ic;
-        b.innerHTML = `<i class="bi ${ic}"></i>`;
-        b.onclick = () => {
-            document.getElementById("inpIconeMod").value = ic;
-            document.getElementById("previewIconeMod").className = "bi " + ic;
-        };
+        b.className = "icon-option-btn" + (ic === atual ? " active" : "");
+        b.dataset.icon = ic;
+        b.innerHTML = `<i class="bi ${ic} text-base"></i><span class="truncate">${label}</span>`;
+        b.onclick = () => atualizarIconeSelecionado(ic);
         box.appendChild(b);
     });
+
+    const inpTitulo = document.getElementById("inpTitulo");
+    const inpSlug = document.getElementById("inpSlug");
+
+    inpTitulo.addEventListener("input", () => {
+        if (!slugEditadoManualmente) {
+            inpSlug.value = slugifyTexto(inpTitulo.value);
+        }
+        atualizarPreviaCard();
+    });
+    inpSlug.addEventListener("input", () => {
+        slugEditadoManualmente = inpSlug.value.trim().length > 0;
+        atualizarPreviaCard();
+    });
+
+    ["inpSubtitulo", "inpResumo", "inpNivel", "inpTempo", "inpNumero", "selCategoria"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", atualizarPreviaCard);
+        if (el) el.addEventListener("change", atualizarPreviaCard);
+    });
+
+    atualizarPreviaCard();
 })();
+
+// =========================================================================
+// GUIA PASSO A PASSO
+// =========================================================================
+function toggleRecolherPasso(i) {
+    if (passosRecolhidos.has(i)) passosRecolhidos.delete(i);
+    else passosRecolhidos.add(i);
+    renderizarGuia();
+}
+
+function alternarTodosPassos(recolher) {
+    passosRecolhidos.clear();
+    if (recolher) {
+        guiaState.passos.forEach((_, idx) => passosRecolhidos.add(idx));
+    }
+    renderizarGuia();
+}
 
 function renderizarGuia() {
     document.getElementById("guiaObjetivo").value = guiaState.objetivo || "";
@@ -481,9 +991,11 @@ function renderizarGuia() {
         container.innerHTML = `
             <div class="empty-state">
                 <i class="bi bi-book"></i>
-                <strong>Nenhum passo ainda</strong>
-                <p>Monte o guia passo a passo que o servidor vai seguir.</p>
-                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarPassoGuia()"><i class="bi bi-plus-lg"></i> Adicionar primeiro passo</button>
+                <strong class="d-block text-blue-900 mb-1">Nenhum passo adicionado</strong>
+                <p class="text-xs mb-3">Adicione os passos sequenciais que orientam a equipe neste procedimento.</p>
+                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarPassoGuia()">
+                    <i class="bi bi-plus-lg"></i> Adicionar primeiro passo
+                </button>
             </div>`;
         return;
     }
@@ -492,102 +1004,129 @@ function renderizarGuia() {
         if (!Array.isArray(passo.itens)) passo.itens = [];
         const temSnippet = !!passo.snippet;
         const temCallout = !!passo.callout;
+        const recolhido = passosRecolhidos.has(i);
+
+        const resumoBadges = [];
+        if (passo.itens.length) resumoBadges.push(`<span class="badge bg-light text-dark border">${passo.itens.length} tópico(s)</span>`);
+        if (temSnippet) resumoBadges.push(`<span class="badge bg-light text-dark border"><i class="bi bi-terminal"></i> Modelo</span>`);
+        if (temCallout) resumoBadges.push(`<span class="badge bg-light text-dark border"><i class="bi bi-lightbulb"></i> Destaque</span>`);
 
         const div = document.createElement("div");
-        div.className = "step-card space-y-3";
+        div.className = "builder-card" + (recolhido ? " is-collapsed" : "");
         div.innerHTML = `
-            <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="badge bg-primary">Passo ${i + 1}</span>
-                <div class="d-flex gap-1">
+            <div class="builder-card-head" onclick="toggleRecolherPasso(${i})">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="badge bg-primary rounded-pill">Passo ${i + 1}</span>
+                    <strong class="text-sm text-gray-900 truncate" id="tituloHeaderPasso_${i}">
+                        ${esc(passo.titulo) || '<span class="text-muted fw-normal">Passo sem título</span>'}
+                    </strong>
+                    <div class="d-none sm:d-inline-flex gap-1">${resumoBadges.join("")}</div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverPasso(${i}, -1)" ${i === 0 ? "disabled" : ""} title="Subir"><i class="bi bi-arrow-up"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverPasso(${i}, 1)" ${i === guiaState.passos.length - 1 ? "disabled" : ""} title="Descer"><i class="bi bi-arrow-down"></i></button>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerPasso(${i})" title="Remover passo"><i class="bi bi-trash"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerPasso(${i})" title="Excluir passo"><i class="bi bi-trash"></i></button>
+                    <button type="button" class="btn btn-sm btn-light border ms-1" onclick="toggleRecolherPasso(${i})" title="${recolhido ? 'Expandir' : 'Recolher'}">
+                        <i class="bi ${recolhido ? 'bi-chevron-down' : 'bi-chevron-up'}"></i>
+                    </button>
                 </div>
             </div>
 
-            <div>
-                <label class="mini-label">Título do Passo *</label>
-                <input type="text" class="form-control" value="${esc(passo.titulo)}"
-                       oninput="guiaState.passos[${i}].titulo = this.value" placeholder="Ex: Triagem matinal na lista geral do GLPI">
-            </div>
-
-            <div>
-                <label class="mini-label">Descrição</label>
-                <textarea class="form-control" rows="3"
-                          oninput="guiaState.passos[${i}].descricao = this.value" placeholder="Explique detalhadamente este passo...">${esc(passo.descricao)}</textarea>
-            </div>
-
-            <div class="sub-box">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-xs font-bold text-gray-700"><i class="bi bi-list-ul me-1"></i>Lista de Tópicos / Regras (opcional)</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs" onclick="adicionarItemPasso(${i})">+ Tópico</button>
+            <div class="builder-card-body space-y-3">
+                <div>
+                    <label class="mini-label">Título do Passo *</label>
+                    <input type="text" class="form-control" value="${esc(passo.titulo)}"
+                           oninput="guiaState.passos[${i}].titulo = this.value; document.getElementById('tituloHeaderPasso_${i}').innerHTML = esc(this.value) || '<span class=\\'text-muted fw-normal\\'>Passo sem título</span>'"
+                           placeholder="Ex: Conferir dados do chamado antes de iniciar">
                 </div>
-                <div class="space-y-2">
-                    ${passo.itens.map((it, j) => `
-                        <div class="d-flex gap-2">
-                            <input type="text" class="form-control form-control-sm" value="${esc(it)}"
-                                   oninput="guiaState.passos[${i}].itens[${j}] = this.value" placeholder="Texto do tópico...">
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerItemPasso(${i}, ${j})"><i class="bi bi-x-lg"></i></button>
-                        </div>
-                    `).join("")}
+
+                <div>
+                    <label class="mini-label">Instrução / Descrição</label>
+                    <textarea class="form-control" rows="3"
+                              oninput="guiaState.passos[${i}].descricao = this.value"
+                              placeholder="Explique de forma clara o que deve ser feito nesta etapa...">${esc(passo.descricao)}</textarea>
                 </div>
-            </div>
 
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm ${temSnippet ? 'btn-dark' : 'btn-outline-secondary'}" onclick="toggleSnippetPasso(${i})">
-                    <i class="bi bi-terminal me-1"></i> ${temSnippet ? 'Remover Bloco de Código/Modelo' : '+ Bloco de Código / Texto Padrão'}
-                </button>
-                <button type="button" class="btn btn-sm ${temCallout ? 'btn-warning' : 'btn-outline-secondary'}" onclick="toggleCalloutPasso(${i})">
-                    <i class="bi bi-lightbulb me-1"></i> ${temCallout ? 'Remover Caixa de Destaque' : '+ Caixa de Destaque (Dica / Ouro / Exceção)'}
-                </button>
-            </div>
-
-            ${temSnippet ? `
-                <div class="sub-box space-y-2">
-                    <div class="row g-2">
-                        <div class="col-md-8">
-                            <label class="mini-label">Título do Bloco</label>
-                            <input type="text" class="form-control form-control-sm" value="${esc(passo.snippet.titulo)}"
-                                   oninput="guiaState.passos[${i}].snippet.titulo = this.value" placeholder="Ex: Modelo de Chamado">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="mini-label">Tipo / Linguagem</label>
-                            <input type="text" class="form-control form-control-sm" value="${esc(passo.snippet.linguagem || 'Texto Padrão')}"
-                                   oninput="guiaState.passos[${i}].snippet.linguagem = this.value">
-                        </div>
+                <div class="sub-box">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="text-xs font-bold text-gray-700"><i class="bi bi-list-ul me-1"></i>Tópicos ou Regras Específicas (opcional)</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2.5 text-xs font-semibold" onclick="adicionarItemPasso(${i})">+ Adicionar tópico</button>
                     </div>
-                    <div>
-                        <label class="mini-label">Conteúdo (copiável pelo usuário)</label>
-                        <textarea class="form-control form-control-sm font-mono" rows="4"
-                                  oninput="guiaState.passos[${i}].snippet.codigo = this.value">${esc(passo.snippet.codigo)}</textarea>
+                    ${passo.itens.length === 0 ? `<p class="text-xs text-muted mb-0">Nenhum tópico adicionado. Use tópicos para listar verificações rápidas.</p>` : ""}
+                    <div class="space-y-2">
+                        ${passo.itens.map((it, j) => `
+                            <div class="d-flex gap-2">
+                                <input type="text" class="form-control form-control-sm passo-item-input-${i}" value="${esc(it)}"
+                                       oninput="guiaState.passos[${i}].itens[${j}] = this.value"
+                                       onkeydown="if(event.key === 'Enter'){ event.preventDefault(); adicionarItemPasso(${i}, true); }"
+                                       placeholder="Digite o tópico e pressione Enter para adicionar outro...">
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerItemPasso(${i}, ${j})" title="Remover tópico"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                        `).join("")}
                     </div>
                 </div>
-            ` : ""}
 
-            ${temCallout ? `
-                <div class="sub-box space-y-2">
-                    <div class="row g-2">
-                        <div class="col-md-4">
-                            <label class="mini-label">Estilo do Alerta</label>
-                            <select class="form-select form-select-sm" onchange="guiaState.passos[${i}].callout.tipo = this.value">
-                                <option value="dica" ${passo.callout.tipo === 'dica' ? 'selected' : ''}>Dica (Azul)</option>
-                                <option value="ouro" ${passo.callout.tipo === 'ouro' ? 'selected' : ''}>Regra de Ouro (Âmbar)</option>
-                                <option value="excecao" ${passo.callout.tipo === 'excecao' ? 'selected' : ''}>Atenção / Exceção (Vermelho)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-8">
-                            <label class="mini-label">Título do Destaque</label>
-                            <input type="text" class="form-control form-control-sm" value="${esc(passo.callout.titulo)}"
-                                   oninput="guiaState.passos[${i}].callout.titulo = this.value">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="mini-label">Texto do Destaque</label>
-                        <textarea class="form-control form-control-sm" rows="2"
-                                  oninput="guiaState.passos[${i}].callout.texto = this.value">${esc(passo.callout.texto)}</textarea>
-                    </div>
+                <div class="d-flex flex-wrap gap-2 pt-1">
+                    <button type="button" class="btn btn-sm ${temSnippet ? 'btn-dark' : 'btn-outline-secondary'}" onclick="toggleSnippetPasso(${i})">
+                        <i class="bi bi-terminal me-1"></i> ${temSnippet ? 'Remover Texto Copiável / Comando' : '+ Texto Copiável / Modelo de Resposta'}
+                    </button>
+                    <button type="button" class="btn btn-sm ${temCallout ? 'btn-warning' : 'btn-outline-secondary'}" onclick="toggleCalloutPasso(${i})">
+                        <i class="bi bi-lightbulb me-1"></i> ${temCallout ? 'Remover Caixa de Destaque' : '+ Caixa de Destaque (Dica / Regra de Ouro)'}
+                    </button>
                 </div>
-            ` : ""}
+
+                ${temSnippet ? `
+                    <div class="sub-box space-y-2">
+                        <div class="row g-2">
+                            <div class="col-md-8">
+                                <label class="mini-label">Título do Modelo / Bloco</label>
+                                <input type="text" class="form-control form-control-sm" value="${esc(passo.snippet.titulo)}"
+                                       oninput="guiaState.passos[${i}].snippet.titulo = this.value"
+                                       placeholder="Ex: Modelo de resposta para encerramento">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="mini-label">Rótulo (opcional)</label>
+                                <input type="text" class="form-control form-control-sm" value="${esc(passo.snippet.linguagem || '')}"
+                                       oninput="guiaState.passos[${i}].snippet.linguagem = this.value"
+                                       placeholder="Ex: Texto Padrão">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="mini-label">Texto que o servidor poderá copiar com 1 clique</label>
+                            <textarea class="form-control form-control-sm font-mono" rows="3"
+                                      oninput="guiaState.passos[${i}].snippet.codigo = this.value"
+                                      placeholder="Cole ou digite aqui o texto padrão ou comando...">${esc(passo.snippet.codigo)}</textarea>
+                        </div>
+                    </div>
+                ` : ""}
+
+                ${temCallout ? `
+                    <div class="sub-box space-y-2">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="mini-label">Tipo de Destaque</label>
+                                <select class="form-select form-select-sm" onchange="guiaState.passos[${i}].callout.tipo = this.value">
+                                    <option value="dica" ${passo.callout.tipo === 'dica' ? 'selected' : ''}>Dica Prática (Azul)</option>
+                                    <option value="ouro" ${passo.callout.tipo === 'ouro' ? 'selected' : ''}>Regra de Ouro (Âmbar)</option>
+                                    <option value="excecao" ${passo.callout.tipo === 'excecao' ? 'selected' : ''}>Atenção / Exceção (Vermelho)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="mini-label">Título do Destaque</label>
+                                <input type="text" class="form-control form-control-sm" value="${esc(passo.callout.titulo)}"
+                                       oninput="guiaState.passos[${i}].callout.titulo = this.value"
+                                       placeholder="Ex: Atenção ao prazo de atendimento">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="mini-label">Mensagem do Destaque</label>
+                            <textarea class="form-control form-control-sm" rows="2"
+                                      oninput="guiaState.passos[${i}].callout.texto = this.value"
+                                      placeholder="Escreva a observação importante...">${esc(passo.callout.texto)}</textarea>
+                        </div>
+                    </div>
+                ` : ""}
+            </div>
         `;
         container.appendChild(div);
     });
@@ -595,21 +1134,28 @@ function renderizarGuia() {
 
 function adicionarPassoGuia() {
     guiaState.passos.push({ numero: guiaState.passos.length + 1, titulo: "", descricao: "", itens: [] });
+    passosRecolhidos.delete(guiaState.passos.length - 1);
     renderizarGuia();
 }
 function removerPasso(i) {
     guiaState.passos.splice(i, 1);
+    passosRecolhidos.clear();
     renderizarGuia();
 }
 function moverPasso(i, delta) {
     const alvo = i + delta;
     if (alvo < 0 || alvo >= guiaState.passos.length) return;
     [guiaState.passos[i], guiaState.passos[alvo]] = [guiaState.passos[alvo], guiaState.passos[i]];
+    passosRecolhidos.clear();
     renderizarGuia();
 }
-function adicionarItemPasso(i) {
+function adicionarItemPasso(i, focarNovo) {
     guiaState.passos[i].itens.push("");
     renderizarGuia();
+    if (focarNovo) {
+        const inputs = document.querySelectorAll(`.passo-item-input-${i}`);
+        if (inputs.length) inputs[inputs.length - 1].focus();
+    }
 }
 function removerItemPasso(i, j) {
     guiaState.passos[i].itens.splice(j, 1);
@@ -617,13 +1163,35 @@ function removerItemPasso(i, j) {
 }
 function toggleSnippetPasso(i) {
     if (guiaState.passos[i].snippet) delete guiaState.passos[i].snippet;
-    else guiaState.passos[i].snippet = { titulo: "", linguagem: "Texto Padrão", codigo: "" };
+    else guiaState.passos[i].snippet = { titulo: "", linguagem: "", codigo: "" };
     renderizarGuia();
 }
 function toggleCalloutPasso(i) {
     if (guiaState.passos[i].callout) delete guiaState.passos[i].callout;
     else guiaState.passos[i].callout = { tipo: "dica", titulo: "", texto: "" };
     renderizarGuia();
+}
+
+// =========================================================================
+// SIMULADOR INTERATIVO
+// =========================================================================
+function definirCanalRapido(nome, icone) {
+    document.getElementById("simCanal").value = nome;
+    document.getElementById("simCanalIcone").value = icone;
+}
+
+function toggleRecolherEtapa(i) {
+    if (etapasRecolhidas.has(i)) etapasRecolhidas.delete(i);
+    else etapasRecolhidas.add(i);
+    renderizarSimulador();
+}
+
+function alternarTodasEtapas(recolher) {
+    etapasRecolhidas.clear();
+    if (recolher) {
+        simState.etapas.forEach((_, idx) => etapasRecolhidas.add(idx));
+    }
+    renderizarSimulador();
 }
 
 function carregarCamposCenaInicial() {
@@ -633,7 +1201,7 @@ function carregarCamposCenaInicial() {
     document.getElementById("simClienteIniciais").value = simState.cliente_avatar_iniciais || "";
     document.getElementById("simTipoInterlocutor").value = simState.tipo_interlocutor || "externo";
     document.getElementById("simCanal").value = simState.canal || "";
-    document.getElementById("simCanalIcone").value = simState.canal_icone || "bi-whatsapp";
+    document.getElementById("simCanalIcone").value = simState.canal_icone || "";
     document.getElementById("simMomento").value = simState.momento || "";
     document.getElementById("simMensagemTipo").value = simState.mensagem_tipo || "fala";
     document.getElementById("simContextoExtra").value = simState.contexto_extra || "";
@@ -674,7 +1242,7 @@ function renderEditorBlocosGenericos(art, pathPrefix) {
     return `
         <div class="border rounded-lg p-2.5 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-1.5">
-                <span class="text-xs font-bold text-slate-700">Indicadores / Contadores (KPIs)</span>
+                <span class="text-xs font-bold text-slate-700">Indicadores / Contadores</span>
                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs"
                         onclick="(${pathPrefix}.indicadores = ${pathPrefix}.indicadores || []).push({rotulo:'',valor:'',cor:'azul'}); renderizarSimulador()">+ Indicador</button>
             </div>
@@ -710,15 +1278,15 @@ function renderEditorBlocosGenericos(art, pathPrefix) {
 
         <div class="border rounded-lg p-2.5 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-1.5">
-                <span class="text-xs font-bold text-slate-700">Barras de Progresso (ex.: Disco C:)</span>
+                <span class="text-xs font-bold text-slate-700">Barras de Progresso</span>
                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs"
-                        onclick="(${pathPrefix}.barras = ${pathPrefix}.barras || []).push({rotulo:'Disco C:',percentual:90,texto:'',cor:''}); renderizarSimulador()">+ Barra</button>
+                        onclick="(${pathPrefix}.barras = ${pathPrefix}.barras || []).push({rotulo:'',percentual:80,texto:'',cor:''}); renderizarSimulador()">+ Barra</button>
             </div>
             ${barras.map((b, k) => `
                 <div class="row g-1.5 mb-1.5 align-items-center">
-                    <div class="col-4"><input type="text" class="form-control form-control-sm" placeholder="Rótulo" value="${esc(b.rotulo)}" oninput="${pathPrefix}.barras[${k}].rotulo = this.value"></div>
+                    <div class="col-4"><input type="text" class="form-control form-control-sm" placeholder="Ex: Disco C:" value="${esc(b.rotulo)}" oninput="${pathPrefix}.barras[${k}].rotulo = this.value"></div>
                     <div class="col-2"><input type="number" min="0" max="100" class="form-control form-control-sm" placeholder="%" value="${esc(b.percentual)}" oninput="${pathPrefix}.barras[${k}].percentual = Number(this.value)"></div>
-                    <div class="col-3"><input type="text" class="form-control form-control-sm" placeholder="Texto (ex: 3% livres)" value="${esc(b.texto || '')}" oninput="${pathPrefix}.barras[${k}].texto = this.value || undefined"></div>
+                    <div class="col-3"><input type="text" class="form-control form-control-sm" placeholder="Texto auxiliar" value="${esc(b.texto || '')}" oninput="${pathPrefix}.barras[${k}].texto = this.value || undefined"></div>
                     <div class="col-2">${renderSelectCor(b.cor || "", `${pathPrefix}.barras[${k}].cor = this.value`)}</div>
                     <div class="col-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger px-1.5" onclick="${pathPrefix}.barras.splice(${k},1); renderizarSimulador()"><i class="bi bi-x"></i></button></div>
                 </div>
@@ -726,13 +1294,13 @@ function renderEditorBlocosGenericos(art, pathPrefix) {
         </div>
 
         <div class="border rounded-lg p-2.5 bg-white">
-            <label class="text-xs font-bold text-slate-700 d-block mb-1">Texto Corrido / Corpo (use [campo] para destacar em modelos)</label>
-            <textarea class="form-control form-control-sm" rows="2" oninput="${pathPrefix}.corpo = this.value">${esc(art.corpo || "")}</textarea>
+            <label class="text-xs font-bold text-slate-700 d-block mb-1">Texto Corrido / Corpo</label>
+            <textarea class="form-control form-control-sm" rows="2" placeholder="Conteúdo textual do documento ou tela..." oninput="${pathPrefix}.corpo = this.value">${esc(art.corpo || "")}</textarea>
         </div>
 
         <div class="border rounded-lg p-2.5 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-1.5">
-                <span class="text-xs font-bold text-slate-700">Lista de Itens / Checklist / Códigos</span>
+                <span class="text-xs font-bold text-slate-700">Lista de Itens / Checklist</span>
                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs"
                         onclick="(${pathPrefix}.itens = ${pathPrefix}.itens || []).push({texto:'',destaque:false}); renderizarSimulador()">+ Item</button>
             </div>
@@ -740,13 +1308,13 @@ function renderEditorBlocosGenericos(art, pathPrefix) {
                 const it = (rawIt && typeof rawIt === "object") ? rawIt : { texto: rawIt };
                 return `
                 <div class="row g-1.5 mb-1.5 align-items-center">
-                    <div class="col-2"><input type="text" class="form-control form-control-sm font-mono" placeholder="Cód. (08-D)" value="${esc(it.codigo || '')}" oninput="atualizarItemArtefato(${pathPrefix}, ${k}, 'codigo', this.value)"></div>
+                    <div class="col-2"><input type="text" class="form-control form-control-sm font-mono" placeholder="Código" value="${esc(it.codigo || '')}" oninput="atualizarItemArtefato(${pathPrefix}, ${k}, 'codigo', this.value)"></div>
                     <div class="col-5"><input type="text" class="form-control form-control-sm" placeholder="Texto do item" value="${esc(it.texto || '')}" oninput="atualizarItemArtefato(${pathPrefix}, ${k}, 'texto', this.value)"></div>
                     <div class="col-2">
                         <select class="form-select form-select-sm" onchange="atualizarCheckItemArtefato(${pathPrefix}, ${k}, this.value)">
                             <option value="none" ${it.marcado == null ? 'selected' : ''}>Sem check</option>
-                            <option value="true" ${it.marcado === true ? 'selected' : ''}>Marcado ☑</option>
-                            <option value="false" ${it.marcado === false ? 'selected' : ''}>Desmarcado ☐</option>
+                            <option value="true" ${it.marcado === true ? 'selected' : ''}>Marcado</option>
+                            <option value="false" ${it.marcado === false ? 'selected' : ''}>Desmarcado</option>
                         </select>
                     </div>
                     <div class="col-2 text-xs"><label><input type="checkbox" ${it.destaque ? 'checked' : ''} onchange="atualizarItemArtefato(${pathPrefix}, ${k}, 'destaque', this.checked)"> Destacar</label></div>
@@ -759,7 +1327,7 @@ function renderEditorBlocosGenericos(art, pathPrefix) {
             <div class="d-flex justify-content-between align-items-center mb-1.5">
                 <span class="text-xs font-bold text-slate-700">Tabela de Dados</span>
                 ${!tab
-                    ? `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs" onclick="${pathPrefix}.tabela = {legenda:'',colunas:['Coluna 1','Coluna 2'],linhas:[['','']]}; renderizarSimulador()">+ Criar Tabela</button>`
+                    ? `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs" onclick="${pathPrefix}.tabela = {legenda:'',colunas:['',''],linhas:[['','']]}; renderizarSimulador()">+ Criar Tabela</button>`
                     : `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 text-xs" onclick="delete ${pathPrefix}.tabela; renderizarSimulador()">Remover Tabela</button>`
                 }
             </div>
@@ -788,7 +1356,7 @@ function renderEditorTabela(tab, tabPath) {
                 <span class="text-xs font-semibold">Colunas:</span>
                 ${cols.map((c, ci) => `
                     <div class="input-group input-group-sm" style="width: 170px;">
-                        <input type="text" class="form-control" value="${esc(c)}" oninput="${tabPath}.colunas[${ci}] = this.value">
+                        <input type="text" class="form-control" placeholder="Coluna ${ci + 1}" value="${esc(c)}" oninput="${tabPath}.colunas[${ci}] = this.value">
                         <button type="button" class="btn btn-outline-danger" onclick="removerColunaTabela(${tabPath}, ${ci})"><i class="bi bi-x"></i></button>
                     </div>
                 `).join("")}
@@ -799,7 +1367,7 @@ function renderEditorTabela(tab, tabPath) {
                 <table class="table table-sm table-bordered align-middle mb-1">
                     <thead class="table-light">
                         <tr>
-                            ${cols.map(c => `<th class="text-xs">${esc(c)}</th>`).join("")}
+                            ${cols.map((c, ci) => `<th class="text-xs">${esc(c) || `Coluna ${ci + 1}`}</th>`).join("")}
                             <th style="width: 95px;" class="text-xs text-center">Linha</th>
                         </tr>
                     </thead>
@@ -814,7 +1382,7 @@ function renderEditorTabela(tab, tabPath) {
                                     const txt = (cel && typeof cel === "object") ? cel.texto : (cel || "");
                                     const cor = (cel && typeof cel === "object") ? (cel.cor || "") : "";
                                     return `<td>
-                                        <input type="text" class="form-control form-control-sm mb-1" value="${esc(txt)}"
+                                        <input type="text" class="form-control form-control-sm mb-1" placeholder="Valor..." value="${esc(txt)}"
                                                oninput="setCelulaTabela(${tabPath}, ${ri}, ${ci}, 'texto', this.value)">
                                         ${renderSelectCor(cor, `setCelulaTabela(${tabPath}, ${ri}, ${ci}, 'cor', this.value)`)}
                                     </td>`;
@@ -834,7 +1402,7 @@ function renderEditorTabela(tab, tabPath) {
 }
 
 function adicionarColunaTabela(tab) {
-    tab.colunas.push("Nova Coluna");
+    tab.colunas.push("");
     (tab.linhas || []).forEach(r => {
         const arr = Array.isArray(r) ? r : r.celulas;
         arr.push("");
@@ -879,9 +1447,9 @@ function renderEditorArtefato(etapa, i) {
     if (tipo === "chamado_glpi") {
         if (!Array.isArray(art.chamados)) {
             art.chamados = [{
-                numero: art.numero || "#48001",
+                numero: art.numero || "",
                 titulo: art.titulo || "",
-                status: art.status || "Novo",
+                status: art.status || "",
                 categoria: art.categoria || "",
                 solicitante: art.solicitante || "",
                 unidade: art.unidade || "",
@@ -897,13 +1465,13 @@ function renderEditorArtefato(etapa, i) {
                 </div>
                 <div class="col-md-5">
                     <label class="mini-label">Filtro exibido no topo (opcional)</label>
-                    <input type="text" class="form-control form-control-sm" value="${esc(art.filtro || '')}" oninput="${artPath}.filtro = this.value" placeholder="Ex: Abertos hoje · Escolas">
+                    <input type="text" class="form-control form-control-sm" value="${esc(art.filtro || '')}" oninput="${artPath}.filtro = this.value" placeholder="Ex: Abertos hoje">
                 </div>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2">
                 <span class="text-xs font-bold text-slate-700">Chamados na Tela (${art.chamados.length})</span>
                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 text-xs"
-                        onclick="${artPath}.chamados.push({numero:'#00000',titulo:'',status:'Novo',categoria:'',unidade:'',aberto_em:'',destaque:false}); renderizarSimulador()">+ Chamado</button>
+                        onclick="${artPath}.chamados.push({numero:'',titulo:'',status:'',categoria:'',unidade:'',solicitante:'',aberto_em:'',destaque:false}); renderizarSimulador()">+ Chamado</button>
             </div>
             ${art.chamados.map((ch, ci) => `
                 <div class="border rounded-lg p-2.5 bg-white space-y-2">
@@ -915,13 +1483,13 @@ function renderEditorArtefato(etapa, i) {
                         </div>
                     </div>
                     <div class="row g-1.5">
-                        <div class="col-md-2"><input type="text" class="form-control form-control-sm font-mono" placeholder="#48219" value="${esc(ch.numero || '')}" oninput="${artPath}.chamados[${ci}].numero = this.value"></div>
+                        <div class="col-md-2"><input type="text" class="form-control form-control-sm font-mono" placeholder="#0000" value="${esc(ch.numero || '')}" oninput="${artPath}.chamados[${ci}].numero = this.value"></div>
                         <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="Título do chamado" value="${esc(ch.titulo || '')}" oninput="${artPath}.chamados[${ci}].titulo = this.value"></div>
-                        <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Status (Novo, Em atendimento...)" value="${esc(ch.status || '')}" oninput="${artPath}.chamados[${ci}].status = this.value"></div>
+                        <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Status (Ex: Novo)" value="${esc(ch.status || '')}" oninput="${artPath}.chamados[${ci}].status = this.value"></div>
                         <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Categoria" value="${esc(ch.categoria || '')}" oninput="${artPath}.chamados[${ci}].categoria = this.value"></div>
                         <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Unidade / Escola" value="${esc(ch.unidade || '')}" oninput="${artPath}.chamados[${ci}].unidade = this.value"></div>
                         <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Solicitante" value="${esc(ch.solicitante || '')}" oninput="${artPath}.chamados[${ci}].solicitante = this.value"></div>
-                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Aberto em (dd/mm/aaaa)" value="${esc(ch.aberto_em || '')}" oninput="${artPath}.chamados[${ci}].aberto_em = this.value"></div>
+                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Aberto em" value="${esc(ch.aberto_em || '')}" oninput="${artPath}.chamados[${ci}].aberto_em = this.value"></div>
                     </div>
                 </div>
             `).join("")}
@@ -931,7 +1499,7 @@ function renderEditorArtefato(etapa, i) {
         especificoHtml = `
             <div>
                 <label class="mini-label">Título da Janela do Terminal</label>
-                <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || 'Prompt de Comando')}" oninput="${artPath}.titulo = this.value">
+                <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || '')}" placeholder="Ex: Prompt de Comando" oninput="${artPath}.titulo = this.value">
             </div>
             <div class="border rounded-lg p-2.5 bg-white">
                 <div class="d-flex justify-content-between align-items-center mb-1.5">
@@ -942,7 +1510,7 @@ function renderEditorArtefato(etapa, i) {
                 ${art.linhas.map((l, li) => {
                     const obj = (l && typeof l === "object") ? l : { texto: l, tipo: "" };
                     return `<div class="row g-1.5 mb-1.5 align-items-center">
-                        <div class="col-8"><input type="text" class="form-control form-control-sm font-mono" value="${esc(obj.texto || '')}" oninput="${artPath}.linhas[${li}] = {texto: this.value, tipo: '${esc(obj.tipo || '')}'}"></div>
+                        <div class="col-8"><input type="text" class="form-control form-control-sm font-mono" placeholder="Comando ou saída..." value="${esc(obj.texto || '')}" oninput="${artPath}.linhas[${li}] = {texto: this.value, tipo: '${esc(obj.tipo || '')}'}"></div>
                         <div class="col-3">
                             <select class="form-select form-select-sm" onchange="${artPath}.linhas[${li}] = {texto: ${artPath}.linhas[${li}].texto || '', tipo: this.value}">
                                 <option value="" ${!obj.tipo ? 'selected' : ''}>Normal</option>
@@ -967,16 +1535,16 @@ function renderEditorArtefato(etapa, i) {
                 </div>
                 <div class="col-md-3">
                     <label class="mini-label">Ícone (bi-...)</label>
-                    <input type="text" class="form-control form-control-sm font-mono" value="${esc(art.icone || 'bi-window-stack')}" oninput="${artPath}.icone = this.value">
+                    <input type="text" class="form-control form-control-sm font-mono" value="${esc(art.icone || '')}" placeholder="bi-window-stack" oninput="${artPath}.icone = this.value">
                 </div>
                 <div class="col-md-5">
                     <label class="mini-label">Subtítulo / Janela</label>
-                    <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || '')}" oninput="${artPath}.titulo = this.value">
+                    <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || '')}" placeholder="Título da janela" oninput="${artPath}.titulo = this.value">
                 </div>
                 <div class="col-md-8">
                     <label class="mini-label">Banner de Status (opcional)</label>
                     <input type="text" class="form-control form-control-sm" value="${esc(art.badge ? art.badge.texto : '')}"
-                           oninput="atualizarBadgeSistema(${artPath}, 'texto', this.value)" placeholder="Ex: EMEF Santa Luzia · OK">
+                           oninput="atualizarBadgeSistema(${artPath}, 'texto', this.value)" placeholder="Ex: Unidade Operacional • OK">
                 </div>
                 <div class="col-md-4">
                     <label class="mini-label">Cor do Banner</label>
@@ -990,11 +1558,11 @@ function renderEditorArtefato(etapa, i) {
             <div class="row g-2">
                 <div class="col-md-6">
                     <label class="mini-label">Título do Documento / Modelo</label>
-                    <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || '')}" oninput="${artPath}.titulo = this.value">
+                    <input type="text" class="form-control form-control-sm" value="${esc(art.titulo || '')}" placeholder="Título do documento" oninput="${artPath}.titulo = this.value">
                 </div>
                 <div class="col-md-6">
                     <label class="mini-label">Subtítulo</label>
-                    <input type="text" class="form-control form-control-sm" value="${esc(art.subtitulo || '')}" oninput="${artPath}.subtitulo = this.value">
+                    <input type="text" class="form-control form-control-sm" value="${esc(art.subtitulo || '')}" placeholder="Subtítulo opcional" oninput="${artPath}.subtitulo = this.value">
                 </div>
             </div>
             ${renderEditorBlocosGenericos(art, artPath)}
@@ -1002,7 +1570,7 @@ function renderEditorArtefato(etapa, i) {
     }
 
     return `
-        <div class="sub-box space-y-2.5 border-primary-subtle">
+        <div class="sub-box is-blue space-y-2.5">
             <div class="row g-2 align-items-end">
                 <div class="col-md-4">
                     <label class="mini-label">Tipo de Tela / Artefato</label>
@@ -1022,6 +1590,7 @@ function renderEditorArtefato(etapa, i) {
                 <div class="col-md-4">
                     <label class="mini-label">Legenda Inferior (opcional)</label>
                     <input type="text" class="form-control form-control-sm" value="${esc(art.legenda || '')}"
+                           placeholder="Observação abaixo da tela"
                            oninput="${artPath}.legenda = this.value">
                 </div>
             </div>
@@ -1056,9 +1625,11 @@ function renderizarSimulador() {
         container.innerHTML = `
             <div class="empty-state">
                 <i class="bi bi-controller"></i>
-                <strong>Nenhuma etapa ainda</strong>
-                <p>Crie as decisões do simulador com alternativas e feedback.</p>
-                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarEtapaSimulador()"><i class="bi bi-plus-lg"></i> Adicionar primeira etapa</button>
+                <strong class="d-block text-blue-900 mb-1">Nenhuma etapa de decisão criada</strong>
+                <p class="text-xs mb-3">Adicione etapas com situações reais e alternativas de resposta para o servidor praticar.</p>
+                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarEtapaSimulador()">
+                    <i class="bi bi-plus-lg"></i> Adicionar primeira etapa
+                </button>
             </div>`;
         return;
     }
@@ -1068,96 +1639,144 @@ function renderizarSimulador() {
         const temCena = !!et.cena;
         const temArtefato = !!et.artefato;
         const cena = et.cena || {};
+        const recolhida = etapasRecolhidas.has(i);
+        const qtdCorretas = et.opcoes.filter(o => o.correta).length;
+
+        const statusBadge = qtdCorretas >= 1
+            ? `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i>${et.opcoes.length} opções (${qtdCorretas} correta)</span>`
+            : `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="bi bi-exclamation-circle me-1"></i>Marque a correta</span>`;
 
         const div = document.createElement("div");
-        div.className = "stage-card space-y-3";
+        div.className = "builder-card is-sim" + (recolhida ? " is-collapsed" : "");
         div.innerHTML = `
-            <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="badge bg-success">Etapa ${i + 1}</span>
-                <div class="d-flex gap-1">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverEtapa(${i}, -1)" ${i === 0 ? "disabled" : ""}><i class="bi bi-arrow-up"></i></button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverEtapa(${i}, 1)" ${i === simState.etapas.length - 1 ? "disabled" : ""}><i class="bi bi-arrow-down"></i></button>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerEtapa(${i})"><i class="bi bi-trash"></i></button>
+            <div class="builder-card-head" onclick="toggleRecolherEtapa(${i})">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="badge rounded-pill" style="background-color: var(--gte-blue-600);">Etapa ${i + 1}</span>
+                    <strong class="text-sm text-gray-900 truncate" id="tituloHeaderEtapa_${i}">
+                        ${esc(et.titulo) || '<span class="text-muted fw-normal">Etapa sem título</span>'}
+                    </strong>
+                    <div class="d-none sm:d-inline-flex">${statusBadge}</div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverEtapa(${i}, -1)" ${i === 0 ? "disabled" : ""} title="Subir"><i class="bi bi-arrow-up"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="moverEtapa(${i}, 1)" ${i === simState.etapas.length - 1 ? "disabled" : ""} title="Descer"><i class="bi bi-arrow-down"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removerEtapa(${i})" title="Excluir etapa"><i class="bi bi-trash"></i></button>
+                    <button type="button" class="btn btn-sm btn-light border ms-1" onclick="toggleRecolherEtapa(${i})" title="${recolhida ? 'Expandir' : 'Recolher'}">
+                        <i class="bi ${recolhida ? 'bi-chevron-down' : 'bi-chevron-up'}"></i>
+                    </button>
                 </div>
             </div>
 
-            <div class="row g-2">
-                <div class="col-md-12">
+            <div class="builder-card-body space-y-3">
+                <div>
                     <label class="mini-label">Título da Etapa *</label>
                     <input type="text" class="form-control" value="${esc(et.titulo)}"
-                           oninput="simState.etapas[${i}].titulo = this.value" placeholder="Ex: Triagem seletiva na lista geral">
+                           oninput="simState.etapas[${i}].titulo = this.value; document.getElementById('tituloHeaderEtapa_${i}').innerHTML = esc(this.value) || '<span class=\\'text-muted fw-normal\\'>Etapa sem título</span>'"
+                           placeholder="Ex: Classificação inicial da solicitação">
                 </div>
-                <div class="col-md-12">
-                    <label class="mini-label">Situação / Pergunta ao Aluno *</label>
+
+                <div>
+                    <label class="mini-label">Pergunta / Desafio desta Etapa *</label>
                     <textarea class="form-control" rows="2"
-                              oninput="simState.etapas[${i}].situacao = this.value" placeholder="Descreva o dilema ou pergunta desta etapa...">${esc(et.situacao)}</textarea>
+                              oninput="simState.etapas[${i}].situacao = this.value"
+                              placeholder="O que o servidor deve decidir neste momento?">${esc(et.situacao)}</textarea>
                 </div>
-            </div>
 
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm ${temCena ? 'btn-primary' : 'btn-outline-secondary'}" onclick="toggleCenaEtapa(${i})">
-                    <i class="bi bi-arrow-repeat me-1"></i> ${temCena ? 'Remover Mudança de Cena' : '+ Evoluir Cena / Nova Fala nesta Etapa'}
-                </button>
-                <button type="button" class="btn btn-sm ${temArtefato ? 'btn-info text-white' : 'btn-outline-secondary'}" onclick="toggleArtefatoEtapa(${i})">
-                    <i class="bi bi-window-stack me-1"></i> ${temArtefato ? 'Remover Tela / Documento' : '+ Adicionar Tela / Documento Simulado'}
-                </button>
-            </div>
+                <!-- Recursos opcionais da etapa -->
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm ${temCena ? 'btn-primary' : 'btn-outline-secondary'}" onclick="toggleCenaEtapa(${i})">
+                        <i class="bi bi-arrow-repeat me-1"></i> ${temCena ? 'Remover Nova Fala / Mudança de Cena' : '+ Nova Fala / Evolução da Cena'}
+                    </button>
+                    <button type="button" class="btn btn-sm ${temArtefato ? 'btn-primary' : 'btn-outline-secondary'}" onclick="toggleArtefatoEtapa(${i})">
+                        <i class="bi bi-window-stack me-1"></i> ${temArtefato ? 'Remover Tela / Documento Simulado' : '+ Tela de Sistema / Documento Simulado'}
+                    </button>
+                </div>
 
-            ${temCena ? `
-                <div class="sub-box space-y-2 border-primary">
-                    <div class="text-xs font-bold text-primary"><i class="bi bi-chat-dots me-1"></i> Evolução da Cena (campos em branco mantêm os da etapa anterior)</div>
-                    <div class="row g-2">
-                        <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Novo interlocutor (opcional)" value="${esc(cena.interlocutor_nome || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_nome', this.value)"></div>
-                        <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Cargo (opcional)" value="${esc(cena.interlocutor_cargo || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_cargo', this.value)"></div>
-                        <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Unidade (opcional)" value="${esc(cena.interlocutor_unidade || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_unidade', this.value)"></div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm" onchange="atualizarCampoCena(${i}, 'tipo_interlocutor', this.value)">
-                                <option value="">Manter tipo</option>
-                                <option value="externo" ${cena.tipo_interlocutor === 'externo' ? 'selected' : ''}>Escola / Servidor</option>
-                                <option value="interno" ${cena.tipo_interlocutor === 'interno' ? 'selected' : ''}>Equipe GTE (Interno)</option>
-                            </select>
+                ${temCena ? `
+                    <div class="sub-box is-blue space-y-2">
+                        <div class="text-xs font-bold text-blue-900">
+                            <i class="bi bi-chat-dots me-1"></i> Evolução da Conversa / Cenário (preencha apenas o que mudar nesta etapa)
                         </div>
-                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Canal (opcional)" value="${esc(cena.canal || '')}" oninput="atualizarCampoCena(${i}, 'canal', this.value)"></div>
-                        <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Momento (opcional)" value="${esc(cena.momento || '')}" oninput="atualizarCampoCena(${i}, 'momento', this.value)"></div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm" onchange="atualizarCampoCena(${i}, 'mensagem_tipo', this.value)">
-                                <option value="fala" ${cena.mensagem_tipo !== 'resumo' ? 'selected' : ''}>Fala direta</option>
-                                <option value="resumo" ${cena.mensagem_tipo === 'resumo' ? 'selected' : ''}>Resumo</option>
-                            </select>
+                        <div class="row g-2">
+                            <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Novo interlocutor (opcional)" value="${esc(cena.interlocutor_nome || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_nome', this.value)"></div>
+                            <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Cargo (opcional)" value="${esc(cena.interlocutor_cargo || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_cargo', this.value)"></div>
+                            <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="Unidade (opcional)" value="${esc(cena.interlocutor_unidade || '')}" oninput="atualizarCampoCena(${i}, 'interlocutor_unidade', this.value)"></div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" onchange="atualizarCampoCena(${i}, 'tipo_interlocutor', this.value)">
+                                    <option value="">Manter perfil</option>
+                                    <option value="externo" ${cena.tipo_interlocutor === 'externo' ? 'selected' : ''}>Escola / Servidor</option>
+                                    <option value="interno" ${cena.tipo_interlocutor === 'interno' ? 'selected' : ''}>Equipe GTE (Interno)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Novo canal (opcional)" value="${esc(cena.canal || '')}" oninput="atualizarCampoCena(${i}, 'canal', this.value)"></div>
+                            <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Novo momento (opcional)" value="${esc(cena.momento || '')}" oninput="atualizarCampoCena(${i}, 'momento', this.value)"></div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" onchange="atualizarCampoCena(${i}, 'mensagem_tipo', this.value)">
+                                    <option value="fala" ${cena.mensagem_tipo !== 'resumo' ? 'selected' : ''}>Fala direta</option>
+                                    <option value="resumo" ${cena.mensagem_tipo === 'resumo' ? 'selected' : ''}>Resumo</option>
+                                </select>
+                            </div>
+                            <div class="col-12"><textarea class="form-control form-control-sm" rows="2" placeholder="Nova fala ou atualização da situação..." oninput="atualizarCampoCena(${i}, 'mensagem', this.value)">${esc(cena.mensagem || '')}</textarea></div>
                         </div>
-                        <div class="col-12"><textarea class="form-control form-control-sm" rows="2" placeholder="Nova mensagem ou resumo da cena..." oninput="atualizarCampoCena(${i}, 'mensagem', this.value)">${esc(cena.mensagem || '')}</textarea></div>
                     </div>
-                </div>
-            ` : ""}
+                ` : ""}
 
-            ${renderEditorArtefato(et, i)}
+                ${renderEditorArtefato(et, i)}
 
-            <div class="space-y-2">
-                <div class="d-flex align-items-center justify-content-between">
-                    <span class="text-xs font-bold text-gray-700"><i class="bi bi-ui-radios me-1"></i>Alternativas de Resposta</span>
-                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 text-xs" onclick="adicionarOpcaoEtapa(${i})">+ Alternativa</button>
-                </div>
-
-                ${et.opcoes.map((op, oi) => `
-                    <div class="opt-row ${op.correta ? 'is-correct' : ''} space-y-2">
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <label class="d-inline-flex align-items-center gap-2 text-xs font-bold cursor-pointer ${op.correta ? 'text-success' : 'text-muted'}">
-                                <input type="checkbox" class="form-check-input mt-0" ${op.correta ? 'checked' : ''}
-                                       onchange="simState.etapas[${i}].opcoes[${oi}].correta = this.checked; renderizarSimulador()">
-                                <span>${op.correta ? '✔ Alternativa Correta' : 'Alternativa Incorreta'}</span>
-                            </label>
-                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1.5" onclick="simState.etapas[${i}].opcoes.splice(${oi},1); renderizarSimulador()"><i class="bi bi-x"></i></button>
+                <!-- Alternativas -->
+                <div class="pt-2 border-top space-y-2.5">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-xs font-bold text-gray-800"><i class="bi bi-ui-radios me-1"></i>Alternativas de Resposta</span>
+                            <span class="text-xs text-muted ms-1">(clique no botão de status para definir a correta)</span>
                         </div>
-                        <textarea class="form-control form-control-sm" rows="2" placeholder="Texto da alternativa..."
-                                  oninput="simState.etapas[${i}].opcoes[${oi}].texto = this.value">${esc(op.texto)}</textarea>
-                        <textarea class="form-control form-control-sm" rows="2" placeholder="Feedback exibido ao clicar nesta alternativa..."
-                                  oninput="simState.etapas[${i}].opcoes[${oi}].feedback = this.value">${esc(op.feedback)}</textarea>
-                        ${op.correta ? `
-                            <input type="text" class="form-control form-control-sm" placeholder="Retorno do cliente / sistema após acertar (opcional)"
-                                   value="${esc(op.reacao_cliente || '')}" oninput="simState.etapas[${i}].opcoes[${oi}].reacao_cliente = this.value">
-                        ` : ""}
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2.5 text-xs font-semibold" onclick="adicionarOpcaoEtapa(${i})">+ Alternativa</button>
                     </div>
-                `).join("")}
+
+                    ${et.opcoes.map((op, oi) => `
+                        <div class="opt-card ${op.correta ? 'is-correct' : 'is-wrong'} space-y-2.5">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <button type="button" class="opt-status-toggle"
+                                        onclick="simState.etapas[${i}].opcoes[${oi}].correta = !simState.etapas[${i}].opcoes[${oi}].correta; renderizarSimulador()">
+                                    <i class="bi ${op.correta ? 'bi-check-circle-fill' : 'bi-circle'}"></i>
+                                    <span>${op.correta ? 'Alternativa Correta' : 'Marcar como Correta'}</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="simState.etapas[${i}].opcoes.splice(${oi},1); renderizarSimulador()" title="Remover alternativa">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+
+                            <div>
+                                <label class="mini-label">Texto da Alternativa (o que o servidor escolhe) *</label>
+                                <textarea class="form-control form-control-sm" rows="2"
+                                          placeholder="Descreva esta opção de conduta..."
+                                          oninput="simState.etapas[${i}].opcoes[${oi}].texto = this.value">${esc(op.texto)}</textarea>
+                            </div>
+
+                            <div>
+                                <label class="mini-label">
+                                    <i class="bi ${op.correta ? 'bi-check2-circle text-success' : 'bi-info-circle text-danger'} me-1"></i>
+                                    Explicação ao Usuário (Feedback imediato) *
+                                </label>
+                                <textarea class="form-control form-control-sm" rows="2"
+                                          placeholder="${op.correta ? 'Explique por que esta conduta está correta segundo o guia...' : 'Explique por que esta opção está incorreta e oriente a conduta certa...'}"
+                                          oninput="simState.etapas[${i}].opcoes[${oi}].feedback = this.value">${esc(op.feedback)}</textarea>
+                            </div>
+
+                            ${op.correta ? `
+                                <div class="opt-reaction-box">
+                                    <label class="mini-label text-success mb-1">
+                                        <i class="bi bi-chat-dots-fill me-1"></i> Retorno do Interlocutor / Sistema na Conversa (opcional)
+                                    </label>
+                                    <input type="text" class="form-control form-control-sm"
+                                           placeholder="Ex: Perfeito! Já recebi o número do chamado por aqui, obrigado."
+                                           value="${esc(op.reacao_cliente || '')}"
+                                           oninput="simState.etapas[${i}].opcoes[${oi}].reacao_cliente = this.value">
+                                </div>
+                            ` : ""}
+                        </div>
+                    `).join("")}
+                </div>
             </div>
         `;
         container.appendChild(div);
@@ -1174,16 +1793,19 @@ function adicionarEtapaSimulador() {
             { texto: "", correta: false, feedback: "" }
         ]
     });
+    etapasRecolhidas.delete(simState.etapas.length - 1);
     renderizarSimulador();
 }
 function removerEtapa(i) {
     simState.etapas.splice(i, 1);
+    etapasRecolhidas.clear();
     renderizarSimulador();
 }
 function moverEtapa(i, delta) {
     const alvo = i + delta;
     if (alvo < 0 || alvo >= simState.etapas.length) return;
     [simState.etapas[i], simState.etapas[alvo]] = [simState.etapas[alvo], simState.etapas[i]];
+    etapasRecolhidas.clear();
     renderizarSimulador();
 }
 function toggleCenaEtapa(i) {
@@ -1206,9 +1828,23 @@ function adicionarOpcaoEtapa(i) {
     renderizarSimulador();
 }
 
+// =========================================================================
+// SINCRONIZAÇÃO JSON E VALIDAÇÃO AMIGÁVEL
+// =========================================================================
 function sincronizarEstadoParaInputs() {
     guiaState.objetivo = document.getElementById("guiaObjetivo").value.trim();
+    guiaState.passos.forEach((p, idx) => {
+        p.numero = idx + 1;
+        if (Array.isArray(p.itens)) {
+            p.itens = p.itens.map(item => String(item || "").trim()).filter(Boolean);
+        }
+    });
+
     lerCamposCenaInicial();
+    simState.etapas.forEach((et, idx) => {
+        et.id = idx + 1;
+    });
+
     document.getElementById("guia_json").value = JSON.stringify(guiaState);
     document.getElementById("simulador_json").value = JSON.stringify(simState);
 }
@@ -1241,11 +1877,49 @@ function aplicarJsonBruto() {
     }
 }
 
-document.getElementById("formTutorialModulo").addEventListener("submit", function () {
+function exibirErroValidacao(mensagem, abaBtnId, focoEl) {
+    const alerta = document.getElementById("alertaValidacaoForm");
+    document.getElementById("alertaValidacaoTexto").innerHTML = mensagem;
+    alerta.classList.remove("d-none");
+    if (abaBtnId) {
+        bootstrap.Tab.getOrCreateInstance(document.getElementById(abaBtnId)).show();
+    }
+    if (focoEl) {
+        setTimeout(() => focoEl.focus(), 150);
+    }
+    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.getElementById("formTutorialModulo").addEventListener("submit", function (e) {
+    document.getElementById("alertaValidacaoForm").classList.add("d-none");
     sincronizarEstadoParaInputs();
+
+    const titulo = document.getElementById("inpTitulo").value.trim();
+    if (!titulo) {
+        e.preventDefault();
+        exibirErroValidacao(
+            "<strong>Falta o título do módulo.</strong> Preencha o título na etapa 1 antes de salvar.",
+            "tab-info-btn",
+            document.getElementById("inpTitulo")
+        );
+        return;
+    }
+
+    for (let i = 0; i < simState.etapas.length; i++) {
+        const et = simState.etapas[i];
+        if (et.opcoes && et.opcoes.length > 0 && !et.opcoes.some(o => o.correta)) {
+            e.preventDefault();
+            etapasRecolhidas.delete(i);
+            renderizarSimulador();
+            exibirErroValidacao(
+                `<strong>A Etapa ${i + 1} do Simulador não possui nenhuma alternativa marcada como correta.</strong> Marque pelo menos uma opção correta antes de salvar.`,
+                "tab-sim-btn"
+            );
+            return;
+        }
+    }
 });
 
-// No celular, mantém a aba ativa visível na barra de abas rolável
 document.querySelectorAll('#editorTabs button[data-bs-toggle="tab"]').forEach(function (btn) {
     btn.addEventListener('shown.bs.tab', function (ev) {
         ev.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
