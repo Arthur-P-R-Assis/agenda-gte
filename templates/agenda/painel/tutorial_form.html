@@ -105,6 +105,67 @@
         .json-actions { width: 100%; }
         .json-actions .btn { flex: 1 1 100%; min-height: 40px; }
     }
+
+    /* =====================================================
+       Paleta azul padrão do sistema (mesma do Painel Admin)
+       ===================================================== */
+    :root {
+        --gte-blue: #1e3a8a;      /* azul principal */
+        --gte-blue-600: #1d4ed8;  /* azul de destaque / foco */
+        --gte-blue-200: #bfdbfe;
+        --gte-blue-100: #dbeafe;
+        --gte-blue-50: #eff6ff;
+    }
+
+    /* Cards: guia em azul principal, simulador em azul de destaque */
+    .step-card  { border-left-color: var(--gte-blue); }
+    .stage-card { border-left-color: var(--gte-blue-600); }
+    .editor-card h5 { color: #0f172a; }
+    .editor-card h5 > .bi { color: var(--gte-blue-600) !important; }
+
+    /* Abas */
+    .editor-tabs-scroll .nav-link { color: #475569 !important; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; margin-bottom: -1px; }
+    .editor-tabs-scroll .nav-link:hover { color: var(--gte-blue) !important; background: var(--gte-blue-50); }
+    .editor-tabs-scroll .nav-link.active { color: var(--gte-blue) !important; background: transparent; border-bottom-color: var(--gte-blue-600); }
+    .editor-tabs-scroll .nav-link.text-muted:not(.active) { color: #94a3b8 !important; }
+
+    /* Badges e botões: troca o azul/verde padrão do Bootstrap pelo azul do sistema */
+    #formTutorialModulo .badge.bg-primary,
+    #formTutorialModulo .badge.bg-success { background-color: var(--gte-blue) !important; color: #fff; }
+    #formTutorialModulo .stage-card .badge.bg-success { background-color: var(--gte-blue-600) !important; }
+    #formTutorialModulo .badge.bg-primary-subtle { background-color: var(--gte-blue-100) !important; color: var(--gte-blue) !important; }
+    #formTutorialModulo .text-primary, .form-head .text-primary { color: var(--gte-blue-600) !important; }
+    #formTutorialModulo .border-primary, #formTutorialModulo .border-primary-subtle { border-color: var(--gte-blue-200) !important; }
+
+    .btn-outline-primary { --bs-btn-color: var(--gte-blue); --bs-btn-border-color: var(--gte-blue-200);
+        --bs-btn-hover-bg: var(--gte-blue); --bs-btn-hover-border-color: var(--gte-blue); --bs-btn-hover-color: #fff;
+        --bs-btn-active-bg: var(--gte-blue); --bs-btn-active-border-color: var(--gte-blue); --bs-btn-active-color: #fff; }
+    .btn-outline-success { --bs-btn-color: var(--gte-blue-600); --bs-btn-border-color: var(--gte-blue-200);
+        --bs-btn-hover-bg: var(--gte-blue-600); --bs-btn-hover-border-color: var(--gte-blue-600); --bs-btn-hover-color: #fff;
+        --bs-btn-active-bg: var(--gte-blue-600); --bs-btn-active-border-color: var(--gte-blue-600); --bs-btn-active-color: #fff; }
+    #formTutorialModulo .btn-primary,
+    #formTutorialModulo .btn-info { --bs-btn-bg: var(--gte-blue); --bs-btn-border-color: var(--gte-blue); --bs-btn-color: #fff;
+        --bs-btn-hover-bg: var(--gte-blue-600); --bs-btn-hover-border-color: var(--gte-blue-600); --bs-btn-hover-color: #fff;
+        --bs-btn-active-bg: var(--gte-blue-600); --bs-btn-active-border-color: var(--gte-blue-600); --bs-btn-active-color: #fff; }
+    #formTutorialModulo .btn-info { --bs-btn-bg: var(--gte-blue-600); --bs-btn-border-color: var(--gte-blue-600); }
+
+    .form-check-input:checked { background-color: var(--gte-blue-600); border-color: var(--gte-blue-600); }
+    .form-check-input:focus { border-color: var(--gte-blue-600); box-shadow: 0 0 0 3px rgba(29, 78, 216, .15); }
+    .icon-chip:hover { border-color: var(--gte-blue-600); background: var(--gte-blue-50); color: var(--gte-blue-600); }
+    .input-group-text.bg-blue-50 { background: var(--gte-blue-50) !important; color: var(--gte-blue) !important; border-color: #cbd5e1; }
+
+    /* Bloco de contexto dos sub-boxes e cabeçalho do editor */
+    .sub-box { background: #f8fafc; }
+    .sub-box.border-primary, .sub-box.border-primary-subtle { background: var(--gte-blue-50); }
+
+    /* Estado vazio (nenhum passo / etapa ainda) */
+    .empty-state {
+        text-align: center; padding: 28px 16px; border: 2px dashed var(--gte-blue-200);
+        border-radius: 14px; background: var(--gte-blue-50); color: #475569;
+    }
+    .empty-state .bi { font-size: 1.8rem; color: var(--gte-blue-600); display: block; margin-bottom: 6px; }
+    .empty-state strong { display: block; color: var(--gte-blue); margin-bottom: 2px; }
+    .empty-state p { font-size: .82rem; margin: 0 0 12px; }
 </style>
 {% endblock %}
 
@@ -120,7 +181,7 @@
             </h1>
         </div>
         {% if modulo %}
-        <a href="{% url 'detalhe_tutorial' modulo.slug %}" target="_blank" class="btn btn-outline-primary rounded-xl text-sm font-semibold">
+        <a href="{% url 'tutorial_detalhe' modulo.slug %}" target="_blank" class="btn btn-outline-primary rounded-xl text-sm font-semibold">
             <i class="bi bi-eye me-1"></i> Abrir no Site
         </a>
         {% endif %}
@@ -415,6 +476,17 @@ function renderizarGuia() {
     document.getElementById("badgeCountPassos").textContent = guiaState.passos.length;
     const container = document.getElementById("listaPassosGuia");
     container.innerHTML = "";
+
+    if (!guiaState.passos.length) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="bi bi-book"></i>
+                <strong>Nenhum passo ainda</strong>
+                <p>Monte o guia passo a passo que o servidor vai seguir.</p>
+                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarPassoGuia()"><i class="bi bi-plus-lg"></i> Adicionar primeiro passo</button>
+            </div>`;
+        return;
+    }
 
     guiaState.passos.forEach((passo, i) => {
         if (!Array.isArray(passo.itens)) passo.itens = [];
@@ -979,6 +1051,17 @@ function renderizarSimulador() {
     document.getElementById("badgeCountEtapas").textContent = simState.etapas.length;
     const container = document.getElementById("listaEtapasSimulador");
     container.innerHTML = "";
+
+    if (!simState.etapas.length) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="bi bi-controller"></i>
+                <strong>Nenhuma etapa ainda</strong>
+                <p>Crie as decisões do simulador com alternativas e feedback.</p>
+                <button type="button" class="btn-primary-gte text-sm" onclick="adicionarEtapaSimulador()"><i class="bi bi-plus-lg"></i> Adicionar primeira etapa</button>
+            </div>`;
+        return;
+    }
 
     simState.etapas.forEach((et, i) => {
         if (!Array.isArray(et.opcoes)) et.opcoes = [];
