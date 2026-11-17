@@ -8,6 +8,14 @@ Versão 2: módulos reescritos a partir do Guia Prático de Rotinas e Procedimen
 Mesmo esquema da versão anterior (drop-in): categoria, nivel, tempo_estimado, guia{objetivo, passos},
 simulador{cliente_*, canal, etapas[opcoes{texto, correta, feedback, reacao_cliente}]}.
 O tempo_estimado é calculado pelo volume de leitura do módulo (guia + etapas).
+Versão 3 (cena dinâmica e artefatos): cada etapa do simulador aceita, além dos campos originais,
+  - "cena": {interlocutor_nome, interlocutor_cargo, interlocutor_unidade, interlocutor_iniciais,
+             tipo_interlocutor ("externo" | "interno"), canal, canal_icone, momento, mensagem,
+             mensagem_tipo ("fala" | "resumo", opcional), contexto_extra (opcional)}
+    Campos ausentes herdam da etapa anterior (e, na primeira, dos dados raiz de "simulador").
+  - "artefato": {tipo: "chamado_glpi" | "terminal_cmd" | "sistema" | "documento" | "template", ...}
+    Blocos aceitos: campos, tabela, itens, corpo, barras, indicadores, linhas, cabecalho, secoes, badge, legenda.
+A raiz de "simulador" ganhou "tipo_interlocutor" e "momento" (cena inicial); nada foi removido.
 """
 
 CATEGORIAS_TUTORIAIS = [
@@ -142,13 +150,66 @@ TUTORIAIS = [
             "cliente_avatar_iniciais": "JM",
             "canal": "GLPI + WhatsApp GTE",
             "canal_icone": "bi-ticket-perforated",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira, 12/11 • 08:05",
             "mensagem_inicial": "Bom dia, equipe GTE! Ontem (11/11) abri um chamado no portal da Prefeitura: os computadores da sala de informática estão sem rede e um ponto físico da secretaria está danificado, mas ninguém respondeu ainda. Também mandei mensagem no WhatsApp perguntando como redefinir a senha do e-mail de uma professora. E aproveitando: entrou uma secretária nova e precisamos liberar a pasta do scanner para ela.",
             "contexto_extra": "Quinta-feira, 12/11/2026, 08:05. Você acabou de abrir o GLPI, o WhatsApp Web da GTE e as planilhas do setor. Hoje o dia vai ter de tudo um pouco.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Triagem seletiva na lista geral do GLPI",
-                    "situacao": "Você abre a lista geral do GLPI e filtra os chamados abertos ontem por escolas. Quatro estão fora da fila da SEDU (GTE): #48219, da EMEF Feu Rosa, “Computadores da sala de informática sem rede e ponto físico danificado” (categoria Infraestrutura Geral); #48224, do CMEI Pequeno Polegar, “Lâmpadas queimadas no pátio coberto” (Manutenção Predial); #48231, da EMEF Maria Helena Baioco Vasconcelos, “Notebook da coordenação lento, muito travado, precisa formatar” (Outros); e #48236, de outro CMEI, “Solicitação de resmas de papel” (Almoxarifado). Quais você atribui à SEDU (GTE)?",
+                    "cena": {
+                        "interlocutor_nome": "Juliana Martins",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "JM",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + WhatsApp GTE",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Quinta-feira, 12/11 • 08:05",
+                        "mensagem": "Bom dia, equipe GTE! Ontem (11/11) abri um chamado no portal da Prefeitura: os computadores da sala de informática estão sem rede e um ponto físico da secretaria está danificado, mas ninguém respondeu ainda. Também mandei mensagem no WhatsApp perguntando como redefinir a senha do e-mail de uma professora. E aproveitando: entrou uma secretária nova e precisamos liberar a pasta do scanner para ela.",
+                    },
+                    "artefato": {
+                        "tipo": "chamado_glpi",
+                        "titulo": "Lista geral de chamados",
+                        "filtro": "Abertos em 11/11 · Escolas",
+                        "chamados": [
+                            {
+                                "numero": "#48219",
+                                "titulo": "Computadores da sala de informática sem rede e ponto físico danificado",
+                                "status": "Novo",
+                                "categoria": "Infraestrutura Geral",
+                                "unidade": "EMEF Feu Rosa",
+                                "aberto_em": "11/11/2026",
+                            },
+                            {
+                                "numero": "#48224",
+                                "titulo": "Lâmpadas queimadas no pátio coberto",
+                                "status": "Novo",
+                                "categoria": "Manutenção Predial",
+                                "unidade": "CMEI Pequeno Polegar",
+                                "aberto_em": "11/11/2026",
+                            },
+                            {
+                                "numero": "#48231",
+                                "titulo": "Notebook da coordenação lento, muito travado, precisa formatar",
+                                "status": "Novo",
+                                "categoria": "Outros",
+                                "unidade": "EMEF Maria Helena Baioco Vasconcelos",
+                                "aberto_em": "11/11/2026",
+                            },
+                            {
+                                "numero": "#48236",
+                                "titulo": "Solicitação de resmas de papel",
+                                "status": "Novo",
+                                "categoria": "Almoxarifado",
+                                "unidade": "Outro CMEI",
+                                "aberto_em": "11/11/2026",
+                            },
+                        ],
+                        "legenda": "Quatro destes chamados estão na lista geral, fora da fila da SEDU (GTE).",
+                    },
+                    "situacao": "Você abre a lista geral do GLPI e filtra os chamados abertos ontem por escolas. Quatro estão fora da fila da SEDU (GTE) e aparecem na tela abaixo. Quais você atribui à SEDU (GTE)?",
                     "opcoes": [
                         {
                             "texto": "Nenhum: pedir pelo WhatsApp que cada escola reabra o chamado na categoria certa, para ficar tudo padronizado.",
@@ -176,7 +237,43 @@ TUTORIAIS = [
                 {
                     "id": 2,
                     "titulo": "Pedido sem chamado: redefinição de senha pelo WhatsApp",
-                    "situacao": "Juliana perguntou no WhatsApp como redefinir a senha do e-mail de uma professora. Você consultou as respostas do GTE Bot, orientou o passo a passo e ela respondeu: “Consegui, obrigada!”. Não existe chamado no GLPI para esse pedido. A conversa levou 4 minutos. O que fazer agora?",
+                    "cena": {
+                        "interlocutor_nome": "Juliana Martins",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "JM",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quinta-feira, 12/11 • 08:25",
+                        "mensagem": "Consegui, obrigada!",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "WhatsApp Web · GTE",
+                        "icone": "bi-whatsapp",
+                        "titulo": "Conversa com a EMEF Feu Rosa",
+                        "campos": [
+                            {
+                                "rotulo": "Pedido",
+                                "valor": "Como redefinir a senha do e-mail de uma professora",
+                            },
+                            {
+                                "rotulo": "Resolvido com",
+                                "valor": "Respostas do GTE Bot",
+                            },
+                            {
+                                "rotulo": "Duração",
+                                "valor": "4 minutos",
+                            },
+                            {
+                                "rotulo": "Chamado no GLPI",
+                                "valor": "Nenhum",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Juliana perguntou no WhatsApp como redefinir a senha do e-mail de uma professora. Você consultou as respostas do GTE Bot e orientou o passo a passo. Não existe chamado no GLPI para esse pedido, e a conversa levou 4 minutos. O que fazer agora?",
                     "opcoes": [
                         {
                             "texto": "Abrir um chamado no GLPI em nome da Juliana, preencher a solução e fechar na hora com os 7 passos, para que o atendimento fique todo concentrado em um único sistema, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
@@ -204,7 +301,18 @@ TUTORIAIS = [
                 {
                     "id": 3,
                     "titulo": "Liberação de pasta de scanner",
-                    "situacao": "Juliana pede, também pelo WhatsApp: “A secretária nova precisa acessar a pasta do scanner da secretaria. Dá para liberar agora por aqui mesmo?”. Ela não mandou nome completo, matrícula nem e-mail da secretária. Qual é a resposta certa?",
+                    "cena": {
+                        "interlocutor_nome": "Juliana Martins",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "JM",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quinta-feira, 12/11 • 08:40",
+                        "mensagem": "A secretária nova precisa acessar a pasta do scanner da secretaria. Dá para liberar agora por aqui mesmo?",
+                    },
+                    "situacao": "Ela não mandou nome completo, matrícula nem e-mail da secretária. Qual é a resposta certa?",
                     "opcoes": [
                         {
                             "texto": "Responder que scanner não é atribuição da GTE e sugerir que a escola procure a equipe da Repros, que cuida das máquinas de impressão e digitalização.",
@@ -232,6 +340,36 @@ TUTORIAIS = [
                 {
                     "id": 4,
                     "titulo": "Registrando a visita técnica na planilha",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da GTE",
+                        "interlocutor_cargo": "Registro de visitas técnicas",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Planilha de Chamados Visitas Técnicas",
+                        "canal_icone": "bi-table",
+                        "momento": "Quinta-feira, 12/11 • 09:10",
+                        "mensagem": "Hoje é 12/11; a escola abriu o chamado em 11/11. A rede da sala de informática você trata remotamente, mas o ponto físico danificado exige um técnico no local.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "chamado_glpi",
+                        "titulo": "Chamado na fila da GTE",
+                        "chamados": [
+                            {
+                                "numero": "#48219",
+                                "titulo": "Computadores da sala de informática sem rede e ponto físico danificado",
+                                "status": "Novo",
+                                "status_cor": "verde",
+                                "categoria": "Infraestrutura Geral",
+                                "solicitante": "Juliana Martins",
+                                "unidade": "EMEF Feu Rosa",
+                                "aberto_em": "11/11/2026",
+                                "destaque": True,
+                            },
+                        ],
+                        "legenda": "O chamado já está na fila da GTE; a visita ainda não tem técnico definido.",
+                    },
                     "situacao": "O chamado #48219 já está na fila da GTE. A rede da sala de informática você vai tratar remotamente, mas o ponto físico danificado na secretaria exige um técnico no local. Hoje é 12/11; a escola abriu o chamado em 11/11. Qual linha da Planilha de Chamados Visitas Técnicas está correta?",
                     "opcoes": [
                         {
@@ -260,7 +398,18 @@ TUTORIAIS = [
                 {
                     "id": 5,
                     "titulo": "Pedido da escola para “mandar o estagiário hoje”",
-                    "situacao": "Juliana escreve: “Dá para vocês mandarem o estagiário aí hoje à tarde? É um pontinho só, é rapidinho. Se puder já resolver, melhor!”. Você é o estagiário. Como responder e o que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Juliana Martins",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "JM",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quinta-feira, 12/11 • 11:30",
+                        "mensagem": "Dá para vocês mandarem o estagiário aí hoje à tarde? É um pontinho só, é rapidinho. Se puder já resolver, melhor!",
+                    },
+                    "situacao": "Você é o estagiário. Como responder e o que fazer?",
                     "opcoes": [
                         {
                             "texto": "Confirmar que você vai hoje às 14h para trocar o conector, já que o ponto físico é um reparo simples que você sabe fazer e assim a secretaria volta a funcionar no mesmo dia, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
@@ -288,7 +437,53 @@ TUTORIAIS = [
                 {
                     "id": 6,
                     "titulo": "A ordem exata dos 7 passos de fechamento",
-                    "situacao": "O técnico acabou a visita à EMEF Feu Rosa e confirmou que o ponto foi trocado e a rede da sala de informática voltou. Cabe a você fechar o chamado #48219. Qual sequência está correta?",
+                    "cena": {
+                        "interlocutor_nome": "Técnico da visita",
+                        "interlocutor_cargo": "Visita à EMEF Feu Rosa",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "TV",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Retorno da visita técnica",
+                        "canal_icone": "bi-tools",
+                        "momento": "Quinta-feira, 12/11 • fim da tarde",
+                        "mensagem": "Terminei na EMEF Feu Rosa: o ponto foi trocado e a rede da sala de informática voltou.",
+                    },
+                    "artefato": {
+                        "tipo": "chamado_glpi",
+                        "titulo": "Chamado a fechar",
+                        "chamados": [
+                            {
+                                "numero": "#48219",
+                                "titulo": "Computadores da sala de informática sem rede e ponto físico danificado",
+                                "status": "Em atendimento",
+                                "status_cor": "azul",
+                                "categoria": "Infraestrutura Geral",
+                                "unidade": "EMEF Feu Rosa",
+                                "aberto_em": "11/11/2026",
+                                "atores": [
+                                    {
+                                        "papel": "Requerente",
+                                        "nome": "Juliana Martins",
+                                    },
+                                ],
+                                "tempos": [
+                                    {
+                                        "rotulo": "Tempo de atendimento",
+                                        "valor": "não preenchido",
+                                        "cor": "amarelo",
+                                    },
+                                    {
+                                        "rotulo": "Tempo de solução",
+                                        "valor": "não preenchido",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                "destaque": True,
+                            },
+                        ],
+                        "legenda": "Ainda não há atores da SEDU (GTE) nem tempos preenchidos.",
+                    },
+                    "situacao": "Cabe a você fechar o chamado #48219. O técnico acabou a visita e confirmou o que está no retorno acima. Qual sequência está correta?",
                     "opcoes": [
                         {
                             "texto": "SOLUCIONADO (tipo e categoria) → tempos de atendimento e solução com AGORA → Salvar → mensagem de retorno → categoria FECHADO → Salvar.",
@@ -316,7 +511,18 @@ TUTORIAIS = [
                 {
                     "id": 7,
                     "titulo": "“Dá no mesmo pular o SOLUCIONADO”",
-                    "situacao": "O estagiário Rafael, que está há uma semana no setor, vai fechar um chamado antigo e comenta: “Vou direto para FECHADO, que dá no mesmo. SOLUCIONADO é perda de tempo”. Ele pede a sua opinião. O que você responde?",
+                    "cena": {
+                        "interlocutor_nome": "Rafael",
+                        "interlocutor_cargo": "Estagiário",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Mesa do setor",
+                        "canal_icone": "bi-people",
+                        "momento": "Quinta-feira, 12/11 • 16:40",
+                        "mensagem": "Vou direto para FECHADO, que dá no mesmo. SOLUCIONADO é perda de tempo.",
+                    },
+                    "situacao": "O estagiário Rafael, que está há uma semana no setor, vai fechar um chamado antigo e pede a sua opinião. O que você responde?",
                     "opcoes": [
                         {
                             "texto": "Que o melhor é excluir o chamado antigo da lista, porque assim não precisa preencher nada e a fila da GTE fica limpa e organizada, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -343,7 +549,37 @@ TUTORIAIS = [
                 {
                     "id": 8,
                     "titulo": "Tempos de atendimento: digitar ou clicar?",
-                    "situacao": "Rafael continua: “O atendimento por telefone desse chamado foi ontem às 15h20 e a solução hoje às 9h. Vou digitar os horários reais nos campos de tempo”. Qual é a orientação do guia?",
+                    "cena": {
+                        "interlocutor_nome": "Rafael",
+                        "interlocutor_cargo": "Estagiário",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Mesa do setor",
+                        "canal_icone": "bi-people",
+                        "momento": "Quinta-feira, 12/11 • 16:50",
+                        "mensagem": "O atendimento por telefone desse chamado foi ontem às 15h20 e a solução hoje às 9h. Vou digitar os horários reais nos campos de tempo.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "GLPI",
+                        "icone": "bi-ticket-perforated",
+                        "titulo": "Fechamento · campos de tempo",
+                        "campos": [
+                            {
+                                "rotulo": "Tempo de atendimento",
+                                "valor": "__/__/____ __:__",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Tempo de solução",
+                                "valor": "__/__/____ __:__",
+                                "mono": True,
+                            },
+                        ],
+                        "legenda": "Campos ainda vazios no chamado que Rafael vai fechar.",
+                    },
+                    "situacao": "Rafael continua e pergunta como preencher os campos de tempo. Qual é a orientação do guia?",
                     "opcoes": [
                         {
                             "texto": "Clicar apenas em AGORA nos campos de tempo de atendimento e de solução, como determina o protocolo de fechamento.",
@@ -370,7 +606,65 @@ TUTORIAIS = [
                 {
                     "id": 9,
                     "titulo": "O que vai para o formulário e o que não vai",
-                    "situacao": "No fim do dia você revisa quatro atendimentos: (a) o chamado #48219, fechado por você no GLPI; (b) o diretor de uma escola ligou, você explicou por telefone como ver uma impressora na rede e não havia chamado; (c) um servidor de outro setor da SEDU pediu no corredor que você trocasse um PC de lugar; (d) uma escola mandou mensagem no WhatsApp sobre um Chromebook, você respondeu usando o GTE Bot, sem chamado. Quais vão para o Formulário de Assessoramento?",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do turno",
+                        "interlocutor_cargo": "Conferência dos registros do dia",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quinta-feira, 12/11 • 17:30",
+                        "mensagem": "Você revisa os quatro atendimentos do dia para decidir o que vai para o Formulário de Assessoramento.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Atendimentos do dia",
+                        "subtitulo": "Revisão de fim de expediente",
+                        "tabela": {
+                            "colunas": ["Item", "Atendimento", "Canal", "Chamado no GLPI"],
+                            "linhas": [
+                                [
+                                    "(a)",
+                                    "Chamado #48219, fechado por você",
+                                    "GLPI",
+                                    {
+                                        "texto": "Sim (#48219)",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "(b)",
+                                    "Diretor ligou; você explicou como ver uma impressora na rede",
+                                    "Telefone",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(c)",
+                                    "Servidor de outro setor da SEDU pediu que você trocasse um PC de lugar",
+                                    "Presencial (corredor)",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(d)",
+                                    "Escola mandou mensagem sobre um Chromebook; você respondeu com o GTE Bot",
+                                    "WhatsApp",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "No fim do dia você revisa os quatro atendimentos do quadro abaixo. Quais vão para o Formulário de Assessoramento?",
                     "opcoes": [
                         {
                             "texto": "Somente os que demoraram mais de 10 minutos, para não inflar o formulário com atendimentos rápidos, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -397,7 +691,18 @@ TUTORIAIS = [
                 {
                     "id": 10,
                     "titulo": "Formulário ou Agenda do Setor? Os dois",
-                    "situacao": "Rafael diz: “Se eu já lanço no Formulário de Assessoramento, para que preencher a Agenda do Setor? É a mesma coisa em lugares diferentes. Vou preencher só um dos dois”. Como você explica?",
+                    "cena": {
+                        "interlocutor_nome": "Rafael",
+                        "interlocutor_cargo": "Estagiário",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quinta-feira, 12/11 • 17:50",
+                        "mensagem": "Se eu já lanço no Formulário de Assessoramento, para que preencher a Agenda do Setor? É a mesma coisa em lugares diferentes. Vou preencher só um dos dois.",
+                    },
+                    "situacao": "Como você explica a Rafael?",
                     "opcoes": [
                         {
                             "texto": "Que o ideal é preencher a Agenda toda sexta-feira, resumindo a semana inteira, e o formulário só no fim do mês, consolidando tudo de uma vez, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -510,13 +815,58 @@ Procedimentos realizados: """
             "cliente_avatar_iniciais": "CE",
             "canal": "Balcão da Oficina GTE",
             "canal_icone": "bi-tools",
+            "tipo_interlocutor": "externo",
+            "momento": "Segunda-feira, 02/11 • 08:30",
             "mensagem_inicial": "Bom dia! Vim deixar dois Chromebooks que não ligam e um gabinete da secretaria que está travando. Só um aviso: a plaqueta de patrimônio desse gabinete soltou na limpeza semana passada, mas eu sei o número de cabeça, se vocês quiserem anotar.",
             "contexto_extra": "Atendimento presencial na recepção da Oficina da GTE, segunda-feira de manhã. Os dois Chromebooks estão com plaqueta; o gabinete está sem.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Equipamento sem plaqueta",
-                    "situacao": "Carlos já colocou os três equipamentos no balcão. Os dois Chromebooks têm a plaqueta de patrimônio visível. O gabinete tem só um retângulo mais limpo na lateral onde a etiqueta estava. Ele insiste: “Pode anotar 211-034812, tenho certeza, está no inventário da escola”. Qual a conduta?",
+                    "cena": {
+                        "interlocutor_nome": "Carlos Eduardo",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "CMEI Pequeno Polegar",
+                        "interlocutor_iniciais": "CE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Segunda-feira, 02/11 • 08:30",
+                        "mensagem": "Bom dia! Vim deixar dois Chromebooks que não ligam e um gabinete da secretaria que está travando. Só um aviso: a plaqueta de patrimônio desse gabinete soltou na limpeza semana passada, mas eu sei o número de cabeça, se vocês quiserem anotar. Pode anotar 211-034812, tenho certeza, está no inventário da escola.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Conferência no balcão",
+                        "subtitulo": "Equipamentos trazidos por Carlos Eduardo",
+                        "tabela": {
+                            "colunas": ["Equipamento", "Plaqueta de patrimônio"],
+                            "linhas": [
+                                [
+                                    "Chromebook 1",
+                                    {
+                                        "texto": "Visível",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "Chromebook 2",
+                                    {
+                                        "texto": "Visível",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "Gabinete da secretaria",
+                                    {
+                                        "texto": "Sem plaqueta (só um retângulo mais limpo onde a etiqueta estava)",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                            ],
+                        },
+                        "legenda": "Carlos informa de cabeça o número 211-034812 para o gabinete.",
+                    },
+                    "situacao": "Carlos já colocou os três equipamentos no balcão (quadro abaixo) e insiste que o número está no inventário da escola. Qual a conduta?",
                     "opcoes": [
                         {
                             "texto": "Receber os três, anotando no cartão o número informado pelo Carlos, já que ele é coordenador e conhece o inventário da escola.",
@@ -544,7 +894,42 @@ Procedimentos realizados: """
                 {
                     "id": 2,
                     "titulo": "Preenchendo o cartão de controle",
-                    "situacao": "Para o primeiro Chromebook, Carlos diz: “Não liga de jeito nenhum. Acho que a placa queimou, o último técnico que olhou falou isso”. Você vai preencher o cartão. O que escrever no campo do problema e quais dados completam o cartão?",
+                    "cena": {
+                        "interlocutor_nome": "Carlos Eduardo",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "CMEI Pequeno Polegar",
+                        "interlocutor_iniciais": "CE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Segunda-feira, 02/11 • 08:45",
+                        "mensagem": "Não liga de jeito nenhum. Acho que a placa queimou, o último técnico que olhou falou isso.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Cartão de controle da oficina",
+                        "subtitulo": "Modelo em branco para o primeiro Chromebook",
+                        "campos": [
+                            {
+                                "rotulo": "Quem trouxe",
+                                "valor": "—",
+                            },
+                            {
+                                "rotulo": "Escola",
+                                "valor": "—",
+                            },
+                            {
+                                "rotulo": "Equipamento",
+                                "valor": "—",
+                            },
+                            {
+                                "rotulo": "Problema relatado",
+                                "valor": "—",
+                                "largo": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Você vai preencher o cartão do primeiro Chromebook. O que escrever no campo do problema e quais dados completam o cartão?",
                     "opcoes": [
                         {
                             "texto": "Problema relatado: “não liga”. Cartão com o nome do Carlos, a escola (CMEI Pequeno Polegar), o equipamento (Chromebook) e o problema relatado.",
@@ -571,7 +956,53 @@ Procedimentos realizados: """
                 {
                     "id": 3,
                     "titulo": "O aviso semanal com fotos",
-                    "situacao": "Sexta-feira. Cinco equipamentos ficaram prontos: dois da EMEF Feu Rosa, um do CMEI Pequeno Polegar e dois de uma terceira escola. Você tem as fotos de todos. Qual é a forma correta de avisar?",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da oficina",
+                        "interlocutor_cargo": "Controle de cartões e chamados",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "OF",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Aviso semanal da oficina",
+                        "canal_icone": "bi-camera",
+                        "momento": "Sexta-feira, 06/11 • 14:00",
+                        "mensagem": "Cinco equipamentos ficaram prontos e você tem as fotos de todos.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Equipamentos prontos na semana",
+                        "subtitulo": "Fotos já tiradas",
+                        "tabela": {
+                            "colunas": ["Escola", "Equipamentos prontos", "Fotos"],
+                            "linhas": [
+                                [
+                                    "EMEF Feu Rosa",
+                                    "2",
+                                    {
+                                        "texto": "Sim",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "CMEI Pequeno Polegar",
+                                    "1",
+                                    {
+                                        "texto": "Sim",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "Terceira escola",
+                                    "2",
+                                    {
+                                        "texto": "Sim",
+                                        "cor": "verde",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Sexta-feira. Cinco equipamentos ficaram prontos (quadro abaixo) e você tem as fotos de todos. Qual é a forma correta de avisar?",
                     "opcoes": [
                         {
                             "texto": "Mandar todas as fotos em um único grupo com os diretores, para ganhar tempo, deixando cada um identificar os seus.",
@@ -598,7 +1029,38 @@ Procedimentos realizados: """
                 {
                     "id": 4,
                     "titulo": "Retirada: quem pega, assina",
-                    "situacao": "Uma motorista da prefeitura chega para buscar os dois Chromebooks da EMEF Feu Rosa. Ela mostra no celular a mensagem da diretora autorizando. Diz que não é da escola e que não assina nada: “Só estou levando, quem assina é a diretora quando chegar”. O que você faz?",
+                    "cena": {
+                        "interlocutor_nome": "Motorista da Prefeitura",
+                        "interlocutor_cargo": "Retirada de equipamentos",
+                        "interlocutor_unidade": "Para a EMEF Feu Rosa",
+                        "interlocutor_iniciais": "MP",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Sexta-feira • Retirada na oficina",
+                        "mensagem": "Só estou levando, quem assina é a diretora quando chegar.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Cartão de controle · retirada",
+                        "subtitulo": "Dois Chromebooks da EMEF Feu Rosa",
+                        "campos": [
+                            {
+                                "rotulo": "Equipamentos",
+                                "valor": "2 Chromebooks (EMEF Feu Rosa)",
+                            },
+                            {
+                                "rotulo": "Autorização",
+                                "valor": "Mensagem da diretora, mostrada no celular",
+                            },
+                            {
+                                "rotulo": "Retirado por (assinatura)",
+                                "valor": "em branco",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
+                    "situacao": "Uma motorista da prefeitura chega para buscar os dois Chromebooks da EMEF Feu Rosa. Ela mostra no celular a mensagem da diretora autorizando e diz que não é da escola e que não assina nada. O que você faz?",
                     "opcoes": [
                         {
                             "texto": "Assinar você mesmo o cartão como responsável pela entrega, registrando o nome da motorista ao lado, para não atrasar o serviço.",
@@ -625,7 +1087,56 @@ Procedimentos realizados: """
                 {
                     "id": 5,
                     "titulo": "Montando o chamado de 9 campos",
-                    "situacao": "Os dados do cartão concluído: Chromebook, plaqueta 211-017345, trazido por Carlos Eduardo (CMEI Pequeno Polegar, telefone (27) 3000-1122), recebido na oficina por você, problema: “não liga”, solução: troca da fonte de alimentação, consertado pelo técnico Marcos. Qual abertura do chamado no GLPI está correta?",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da oficina",
+                        "interlocutor_cargo": "Controle de cartões e chamados",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "OF",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Abertura do chamado no GLPI",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Cartão concluído",
+                        "mensagem": "O cartão do Chromebook foi concluído e é hora de abrir o chamado no GLPI.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Cartão de controle · concluído",
+                        "subtitulo": "Dados para o chamado",
+                        "campos": [
+                            {
+                                "rotulo": "Equipamento",
+                                "valor": "Chromebook",
+                            },
+                            {
+                                "rotulo": "Plaqueta",
+                                "valor": "211-017345",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Trazido por",
+                                "valor": "Carlos Eduardo (CMEI Pequeno Polegar), telefone (27) 3000-1122",
+                                "largo": True,
+                            },
+                            {
+                                "rotulo": "Recebido na oficina por",
+                                "valor": "Você",
+                            },
+                            {
+                                "rotulo": "Problema relatado",
+                                "valor": "“não liga”",
+                            },
+                            {
+                                "rotulo": "Solução",
+                                "valor": "Troca da fonte de alimentação",
+                            },
+                            {
+                                "rotulo": "Consertado por",
+                                "valor": "Técnico Marcos",
+                            },
+                        ],
+                    },
+                    "situacao": "O cartão foi concluído (dados abaixo). Qual abertura do chamado no GLPI está correta?",
                     "opcoes": [
                         {
                             "texto": "Chamado em nome do Carlos e atribuído ao Marcos, com 8 campos: o patrimônio fica de fora, porque já consta no cartão de controle arquivado, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -653,7 +1164,31 @@ Procedimentos realizados: """
                 {
                     "id": 6,
                     "titulo": "Quem lança o quê no Planejamento Web",
-                    "situacao": "Na quinta, a pasta de cartões concluídos já tem 14 cartões da semana. Rafael, o outro estagiário, pergunta: “A gente mesmo lança os cartões na plataforma de Planejamento Web?”. Qual é o papel dos estagiários nessa etapa?",
+                    "cena": {
+                        "interlocutor_nome": "Rafael",
+                        "interlocutor_cargo": "Estagiário",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Pasta de cartões concluídos",
+                        "canal_icone": "bi-folder2-open",
+                        "momento": "Quinta-feira • Pasta de cartões",
+                        "mensagem": "A gente mesmo lança os cartões na plataforma de Planejamento Web?",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Oficina GTE",
+                        "icone": "bi-folder2-open",
+                        "titulo": "Pasta de cartões concluídos",
+                        "indicadores": [
+                            {
+                                "rotulo": "Cartões concluídos na semana",
+                                "valor": "14",
+                                "cor": "azul",
+                            },
+                        ],
+                    },
+                    "situacao": "Na quinta, a pasta de cartões concluídos já tem 14 cartões da semana. Rafael, o outro estagiário, quer saber quem lança os cartões na plataforma de Planejamento Web. Qual é o papel dos estagiários nessa etapa?",
                     "opcoes": [
                         {
                             "texto": "Os cartões são lançados pela Laiza semanalmente; os estagiários fazem o levantamento dos dados por período e enviam pelo Formulário de Assessoramento, sem deixar acumular.",
@@ -680,7 +1215,36 @@ Procedimentos realizados: """
                 {
                     "id": 7,
                     "titulo": "Enviando o levantamento pelo formulário",
-                    "situacao": "Período 02/11 a 06/11. Você levantou: 6 Chromebooks (CMEI Pequeno Polegar, EMEF Feu Rosa e EMEF Maria Helena Baioco Vasconcelos), com formatação e troca de fonte; e 3 notebooks de outros setores. Como enviar?",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da oficina",
+                        "interlocutor_cargo": "Controle de cartões e chamados",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "OF",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Formulário de Assessoramento",
+                        "canal_icone": "bi-ui-checks",
+                        "momento": "Período 02/11 a 06/11",
+                        "mensagem": "Você fez o levantamento dos atendimentos de oficina da semana para enviar à Laiza.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Levantamento por período",
+                        "subtitulo": "02/11 a 06/11",
+                        "tabela": {
+                            "colunas": ["Tipo", "Quantidade", "Origem", "Serviço"],
+                            "linhas": [
+                                [
+                                    "Chromebooks",
+                                    "6",
+                                    "CMEI Pequeno Polegar, EMEF Feu Rosa e EMEF Maria Helena Baioco Vasconcelos",
+                                    "Formatação e troca de fonte",
+                                ],
+                                ["Notebooks", "3", "Outros setores", "—"],
+                            ],
+                        },
+                    },
+                    "situacao": "Período 02/11 a 06/11. Você fez o levantamento do quadro abaixo. Como enviar?",
                     "opcoes": [
                         {
                             "texto": "Dois envios, mas escolhendo no formulário apenas a caixa “Outro” e escrevendo o texto, sem marcar a atividade de Planejamento Web, porque parece a opção mais segura para não gerar reclamação depois.",
@@ -707,6 +1271,41 @@ Procedimentos realizados: """
                 {
                     "id": 8,
                     "titulo": "Cartão sem assinatura na pilha",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da oficina",
+                        "interlocutor_cargo": "Controle de cartões e chamados",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "OF",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Levantamento semanal",
+                        "canal_icone": "bi-clipboard-data",
+                        "momento": "Levantamento do período",
+                        "mensagem": "Um cartão de Chromebook está com o campo de retirada em branco, e o equipamento não está mais na oficina.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Cartão de controle · Chromebook",
+                        "subtitulo": "Encontrado na pilha durante o levantamento",
+                        "campos": [
+                            {
+                                "rotulo": "Retirado por (assinatura)",
+                                "valor": "em branco",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Equipamento na oficina",
+                                "valor": "Não",
+                                "cor": "amarelo",
+                            },
+                            {
+                                "rotulo": "Chamado no GLPI",
+                                "valor": "Aberto, marcado como entregue",
+                                "cor": "amarelo",
+                                "largo": True,
+                            },
+                        ],
+                    },
                     "situacao": "Ao fazer o levantamento você encontra um cartão de Chromebook com o campo de retirada em branco. O equipamento não está mais na oficina, e ninguém lembra quem levou. Já tem o chamado aberto no GLPI, marcado como entregue. O que fazer?",
                     "opcoes": [
                         {
@@ -819,13 +1418,43 @@ Procedimentos realizados: """
             "cliente_avatar_iniciais": "PS",
             "canal": "Balcão GTE + WhatsApp",
             "canal_icone": "bi-arrow-left-right",
+            "tipo_interlocutor": "externo",
+            "momento": "Terça-feira, 27/10 • 09:00",
             "mensagem_inicial": "Bom dia! Preciso resolver três coisas com a GTE: um nobreak que vocês têm parado e que eu gostaria de ficar com ele na escola de vez; dois Chromebooks emprestados por uma semana para uma avaliação diagnóstica; e um notebook para o projeto de robótica, que deve durar uns 45 dias. A Jaciara disse que vocês cuidam disso.",
             "contexto_extra": "Terça-feira, 27/10/2026. A diretora está no balcão. Você tem o SMAR aberto, o Termo de Transferência GRM e as planilhas de Inventário e de Empréstimos.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Classificando os três pedidos",
-                    "situacao": "Para cada pedido da diretora, qual é o motivo correto do termo? (A) Nobreak “de vez” na escola; (B) dois Chromebooks por 7 dias; (C) um notebook por cerca de 45 dias, que ela chama de “empréstimo para o projeto”.",
+                    "cena": {
+                        "interlocutor_nome": "Patrícia Souza",
+                        "interlocutor_cargo": "Diretora",
+                        "interlocutor_unidade": "EMEF Maria Helena Baioco Vasconcelos",
+                        "interlocutor_iniciais": "PS",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão GTE + WhatsApp",
+                        "canal_icone": "bi-tools",
+                        "momento": "Terça-feira, 27/10 • 09:00",
+                        "mensagem": "Bom dia! Preciso resolver três coisas com a GTE: um nobreak que vocês têm parado e que eu gostaria de ficar com ele na escola de vez; dois Chromebooks emprestados por uma semana para uma avaliação diagnóstica; e um notebook para o projeto de robótica, que deve durar uns 45 dias. A Jaciara disse que vocês cuidam disso.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Pedidos da diretora",
+                        "subtitulo": "EMEF Maria Helena Baioco Vasconcelos",
+                        "tabela": {
+                            "colunas": ["", "Pedido", "Prazo dito pela diretora"],
+                            "linhas": [
+                                ["(A)", "Nobreak parado na GTE", "Ficar na escola “de vez”"],
+                                ["(B)", "Dois Chromebooks para avaliação diagnóstica", "7 dias"],
+                                [
+                                    "(C)",
+                                    "Notebook para o projeto de robótica (chamado de “empréstimo”)",
+                                    "Cerca de 45 dias",
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Para cada pedido da diretora (A, B e C, no quadro abaixo), qual é o motivo correto do termo?",
                     "opcoes": [
                         {
                             "texto": "(A) 1.1, transferência definitiva; (B) 2.1, empréstimo temporário; (C) 1.1, porque o prazo de 45 dias é superior a 30.",
@@ -853,6 +1482,18 @@ Procedimentos realizados: """
                 {
                     "id": 2,
                     "titulo": "A ordem no SMAR",
+                    "cena": {
+                        "interlocutor_nome": "Conferência no SMAR",
+                        "interlocutor_cargo": "Patrimônio da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "SM",
+                        "tipo_interlocutor": "interno",
+                        "canal": "SMAR",
+                        "canal_icone": "bi-pc-display",
+                        "momento": "Terça-feira, 27/10 • 09:20",
+                        "mensagem": "Antes de preparar o termo do nobreak, você vai conferir o patrimônio 211-035954 no SMAR.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Para conferir o patrimônio 211-035954 do nobreak antes de preparar o termo, qual a sequência correta no SMAR?",
                     "opcoes": [
                         {
@@ -880,7 +1521,45 @@ Procedimentos realizados: """
                 {
                     "id": 3,
                     "titulo": "O bem não é da GTE",
-                    "situacao": "O SMAR mostra que o nobreak 211-035954 pertence a outro setor da SEDU, e não à GTE. A diretora insiste: “Está parado aí na oficina, ninguém usa, é só passar para cá”. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Patrícia Souza",
+                        "interlocutor_cargo": "Diretora",
+                        "interlocutor_unidade": "EMEF Maria Helena Baioco Vasconcelos",
+                        "interlocutor_iniciais": "PS",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Terça-feira, 27/10 • 09:30",
+                        "mensagem": "Está parado aí na oficina, ninguém usa, é só passar para cá.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "SMAR",
+                        "icone": "bi-pc-display",
+                        "titulo": "Patrimônio · Mobiliário · Móvel",
+                        "campos": [
+                            {
+                                "rotulo": "Tombo",
+                                "valor": "211-035954",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Descrição",
+                                "valor": "Nobreak",
+                            },
+                            {
+                                "rotulo": "Lotação",
+                                "valor": "Outro setor da SEDU",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Pertence à GTE",
+                                "valor": "Não",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
+                    "situacao": "O SMAR mostra que o nobreak 211-035954 pertence a outro setor da SEDU, e não à GTE (tela abaixo). A diretora insiste que ele está parado na oficina e que é só passar para a escola. O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Alterar a lotação direto no SMAR para a GTE e então preparar o termo normal, para regularizar o cadastro, porque parece a opção mais segura para não gerar reclamação depois.",
@@ -908,6 +1587,47 @@ Procedimentos realizados: """
                 {
                     "id": 4,
                     "titulo": "Preenchendo o termo do nobreak",
+                    "cena": {
+                        "interlocutor_nome": "Preparo do termo",
+                        "interlocutor_cargo": "Termo de Transferência GRM",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "TT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Termo de Transferência GRM",
+                        "canal_icone": "bi-file-earmark-ruled",
+                        "momento": "Terça-feira, 27/10 • 10:00",
+                        "mensagem": "Outro nobreak (patrimônio 211-035954, funcionando) foi confirmado como da GTE e será transferido definitivamente à EMEF Maria Helena Baioco Vasconcelos.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "template",
+                        "titulo": "Termo de Transferência GRM",
+                        "subtitulo": "Modelo com os motivos da movimentação",
+                        "itens": [
+                            {
+                                "codigo": "1.1",
+                                "texto": "Para utilização definitiva do recebedor (prazo superior a 30 dias)",
+                            },
+                            {
+                                "codigo": "2.1",
+                                "texto": "Por empréstimo temporário (prazo inferior a 30 dias, com data prevista de retorno)",
+                            },
+                            {
+                                "codigo": "2.2",
+                                "texto": "Para manutenção",
+                            },
+                        ],
+                        "campos": [
+                            {
+                                "rotulo": "Item",
+                                "valor": "Nobreak · plaqueta 211-035954 · funcionando",
+                            },
+                            {
+                                "rotulo": "Recebedor",
+                                "valor": "EMEF Maria Helena Baioco Vasconcelos",
+                            },
+                        ],
+                    },
                     "situacao": "Outro nobreak (patrimônio 211-035954, funcionando) foi confirmado como da GTE e será transferido definitivamente à EMEF Maria Helena Baioco Vasconcelos. Qual preenchimento do termo está correto?",
                     "opcoes": [
                         {
@@ -935,6 +1655,18 @@ Procedimentos realizados: """
                 {
                     "id": 5,
                     "titulo": "Vias e assinaturas da transferência definitiva",
+                    "cena": {
+                        "interlocutor_nome": "Preparo do termo",
+                        "interlocutor_cargo": "Termo de Transferência GRM",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "TT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Termo de Transferência GRM",
+                        "canal_icone": "bi-file-earmark-ruled",
+                        "momento": "Terça-feira, 27/10 • 10:15",
+                        "mensagem": "O termo do nobreak está pronto e falta imprimir e colher as assinaturas.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "O termo do nobreak está pronto. Como proceder com impressão e assinaturas?",
                     "opcoes": [
                         {
@@ -962,6 +1694,36 @@ Procedimentos realizados: """
                 {
                     "id": 6,
                     "titulo": "O empréstimo dos dois Chromebooks",
+                    "cena": {
+                        "interlocutor_nome": "Patrícia Souza",
+                        "interlocutor_cargo": "Diretora",
+                        "interlocutor_unidade": "EMEF Maria Helena Baioco Vasconcelos",
+                        "interlocutor_iniciais": "PS",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Terça-feira, 27/10 • 10:40",
+                        "mensagem": "Os dois Chromebooks são para uma semana, e levamos o carregador e a caixa.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Empréstimo temporário",
+                        "subtitulo": "Dois Chromebooks · 7 dias",
+                        "campos": [
+                            {
+                                "rotulo": "Itens",
+                                "valor": "2 Chromebooks, com carregador e caixa",
+                            },
+                            {
+                                "rotulo": "Prazo",
+                                "valor": "7 dias",
+                            },
+                            {
+                                "rotulo": "Recebedor",
+                                "valor": "EMEF Maria Helena Baioco Vasconcelos",
+                            },
+                        ],
+                    },
                     "situacao": "Os dois Chromebooks da EMEF ficarão por 7 dias, com carregador e caixa. Como proceder com termo, vias, assinatura do GRM e planilha?",
                     "opcoes": [
                         {
@@ -990,6 +1752,41 @@ Procedimentos realizados: """
                 {
                     "id": 7,
                     "titulo": "Registro da transferência no Inventário GRM",
+                    "cena": {
+                        "interlocutor_nome": "Jaciara",
+                        "interlocutor_cargo": "Equipe GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "JA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Designação da Jaciara",
+                        "canal_icone": "bi-person-check",
+                        "momento": "Terça-feira, 27/10 • fim da manhã",
+                        "mensagem": "Atualize o inventário do nobreak transferido hoje, 27/10/2026, para a EMEF Maria Helena Baioco Vasconcelos.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Planilha de Inventário GRM",
+                        "subtitulo": "Linha do nobreak a atualizar",
+                        "tabela": {
+                            "colunas": [
+                                "Patrimônio",
+                                "Descrição",
+                                "Data da transferência",
+                                "Transferido para",
+                                "Localizado em outro setor",
+                                "Em uso",
+                                "Estado de conservação",
+                                "Observações",
+                            ],
+                            "linhas": [
+                                {
+                                    "celulas": ["211-035954", "Nobreak", "—", "—", "—", "—", "—", "—"],
+                                    "destaque": True,
+                                },
+                            ],
+                            "legenda": "Planilha de Inventário GRM",
+                        },
+                    },
                     "situacao": "Você foi designado pela Jaciara para atualizar o inventário do nobreak transferido em 27/10/2026 à EMEF Maria Helena Baioco Vasconcelos. Qual preenchimento está correto?",
                     "opcoes": [
                         {
@@ -1017,6 +1814,34 @@ Procedimentos realizados: """
                 {
                     "id": 8,
                     "titulo": "Devolução de Chromebook na planilha",
+                    "cena": {
+                        "interlocutor_nome": "Rotina da oficina",
+                        "interlocutor_cargo": "Controle de cartões e chamados",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "OF",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Devolução de Chromebook",
+                        "canal_icone": "bi-arrow-return-left",
+                        "momento": "Terça-feira, 03/11 • uma semana depois",
+                        "mensagem": "Um Chromebook volta ao balcão. Ao ler a plaqueta, a ficha mostra que ele saiu para um CMEI, e não para uma EMEF.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Ficha do empréstimo",
+                        "subtitulo": "Conferida pela plaqueta",
+                        "campos": [
+                            {
+                                "rotulo": "Plaqueta",
+                                "valor": "lida na etiqueta do equipamento",
+                            },
+                            {
+                                "rotulo": "Destino registrado",
+                                "valor": "CMEI (não EMEF)",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
                     "situacao": "Uma semana depois, um Chromebook volta. Você lê a plaqueta e a ficha diz que ele saiu para um CMEI, e não para uma EMEF. Qual é o procedimento de registro da devolução?",
                     "opcoes": [
                         {
@@ -1044,6 +1869,31 @@ Procedimentos realizados: """
                 {
                     "id": 9,
                     "titulo": "Fechando a papelada do dia",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do turno",
+                        "interlocutor_cargo": "Conferência dos registros do dia",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Terça-feira, 27/10 • fim do expediente",
+                        "mensagem": "Você revisa o que foi feito no dia para fechar a documentação.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Movimentações do dia",
+                        "subtitulo": "EMEF Maria Helena Baioco Vasconcelos",
+                        "tabela": {
+                            "colunas": ["Item", "O que foi feito"],
+                            "linhas": [
+                                ["Nobreak", "Entregue definitivamente à escola"],
+                                ["Dois Chromebooks", "Emprestados"],
+                                ["Notebook do projeto de robótica", "Deixado na escola"],
+                            ],
+                        },
+                    },
                     "situacao": "Fim do dia. Você entregou o nobreak (definitivo), emprestou dois Chromebooks e ainda deixou um notebook para o projeto de robótica. Qual conjunto de ações fecha a documentação corretamente?",
                     "opcoes": [
                         {
@@ -1138,13 +1988,68 @@ Regras de formatação:
             "cliente_avatar_iniciais": "SO",
             "canal": "GLPI + Ofício anexo",
             "canal_icone": "bi-person-badge",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira • 14:00",
             "mensagem_inicial": "Bom dia! Abrimos um chamado com o ofício em anexo: cinco professores novos da escola precisam de login na rede. Eles já começam amanhã e a professora Carla, que entrou semana passada, ainda não consegue imprimir nada. Mandei as informações que tinha aqui na secretaria.",
             "contexto_extra": "Quinta-feira, 14h. Você abriu o chamado e o ofício em PDF. Há uma tabela com cinco linhas. Nem todos os campos estão preenchidos.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Ofício incompleto",
-                    "situacao": "O ofício traz cinco professores. Três linhas estão completas (nome, CPF, matrícula e e-mail). Uma não tem e-mail, o que é aceitável para o script. A quinta linha tem só o nome “Roberto Silva” e um traço em todos os outros campos. O que você faz?",
+                    "cena": {
+                        "interlocutor_nome": "Sandra Oliveira",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Jardim Tropical",
+                        "interlocutor_iniciais": "SO",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + Ofício anexo",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Quinta-feira • 14:00",
+                        "mensagem": "Bom dia! Abrimos um chamado com o ofício em anexo: cinco professores novos da escola precisam de login na rede. Eles já começam amanhã e a professora Carla, que entrou semana passada, ainda não consegue imprimir nada. Mandei as informações que tinha aqui na secretaria.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Ofício anexo ao chamado",
+                        "subtitulo": "EMEF Jardim Tropical · cinco professores",
+                        "tabela": {
+                            "colunas": ["Nome", "CPF", "Matrícula", "E-mail"],
+                            "linhas": [
+                                ["Ana Paula Ribeiro", "000.000.000-01", "100201", "ana.ribeiro@exemplo.edu.br"],
+                                ["Marcos Vinícius Lima", "000.000.000-02", "100202", "marcos.lima@exemplo.edu.br"],
+                                ["Fernanda Souza", "000.000.000-03", "100203", "fernanda.souza@exemplo.edu.br"],
+                                [
+                                    "Luciana Barros",
+                                    "000.000.000-04",
+                                    "100204",
+                                    {
+                                        "texto": "—",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                {
+                                    "celulas": [
+                                        "Roberto Silva",
+                                        {
+                                            "texto": "—",
+                                            "cor": "vermelho",
+                                        },
+                                        {
+                                            "texto": "—",
+                                            "cor": "vermelho",
+                                        },
+                                        {
+                                            "texto": "—",
+                                            "cor": "vermelho",
+                                        },
+                                    ],
+                                    "destaque": True,
+                                },
+                            ],
+                            "legenda": "Tabela do ofício",
+                        },
+                        "legenda": "Dados fictícios, apenas para o treinamento.",
+                    },
+                    "situacao": "O ofício traz cinco professores, como mostra a tabela abaixo. Uma linha sem e-mail é aceitável para o script. O que você faz?",
                     "opcoes": [
                         {
                             "texto": "Devolve o chamado para a escola inteiro, informando que o ofício está incompleto e que só será atendido quando todos os dados estiverem corretos, porque parece a opção mais segura para não gerar reclamação depois.",
@@ -1172,6 +2077,18 @@ Regras de formatação:
                 {
                     "id": 2,
                     "titulo": "Formato da lista para o script",
+                    "cena": {
+                        "interlocutor_nome": "Active Directory",
+                        "interlocutor_cargo": "Rotina de criação de usuários",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Script de criação de usuários",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Quinta-feira • 14:15",
+                        "mensagem": "Você vai copiar os dados das três linhas completas para a área de transferência.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Você vai copiar os dados das três linhas completas. Qual formato está correto para ir à área de transferência?",
                     "opcoes": [
                         {
@@ -1199,7 +2116,41 @@ Regras de formatação:
                 {
                     "id": 3,
                     "titulo": "Lista grande em imagem",
-                    "situacao": "No dia seguinte chega outro chamado, com um ofício escaneado em imagem, com uma tabela de 60 linhas. Digitar tudo manualmente é inviável. Qual é a melhor estratégia?",
+                    "cena": {
+                        "interlocutor_nome": "Novo chamado",
+                        "interlocutor_cargo": "Ofício escaneado em imagem",
+                        "interlocutor_unidade": "GLPI · escola solicitante",
+                        "interlocutor_iniciais": "NC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + Ofício em imagem",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Sexta-feira • 09:00",
+                        "mensagem": "Chegou outro chamado com um ofício escaneado em imagem, com uma tabela de 60 linhas.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "chamado_glpi",
+                        "titulo": "Chamado do dia seguinte",
+                        "chamados": [
+                            {
+                                "titulo": "Criação de usuários — ofício escaneado",
+                                "status": "Novo",
+                                "campos": [
+                                    {
+                                        "rotulo": "Anexo",
+                                        "valor": "Ofício escaneado em imagem",
+                                    },
+                                    {
+                                        "rotulo": "Linhas na tabela",
+                                        "valor": "60",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                "destaque": True,
+                            },
+                        ],
+                    },
+                    "situacao": "No dia seguinte chega outro chamado, com um ofício escaneado em imagem e uma tabela de 60 linhas. Digitar tudo manualmente é inviável. Qual é a melhor estratégia?",
                     "opcoes": [
                         {
                             "texto": "Tirar um print da tabela e passar para uma IA com o prompt padrão: valores na ordem Nome, CPF, Matrícula e E-mail, uma pessoa por linha, sem rótulos e omitindo campos vazios ou com hífen. Depois conferir o resultado antes de usar.",
@@ -1226,6 +2177,18 @@ Regras de formatação:
                 {
                     "id": 4,
                     "titulo": "Executando o create users",
+                    "cena": {
+                        "interlocutor_nome": "Active Directory",
+                        "interlocutor_cargo": "Rotina de criação de usuários",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Script de criação de usuários",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Sexta-feira • 09:30",
+                        "mensagem": "Com a lista de três pessoas na área de transferência, você vai usar o script de criação de usuários.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Com a lista de três pessoas na área de transferência, como você usa o script?",
                     "opcoes": [
                         {
@@ -1253,6 +2216,35 @@ Regras de formatação:
                 {
                     "id": 5,
                     "titulo": "Conta já existente, mas desativada",
+                    "cena": {
+                        "interlocutor_nome": "Sandra Oliveira",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Jardim Tropical",
+                        "interlocutor_iniciais": "SO",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + Ofício anexo",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Quinta-feira • 14:40",
+                        "mensagem": "Ela vai ficar com duas contas?",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Active Directory",
+                        "icone": "bi-diagram-3",
+                        "titulo": "Resultado do script",
+                        "campos": [
+                            {
+                                "rotulo": "Situação",
+                                "valor": "Conta já existente no AD",
+                                "cor": "amarelo",
+                            },
+                            {
+                                "rotulo": "Estado da conta",
+                                "valor": "Desativada desde 2023 (saiu da escola)",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
                     "situacao": "Ao rodar o script, uma das professoras já tinha conta no AD, desativada desde que saiu da escola, em 2023. A escola pergunta o que aconteceu: “ela vai ficar com duas contas?”. Qual é a resposta?",
                     "opcoes": [
                         {
@@ -1281,6 +2273,40 @@ Regras de formatação:
                 {
                     "id": 6,
                     "titulo": "A professora Carla não imprime",
+                    "cena": {
+                        "interlocutor_nome": "Carla",
+                        "interlocutor_cargo": "Professora (entrou na semana passada)",
+                        "interlocutor_unidade": "EMEF Jardim Tropical",
+                        "interlocutor_iniciais": "C",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + Ofício anexo",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Quinta-feira • 15:10",
+                        "mensagem": "Eu entro no computador, mas não consigo imprimir e não acesso a pasta do setor.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Active Directory",
+                        "icone": "bi-diagram-3",
+                        "titulo": "Situação da conta da Carla",
+                        "campos": [
+                            {
+                                "rotulo": "Entrar no computador",
+                                "valor": "Funciona",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "Imprimir",
+                                "valor": "Não consegue",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Pasta do setor",
+                                "valor": "Sem acesso",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
                     "situacao": "Carla, que entrou semana passada, tem login e consegue entrar no computador, mas não imprime e não acessa a pasta do setor. Qual é a causa mais provável e onde você resolve?",
                     "opcoes": [
                         {
@@ -1308,6 +2334,32 @@ Regras de formatação:
                 {
                     "id": 7,
                     "titulo": "Copiando permissões: de quem?",
+                    "cena": {
+                        "interlocutor_nome": "Active Directory",
+                        "interlocutor_cargo": "Rotina de criação de usuários",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Active Directory",
+                        "canal_icone": "bi-diagram-3",
+                        "momento": "Quinta-feira • 15:25",
+                        "mensagem": "Para liberar Carla mais rápido, você vai copiar as permissões de alguém da EMEF Jardim Tropical.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Active Directory",
+                        "icone": "bi-diagram-3",
+                        "titulo": "Candidatos para copiar as permissões",
+                        "tabela": {
+                            "colunas": ["Pessoa", "Acessos conhecidos"],
+                            "linhas": [
+                                ["Diretora", "Pastas administrativas e impressora da direção"],
+                                ["Professor do mesmo turno da Carla", "—"],
+                                ["Secretária", "—"],
+                            ],
+                        },
+                    },
                     "situacao": "Para liberar Carla mais rápido, você vai copiar as permissões de alguém da escola. Na EMEF Jardim Tropical existem: a diretora (acesso a pastas administrativas e à impressora da direção), um professor do mesmo turno da Carla, e a secretária. Qual você usa?",
                     "opcoes": [
                         {
@@ -1335,6 +2387,17 @@ Regras de formatação:
                 {
                     "id": 8,
                     "titulo": "Devolvendo o chamado: senha e orientação",
+                    "cena": {
+                        "interlocutor_nome": "Sandra Oliveira",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Jardim Tropical",
+                        "interlocutor_iniciais": "SO",
+                        "tipo_interlocutor": "externo",
+                        "canal": "GLPI + Ofício anexo",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Quinta-feira • fim da tarde",
+                        "mensagem": "Conseguiram criar os acessos dos professores novos? Eles começam amanhã.",
+                    },
                     "situacao": "Todos os acessos foram criados. Você vai responder o chamado. Qual resposta está correta?",
                     "opcoes": [
                         {
@@ -1425,12 +2488,49 @@ Regras de formatação:
             "cliente_avatar_iniciais": "RA",
             "canal": "WhatsApp GTE + Telefone",
             "canal_icone": "bi-person-check",
+            "tipo_interlocutor": "externo",
+            "momento": "Sexta-feira • 13:00",
             "mensagem_inicial": "Olá, equipe GTE! Fui nomeado diretor do CMEI Sol Nascente, a nomeação saiu hoje no Diário Oficial. A antiga diretora, a Marlene, se aposentou. Me disseram para falar com vocês para eu receber os acessos e não ficar sem informação. Meu e-mail pessoal é ricardo.almeida@gmail.com e meu celular é o mesmo número deste WhatsApp.",
             "contexto_extra": "Sexta-feira, 13h. Você tem o EdSerraON aberto, o celular da GTE ao lado e o AD no computador. A Marlene ainda aparece no grupo de diretores e como “Marlene Dir Sol Nascente” nos contatos.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Planilha de contatos: aba e campos",
+                    "cena": {
+                        "interlocutor_nome": "Ricardo Almeida",
+                        "interlocutor_cargo": "Diretor (recém-nomeado)",
+                        "interlocutor_unidade": "CMEI Sol Nascente",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Telefone",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Sexta-feira • 13:00",
+                        "mensagem": "Olá, equipe GTE! Fui nomeado diretor do CMEI Sol Nascente, a nomeação saiu hoje no Diário Oficial. A antiga diretora, a Marlene, se aposentou. Me disseram para falar com vocês para eu receber os acessos e não ficar sem informação. Meu e-mail pessoal é ricardo.almeida@gmail.com e meu celular é o mesmo número deste WhatsApp.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Dados da troca de direção",
+                        "subtitulo": "CMEI Sol Nascente",
+                        "campos": [
+                            {
+                                "rotulo": "Novo diretor",
+                                "valor": "Ricardo Almeida (nomeação no Diário Oficial de hoje)",
+                            },
+                            {
+                                "rotulo": "Diretora anterior",
+                                "valor": "Marlene (aposentada)",
+                            },
+                            {
+                                "rotulo": "E-mail pessoal",
+                                "valor": "ricardo.almeida@gmail.com",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Celular",
+                                "valor": "Mesmo número do WhatsApp",
+                            },
+                        ],
+                    },
                     "situacao": "No arquivo “Lista de Contatos SEDU e UE 2025”, em qual aba e quais campos você altera para o CMEI Sol Nascente?",
                     "opcoes": [
                         {
@@ -1458,6 +2558,34 @@ Regras de formatação:
                 {
                     "id": 2,
                     "titulo": "Contato do antigo diretor no celular da GTE",
+                    "cena": {
+                        "interlocutor_nome": "Checklist de troca de diretor",
+                        "interlocutor_cargo": "Rotina da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "CK",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Celular da GTE",
+                        "canal_icone": "bi-phone",
+                        "momento": "Sexta-feira • 13:20",
+                        "mensagem": "No celular da GTE, o contato da diretora que saiu está como “Marlene Dir Sol Nascente”.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Contatos do celular da GTE",
+                        "icone": "bi-person-lines-fill",
+                        "campos": [
+                            {
+                                "rotulo": "Contato atual",
+                                "valor": "Marlene Dir Sol Nascente",
+                                "cor": "amarelo",
+                            },
+                            {
+                                "rotulo": "Novo diretor",
+                                "valor": "Ricardo Almeida (sem contato salvo)",
+                            },
+                        ],
+                    },
                     "situacao": "No celular da GTE, o contato da diretora que saiu está como “Marlene Dir Sol Nascente”. O que fazer com ele e com o contato do Ricardo?",
                     "opcoes": [
                         {
@@ -1485,6 +2613,18 @@ Regras de formatação:
                 {
                     "id": 3,
                     "titulo": "Grupo “Diretores” no WhatsApp",
+                    "cena": {
+                        "interlocutor_nome": "Checklist de troca de diretor",
+                        "interlocutor_cargo": "Rotina da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "CK",
+                        "tipo_interlocutor": "interno",
+                        "canal": "WhatsApp · grupo Diretores",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Sexta-feira • 13:30",
+                        "mensagem": "A Marlene ainda aparece no grupo de diretores, e o Ricardo ainda não está nele.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Qual é a ação correta no grupo “Diretores”?",
                     "opcoes": [
                         {
@@ -1512,6 +2652,17 @@ Regras de formatação:
                 {
                     "id": 4,
                     "titulo": "E-mail institucional @prof",
+                    "cena": {
+                        "interlocutor_nome": "Ricardo Almeida",
+                        "interlocutor_cargo": "Diretor (recém-nomeado)",
+                        "interlocutor_unidade": "CMEI Sol Nascente",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Telefone",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Sexta-feira • 13:45",
+                        "mensagem": "Posso usar meu gmail pessoal para receber tudo da SEDU?",
+                    },
                     "situacao": "O Ricardo pergunta: “Posso usar meu gmail pessoal para receber tudo da SEDU?”. Que e-mail você informa a ele como institucional?",
                     "opcoes": [
                         {
@@ -1539,6 +2690,39 @@ Regras de formatação:
                 {
                     "id": 5,
                     "titulo": "Pasta do Active Directory",
+                    "cena": {
+                        "interlocutor_nome": "Checklist de troca de diretor",
+                        "interlocutor_cargo": "Rotina da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "CK",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Active Directory",
+                        "canal_icone": "bi-diagram-3",
+                        "momento": "Sexta-feira • 14:10",
+                        "mensagem": "O Ricardo já tem usuário no AD, porque era vice-diretor, e a conta está na pasta Professores.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Active Directory",
+                        "icone": "bi-diagram-3",
+                        "titulo": "Conta do Ricardo Almeida",
+                        "campos": [
+                            {
+                                "rotulo": "Usuário",
+                                "valor": "Ricardo Almeida",
+                            },
+                            {
+                                "rotulo": "Cargo anterior",
+                                "valor": "Vice-diretor",
+                            },
+                            {
+                                "rotulo": "Pasta atual",
+                                "valor": "Professores",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
                     "situacao": "O Ricardo já tem usuário no AD (era vice-diretor), e a conta está na pasta Professores. O que você faz?",
                     "opcoes": [
                         {
@@ -1566,7 +2750,18 @@ Regras de formatação:
                 {
                     "id": 6,
                     "titulo": "Dúvida sobre o Tecsystem",
-                    "situacao": "Já com tudo configurado, o Ricardo liga: “Estou tentando fazer uma matrícula no School+ e dá erro. Vocês resolvem?”. Qual orientação o checklist prevê?",
+                    "cena": {
+                        "interlocutor_nome": "Ricardo Almeida",
+                        "interlocutor_cargo": "Diretor (recém-nomeado)",
+                        "interlocutor_unidade": "CMEI Sol Nascente",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Sexta-feira • mais tarde",
+                        "mensagem": "Estou tentando fazer uma matrícula no School+ e dá erro. Vocês resolvem?",
+                    },
+                    "situacao": "Já com tudo configurado, o Ricardo liga com o problema acima. Qual orientação o checklist prevê?",
                     "opcoes": [
                         {
                             "texto": "Pedir que aguarde: o Tecsystem costuma instabilizar nas primeiras semanas de mudança de diretor, e se resolve sozinho, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -1594,7 +2789,18 @@ Regras de formatação:
                 {
                     "id": 7,
                     "titulo": "Ensinar o GLPI ao novo diretor",
-                    "situacao": "O Ricardo diz: “Sempre falei direto com a GTE pelo WhatsApp, não gosto desses sistemas. Posso continuar assim?”. Qual é a resposta correta?",
+                    "cena": {
+                        "interlocutor_nome": "Ricardo Almeida",
+                        "interlocutor_cargo": "Diretor (recém-nomeado)",
+                        "interlocutor_unidade": "CMEI Sol Nascente",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Sexta-feira • fim da tarde",
+                        "mensagem": "Sempre falei direto com a GTE pelo WhatsApp, não gosto desses sistemas. Posso continuar assim?",
+                    },
+                    "situacao": "Qual é a resposta correta ao Ricardo?",
                     "opcoes": [
                         {
                             "texto": "Deve usar só o GLPI e parar de mandar mensagem no WhatsApp, que não será mais respondido para diretores, porque parece a opção mais segura para não gerar reclamação depois.",
@@ -1622,7 +2828,41 @@ Regras de formatação:
                 {
                     "id": 8,
                     "titulo": "Auditoria do checklist",
-                    "situacao": "Sua assessora pergunta ao fim da tarde: “Fechamos a troca do Sol Nascente?”. Você fez: atualizou a lista de contatos, trocou o grupo de diretores, informou o e-mail @prof e moveu o AD para a pasta Diretores. O que ainda falta?",
+                    "cena": {
+                        "interlocutor_nome": "Assessora da GTE",
+                        "interlocutor_cargo": "Equipe GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Sexta-feira • fim da tarde",
+                        "mensagem": "Fechamos a troca do Sol Nascente?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Checklist da troca de diretor",
+                        "subtitulo": "O que você já fez",
+                        "itens": [
+                            {
+                                "texto": "Lista de contatos atualizada",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Grupo de diretores trocado",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "E-mail @prof informado ao Ricardo",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Usuário do AD movido para a pasta Diretores",
+                                "marcado": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Sua assessora pergunta ao fim da tarde se vocês fecharam a troca do Sol Nascente. Você já fez os itens do checklist abaixo. O que ainda falta?",
                     "opcoes": [
                         {
                             "texto": "Falta criar um novo usuário no AD com o nome do Ricardo, para garantir que o acesso dele seja independente do da Marlene.",
@@ -1709,12 +2949,25 @@ Escolas:        \\\\vmps-043"""
             "cliente_avatar_iniciais": "EC",
             "canal": "Chamado GLPI + Acesso remoto",
             "canal_icone": "bi-printer",
+            "tipo_interlocutor": "externo",
+            "momento": "Terça-feira • 15:00",
             "mensagem_inicial": "Boa tarde! Na nossa escola há três impressoras: uma grande na secretaria, uma na sala dos professores e uma pequena na coordenação. Meu computador não está achando nenhuma e eu preciso imprimir as provas até amanhã. Vocês conseguem instalar? Não sei o que é IP, pode mandar o passo a passo.",
             "contexto_extra": "Terça-feira, 15h. A pedagoga já abriu o chamado e está aguardando no WhatsApp. Você vai usar o acesso remoto assim que tiver o IP do computador dela.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Pedindo o IP",
+                    "cena": {
+                        "interlocutor_nome": "Elaine Costa",
+                        "interlocutor_cargo": "Pedagoga",
+                        "interlocutor_unidade": "EMEF Padre Anchieta",
+                        "interlocutor_iniciais": "EC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Chamado GLPI + Acesso remoto",
+                        "canal_icone": "bi-ticket-perforated",
+                        "momento": "Terça-feira • 15:00",
+                        "mensagem": "Boa tarde! Na nossa escola há três impressoras: uma grande na secretaria, uma na sala dos professores e uma pequena na coordenação. Meu computador não está achando nenhuma e eu preciso imprimir as provas até amanhã. Vocês conseguem instalar? Não sei o que é IP, pode mandar o passo a passo.",
+                    },
                     "situacao": "Você precisa do IP do computador da Elaine para o acesso remoto. Ela não sabe o que é. O que você orienta?",
                     "opcoes": [
                         {
@@ -1743,7 +2996,38 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 2,
                     "titulo": "Quais impressoras são da Repros?",
-                    "situacao": "Em acesso remoto, você lê as etiquetas pelas fotos que a Elaine mandou: a da secretaria tem “REP-P597”; a da sala dos professores, “REP-M204”; a da coordenação, sem nenhuma plaqueta, e é modelo doméstico. Como você classifica?",
+                    "cena": {
+                        "interlocutor_nome": "Elaine Costa",
+                        "interlocutor_cargo": "Pedagoga",
+                        "interlocutor_unidade": "EMEF Padre Anchieta",
+                        "interlocutor_iniciais": "EC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Terça-feira • 15:10",
+                        "mensagem": "Mandei as fotos das etiquetas das três impressoras.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Fotos das etiquetas",
+                        "subtitulo": "Enviadas pela Elaine",
+                        "tabela": {
+                            "colunas": ["Local", "Etiqueta", "Observação"],
+                            "linhas": [
+                                ["Secretaria (grande)", "REP-P597", ""],
+                                ["Sala dos professores", "REP-M204", ""],
+                                [
+                                    "Coordenação (pequena)",
+                                    {
+                                        "texto": "Sem plaqueta",
+                                        "cor": "amarelo",
+                                    },
+                                    "Modelo doméstico",
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Em acesso remoto, você lê as etiquetas pelas fotos que a Elaine mandou (quadro abaixo). Como você classifica?",
                     "opcoes": [
                         {
                             "texto": "A da coordenação é da Repros também, porque não ter plaqueta significa que a placa se soltou, e não que a impressora é da escola.",
@@ -1770,6 +3054,38 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 3,
                     "titulo": "Qual servidor?",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Instalação de impressoras",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 15:25",
+                        "mensagem": "Para instalar a REP-P597 no computador da Elaine, você pesquisa o servidor pela barra do Windows.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Windows · barra de pesquisa",
+                        "linhas": [
+                            {
+                                "texto": "Caminho: \\\\vmps-043",
+                                "tipo": "prompt",
+                            },
+                            {
+                                "texto": "Pesquisar: REP-P597",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Nenhum item corresponde à sua pesquisa.",
+                                "tipo": "erro",
+                            },
+                        ],
+                    },
                     "situacao": "Para instalar a REP-P597 no computador da Elaine, que está em uma escola, você digita na barra de pesquisa do Windows \\\\vmps-043 e pesquisa pelo número da impressora, mas ela não aparece. O que faz?",
                     "opcoes": [
                         {
@@ -1797,7 +3113,39 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 4,
                     "titulo": "Pedido de credenciais",
-                    "situacao": "No caminho \\\\vmps-040 a REP-P597 aparece. Ao dar dois cliques, o Windows pede usuário e senha de administrador. A Elaine diz: “Não tenho isso, nunca me deram”. Como você procede?",
+                    "cena": {
+                        "interlocutor_nome": "Elaine Costa",
+                        "interlocutor_cargo": "Pedagoga",
+                        "interlocutor_unidade": "EMEF Padre Anchieta",
+                        "interlocutor_iniciais": "EC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 15:40",
+                        "mensagem": "Não tenho isso, nunca me deram.",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Windows · \\\\vmps-040",
+                        "linhas": [
+                            {
+                                "texto": "Caminho: \\\\vmps-040",
+                                "tipo": "prompt",
+                            },
+                            {
+                                "texto": "REP-P597 (impressora)",
+                                "tipo": "ok",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Segurança do Windows: digite usuário e senha de administrador.",
+                                "tipo": "aviso",
+                            },
+                        ],
+                    },
+                    "situacao": "No caminho \\\\vmps-040 a REP-P597 aparece. Ao dar dois cliques, o Windows pede usuário e senha de administrador (tela abaixo). Como você procede?",
                     "opcoes": [
                         {
                             "texto": "Cancela o pedido e instala por driver do site do fabricante, para fugir do pedido de credencial, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -1825,6 +3173,31 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 5,
                     "titulo": "O erro “Acesso negado”",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Instalação de impressoras",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 16:00",
+                        "mensagem": "Mesmo com as credenciais autorizadas, a REP-M204 devolve um erro ao conectar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Windows · REP-M204",
+                        "linhas": [
+                            {
+                                "texto": "Conectando a REP-M204...",
+                            },
+                            {
+                                "texto": "Acesso negado.",
+                                "tipo": "erro",
+                            },
+                        ],
+                    },
                     "situacao": "Mesmo com as credenciais autorizadas, a REP-M204 (sala dos professores) devolve “Acesso negado”. Qual é a conduta?",
                     "opcoes": [
                         {
@@ -1853,7 +3226,18 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 6,
                     "titulo": "A impressora da coordenação",
-                    "situacao": "Para a impressora da coordenação (sem placa), a Elaine descreve: “É uma Epson pequena, branca, tem uma luz azul”. O que você faz antes de baixar o driver?",
+                    "cena": {
+                        "interlocutor_nome": "Elaine Costa",
+                        "interlocutor_cargo": "Pedagoga",
+                        "interlocutor_unidade": "EMEF Padre Anchieta",
+                        "interlocutor_iniciais": "EC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Terça-feira • 16:15",
+                        "mensagem": "É uma Epson pequena, branca, tem uma luz azul.",
+                    },
+                    "situacao": "Para a impressora da coordenação (sem placa), a Elaine descreve o equipamento (mensagem acima). O que você faz antes de baixar o driver?",
                     "opcoes": [
                         {
                             "texto": "Baixar o driver de uma Epson de mesma linha que costuma ser usada em escolas, e testar se funciona.",
@@ -1880,6 +3264,18 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 7,
                     "titulo": "Conferir antes de compartilhar",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Instalação de impressoras",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 16:30",
+                        "mensagem": "A impressora da coordenação está conectada por cabo USB ao computador da coordenadora, e o computador da Elaine vai imprimir nela por compartilhamento.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "A impressora da coordenação está conectada por cabo USB ao computador da coordenadora, e a ideia é que o computador da Elaine imprima nela por compartilhamento. Antes de iniciar o compartilhamento, qual é o passo que o guia determina como obrigatório?",
                     "opcoes": [
                         {
@@ -1907,6 +3303,18 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 8,
                     "titulo": "Compartilhando no PC que tem acesso à impressora",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Instalação de impressoras",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto · computador da coordenadora",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 16:45",
+                        "mensagem": "Você está no computador da coordenadora, que tem acesso à impressora por USB.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "No computador da coordenadora, qual é a sequência correta?",
                     "opcoes": [
                         {
@@ -1934,6 +3342,17 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 9,
                     "titulo": "Conectando o computador da Elaine",
+                    "cena": {
+                        "interlocutor_nome": "Elaine Costa",
+                        "interlocutor_cargo": "Pedagoga",
+                        "interlocutor_unidade": "EMEF Padre Anchieta",
+                        "interlocutor_iniciais": "EC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Acesso remoto · computador da Elaine",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • 17:00",
+                        "mensagem": "Agora é o meu computador. Preciso imprimir as provas até amanhã.",
+                    },
                     "situacao": "Agora, no computador da Elaine, qual é a sequência que fecha o trabalho?",
                     "opcoes": [
                         {
@@ -2024,12 +3443,25 @@ Escolas:        \\\\vmps-043"""
             "cliente_avatar_iniciais": "WP",
             "canal": "Telefone + WhatsApp GTE",
             "canal_icone": "bi-hdd-network",
+            "tipo_interlocutor": "externo",
+            "momento": "Segunda-feira • 08:40",
             "mensagem_inicial": "Bom dia! Estamos sem internet na escola desde cedo. Nem a secretaria nem a sala dos professores estão acessando nada. Já reiniciei o computador da secretaria duas vezes. Preciso lançar a frequência hoje e não consigo. Mandem um técnico, por favor!",
             "contexto_extra": "Segunda-feira, 08:40. O diretor está no telefone. Você tem o Zabbix aberto em outra janela.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Primeira ação",
+                    "cena": {
+                        "interlocutor_nome": "Wellington Prado",
+                        "interlocutor_cargo": "Diretor",
+                        "interlocutor_unidade": "EMEF Santa Luzia",
+                        "interlocutor_iniciais": "WP",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone + WhatsApp GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Segunda-feira • 08:40",
+                        "mensagem": "Bom dia! Estamos sem internet na escola desde cedo. Nem a secretaria nem a sala dos professores estão acessando nada. Já reiniciei o computador da secretaria duas vezes. Preciso lançar a frequência hoje e não consigo. Mandem um técnico, por favor!",
+                    },
                     "situacao": "Com o diretor no telefone pedindo técnico, qual é a sua primeira ação?",
                     "opcoes": [
                         {
@@ -2057,6 +3489,39 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 2,
                     "titulo": "Zabbix vermelho",
+                    "cena": {
+                        "interlocutor_nome": "Monitoramento (Zabbix)",
+                        "interlocutor_cargo": "Rotina de rede da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "ZB",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Zabbix",
+                        "canal_icone": "bi-activity",
+                        "momento": "Segunda-feira • 08:45",
+                        "mensagem": "No Zabbix, a EMEF Santa Luzia aparece em vermelho.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Zabbix",
+                        "icone": "bi-activity",
+                        "titulo": "Monitoramento de links das escolas",
+                        "badge": {
+                            "texto": "EMEF Santa Luzia · Problema",
+                            "cor": "vermelho",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Escola",
+                                "valor": "EMEF Santa Luzia",
+                            },
+                            {
+                                "rotulo": "Link",
+                                "valor": "Vermelho",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
                     "situacao": "No Zabbix, a EMEF Santa Luzia aparece em vermelho. O que você faz?",
                     "opcoes": [
                         {
@@ -2084,6 +3549,44 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 3,
                     "titulo": "Vermelho sem rompimento",
+                    "cena": {
+                        "interlocutor_nome": "Técnico de campo",
+                        "interlocutor_cargo": "Retorno da visita",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Retorno dos técnicos",
+                        "canal_icone": "bi-tools",
+                        "momento": "Segunda-feira • retorno dos técnicos",
+                        "mensagem": "Não há rompimento de fibra na região de Santa Luzia.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Zabbix",
+                        "icone": "bi-activity",
+                        "titulo": "Monitoramento de links das escolas",
+                        "badge": {
+                            "texto": "EMEF Santa Luzia · Problema",
+                            "cor": "vermelho",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Escola",
+                                "valor": "EMEF Santa Luzia",
+                            },
+                            {
+                                "rotulo": "Link",
+                                "valor": "Vermelho",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Rompimento de fibra",
+                                "valor": "Não confirmado pelos técnicos",
+                                "cor": "amarelo",
+                                "largo": True,
+                            },
+                        ],
+                    },
                     "situacao": "Os técnicos confirmam: não há rompimento de fibra na região de Santa Luzia, e o Zabbix continua vermelho. Qual é a hipótese e a conduta?",
                     "opcoes": [
                         {
@@ -2112,7 +3615,40 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 4,
                     "titulo": "Mesmo diretor, outro dia: Zabbix verde",
-                    "situacao": "Na quarta-feira o diretor liga de novo: “Estamos sem internet!”. Dessa vez, o Zabbix da EMEF Santa Luzia está verde. Qual é a postura?",
+                    "cena": {
+                        "interlocutor_nome": "Wellington Prado",
+                        "interlocutor_cargo": "Diretor",
+                        "interlocutor_unidade": "EMEF Santa Luzia",
+                        "interlocutor_iniciais": "WP",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quarta-feira • Novo contato",
+                        "mensagem": "Estamos sem internet!",
+                        "contexto_extra": "Quarta-feira. O mesmo diretor liga de novo, e o Zabbix da escola mostra outro estado.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Zabbix",
+                        "icone": "bi-activity",
+                        "titulo": "Monitoramento de links das escolas",
+                        "badge": {
+                            "texto": "EMEF Santa Luzia · OK",
+                            "cor": "verde",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Escola",
+                                "valor": "EMEF Santa Luzia",
+                            },
+                            {
+                                "rotulo": "Link",
+                                "valor": "Verde",
+                                "cor": "verde",
+                            },
+                        ],
+                    },
+                    "situacao": "Na quarta-feira o diretor liga de novo dizendo que estão sem internet. Dessa vez, o Zabbix da EMEF Santa Luzia está verde (tela abaixo). Qual é a postura?",
                     "opcoes": [
                         {
                             "texto": "Dizer que a internet da escola está funcionando normalmente e encerrar o atendimento, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
@@ -2139,6 +3675,44 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 5,
                     "titulo": "A rede particular",
+                    "cena": {
+                        "interlocutor_nome": "Wellington Prado",
+                        "interlocutor_cargo": "Diretor",
+                        "interlocutor_unidade": "EMEF Santa Luzia",
+                        "interlocutor_iniciais": "WP",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quarta-feira • Investigando a rede",
+                        "mensagem": "Estou conectado em Escola_Santa_Luzia_Wifi e não abre nada.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Redes Wi-Fi da escola",
+                        "icone": "bi-wifi",
+                        "titulo": "Rede conectada pelo diretor",
+                        "tabela": {
+                            "colunas": ["Rede", "Origem", "Estado hoje"],
+                            "linhas": [
+                                [
+                                    "Escola_Santa_Luzia_Wifi",
+                                    "Roteador comprado pela escola, com plano de internet próprio",
+                                    {
+                                        "texto": "Sem internet",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                                [
+                                    "Rede da Prefeitura",
+                                    "Fibra da Prefeitura",
+                                    {
+                                        "texto": "Funcionando",
+                                        "cor": "verde",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
                     "situacao": "Passo a passo, você descobre que o diretor está conectado a “Escola_Santa_Luzia_Wifi”, um roteador comprado pela escola com um plano de internet próprio, que caiu hoje. A fibra da Prefeitura está funcionando. O que você diz e faz?",
                     "opcoes": [
                         {
@@ -2167,6 +3741,42 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 6,
                     "titulo": "Caso de fibra: reinício e fotos",
+                    "cena": {
+                        "interlocutor_nome": "Servidor de outra escola",
+                        "interlocutor_cargo": "Chamado de rede",
+                        "interlocutor_unidade": "Outra escola",
+                        "interlocutor_iniciais": "OE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Outro dia • Outra escola",
+                        "mensagem": "Conectei na rede da Prefeitura e mesmo assim não tem internet.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Zabbix",
+                        "icone": "bi-activity",
+                        "titulo": "Monitoramento de links das escolas",
+                        "badge": {
+                            "texto": "Outra escola · OK",
+                            "cor": "verde",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Escola",
+                                "valor": "Outra escola",
+                            },
+                            {
+                                "rotulo": "Link",
+                                "valor": "Verde",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "Rede usada",
+                                "valor": "Rede da Prefeitura",
+                            },
+                        ],
+                    },
                     "situacao": "Em outra escola, o Zabbix está verde, a pessoa conectou na rede da Prefeitura e mesmo assim não tem internet. Qual orientação o guia dá?",
                     "opcoes": [
                         {
@@ -2194,7 +3804,30 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 7,
                     "titulo": "Atualizando o Parque Tecnológico",
-                    "situacao": "Depois da visita, o técnico informa: sala de informática da EMEF Santa Luzia com 12 desktops (10 funcionando, 2 com defeito de fonte) e 4 Chromebooks em bom estado. Como você atualiza o Parque Tecnológico 2026?",
+                    "cena": {
+                        "interlocutor_nome": "Técnico de campo",
+                        "interlocutor_cargo": "Retorno da visita",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Retorno da visita",
+                        "canal_icone": "bi-tools",
+                        "momento": "Depois da visita",
+                        "mensagem": "Sala de informática da EMEF Santa Luzia: 12 desktops, sendo 10 funcionando e 2 com defeito de fonte, e 4 Chromebooks em bom estado.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Parque Tecnológico 2026",
+                        "subtitulo": "EMEF Santa Luzia · sala de informática",
+                        "tabela": {
+                            "colunas": ["Equipamento", "Total", "Funcionando", "Observação"],
+                            "linhas": [
+                                ["Desktops", "12", "10", "2 com defeito de fonte"],
+                                ["Chromebooks", "4", "4", "Em bom estado"],
+                            ],
+                        },
+                    },
+                    "situacao": "Depois da visita, o técnico informa os dados do quadro abaixo. Como você atualiza o Parque Tecnológico 2026?",
                     "opcoes": [
                         {
                             "texto": "Lançar na planilha exatamente o que o técnico informou: quantidades por tipo, na sala de informática, estado de funcionamento (10 funcionando, 2 com problema) e observações.",
@@ -2221,7 +3854,50 @@ Escolas:        \\\\vmps-043"""
                 {
                     "id": 8,
                     "titulo": "Duas escolas ao mesmo tempo",
-                    "situacao": "Em dez minutos, duas escolas ligam sem internet. A EMEF Alfa está vermelha no Zabbix; a EMEF Beta está verde, mas a coordenadora jura que não abre nenhum site. O estagiário Rafael sugere: “Manda técnico nas duas”. Qual é o plano correto?",
+                    "cena": {
+                        "interlocutor_nome": "Rafael",
+                        "interlocutor_cargo": "Estagiário",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Telefone + Zabbix",
+                        "canal_icone": "bi-hdd-network",
+                        "momento": "Segunda-feira • duas ligações em 10 minutos",
+                        "mensagem": "Manda técnico nas duas.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Zabbix",
+                        "icone": "bi-activity",
+                        "titulo": "Monitoramento de links das escolas",
+                        "badge": {
+                            "texto": "Duas escolas sem internet",
+                            "cor": "amarelo",
+                        },
+                        "campos": [],
+                        "tabela": {
+                            "colunas": ["Escola", "Zabbix", "Relato"],
+                            "linhas": [
+                                [
+                                    "EMEF Alfa",
+                                    {
+                                        "texto": "Vermelho",
+                                        "cor": "vermelho",
+                                    },
+                                    "Sem internet",
+                                ],
+                                [
+                                    "EMEF Beta",
+                                    {
+                                        "texto": "Verde",
+                                        "cor": "verde",
+                                    },
+                                    "A coordenadora diz que não abre nenhum site",
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Em dez minutos, duas escolas ligam sem internet (quadro abaixo). O estagiário Rafael sugere mandar técnico nas duas. Qual é o plano correto?",
                     "opcoes": [
                         {
                             "texto": "Alfa: pedir reinício do nobreak; Beta: consultar os técnicos sobre rompimento de fibra, já que ela é mais crítica, já que o pedido é urgente e a rotina do setor precisa continuar andando, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -2249,6 +3925,9 @@ Escolas:        \\\\vmps-043"""
             ]
         }
     },
+    # ====================================================================
+    # PARTE 2: módulos 8 a 13 (continuação da lista TUTORIAIS)
+    # ====================================================================
     {
         "slug": "limpeza-computador",
         "numero": 8,
@@ -2304,12 +3983,39 @@ prefetch"""
             "cliente_avatar_iniciais": "CR",
             "canal": "WhatsApp GTE + Acesso remoto",
             "canal_icone": "bi-pc-display",
+            "tipo_interlocutor": "externo",
+            "momento": "Quarta-feira • 14:00",
             "mensagem_inicial": "Boa tarde, GTE! O computador da secretaria está super lento e o Windows avisa que o disco está quase cheio. Ele é usado por várias pessoas aqui, ao longo dos anos. Dá para vocês limparem? Pode acessar remotamente, só avisa antes de mexer nas pastas das pessoas.",
             "contexto_extra": "Quarta-feira, 14h. Você já está conectado por acesso remoto ao computador. O disco C: está com 3% livres.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Ordem da rotina",
+                    "cena": {
+                        "interlocutor_nome": "Cláudia Ramos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Vale Verde",
+                        "interlocutor_iniciais": "CR",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quarta-feira • 14:00",
+                        "mensagem": "Boa tarde, GTE! O computador da secretaria está super lento e o Windows avisa que o disco está quase cheio. Ele é usado por várias pessoas aqui, ao longo dos anos. Dá para vocês limparem? Pode acessar remotamente, só avisa antes de mexer nas pastas das pessoas.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · Disco local (C:)",
+                        "barras": [
+                            {
+                                "rotulo": "Disco C:",
+                                "percentual": 97,
+                                "texto": "3% livres",
+                            },
+                        ],
+                        "legenda": "Aviso do Windows: o disco está quase cheio.",
+                    },
                     "situacao": "Qual é a sequência correta das quatro etapas da rotina padrão de limpeza?",
                     "opcoes": [
                         {
@@ -2337,6 +4043,18 @@ prefetch"""
                 {
                     "id": 2,
                     "titulo": "Os três comandos do Executar",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você já está conectado ao computador da secretaria e vai abrir o Executar com Windows + R.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Você abre o Executar com Windows + R. Qual é o procedimento correto?",
                     "opcoes": [
                         {
@@ -2364,7 +4082,29 @@ prefetch"""
                 {
                     "id": 3,
                     "titulo": "Arquivo em uso",
-                    "situacao": "Ao apagar a pasta %temp%, o Windows exibe: “O arquivo está em uso e não pode ser excluído”. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Ao apagar a pasta %temp%, o Windows exibe um aviso de arquivo em uso.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Windows · Excluir pasta %temp%",
+                        "linhas": [
+                            {
+                                "texto": "O arquivo está em uso e não pode ser excluído.",
+                                "tipo": "erro",
+                            },
+                        ],
+                    },
+                    "situacao": "Ao apagar a pasta %temp%, o Windows exibe o aviso mostrado abaixo. O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Encerrar à força os processos do Gerenciador de Tarefas até o arquivo ser liberado, para apagar tudo sem deixar sobras.",
@@ -2391,6 +4131,25 @@ prefetch"""
                 {
                     "id": 4,
                     "titulo": "Limpando os logs",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você abre o Visualizador de Eventos para limpar os logs.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Visualizador de Eventos",
+                        "icone": "bi-journal-text",
+                        "titulo": "Logs do Windows",
+                        "itens": ["Aplicativo", "Segurança", "Instalação", "Sistema", "Eventos Encaminhados"],
+                    },
                     "situacao": "No Visualizador de Eventos, em Logs do Windows, quais logs você limpa e como?",
                     "opcoes": [
                         {
@@ -2418,6 +4177,18 @@ prefetch"""
                 {
                     "id": 5,
                     "titulo": "Limpeza de Disco",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você abre a ferramenta Limpeza de Disco.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Qual é o procedimento correto na ferramenta Limpeza de Disco?",
                     "opcoes": [
                         {
@@ -2445,7 +4216,56 @@ prefetch"""
                 {
                     "id": 6,
                     "titulo": "Descobrindo os perfis antigos",
-                    "situacao": "Depois das três primeiras etapas, o disco só subiu de 3% para 9% livres. Em C:\\Usuários há 31 pastas de usuários, algumas com nomes que você não reconhece e outras com datas de 2019. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Depois das três primeiras etapas, o disco subiu apenas de 3% para 9% livres.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-folder2-open",
+                        "titulo": "C:\\Usuários",
+                        "barras": [
+                            {
+                                "rotulo": "Disco C:",
+                                "percentual": 91,
+                                "texto": "9% livres",
+                            },
+                        ],
+                        "tabela": {
+                            "colunas": ["Pasta de usuário", "Última modificação"],
+                            "linhas": [
+                                ["Pasta com nome que você não reconhece", "—"],
+                                ["Pasta com nome que você não reconhece", "—"],
+                                [
+                                    "Pasta antiga",
+                                    {
+                                        "texto": "2019",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "Pasta antiga",
+                                    {
+                                        "texto": "2019",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                ["... mais 27 pastas", ""],
+                            ],
+                            "legenda": "Amostra das pastas de usuários",
+                        },
+                        "legenda": "Há 31 pastas de usuários no total; a tabela mostra uma amostra.",
+                    },
+                    "situacao": "Depois das três primeiras etapas, o disco só subiu de 3% para 9% livres. Em C:\\Usuários há 31 pastas de usuários (amostra abaixo), algumas com nomes que você não reconhece e outras com datas de 2019. O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Deixar os perfis como estão e informar à escola que a limpeza foi concluída, porque o espaço liberado foi suficiente, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -2473,7 +4293,55 @@ prefetch"""
                 {
                     "id": 7,
                     "titulo": "“Apaga todos, menos o meu”",
-                    "situacao": "Cláudia responde: “Dessa lista, só o meu e o da diretora ainda usam. Apaga todo o resto”. Você reconhece que há uma pasta chamada “Professora_Mari”, e a Cláudia mencionou, no começo da conversa, que a professora Mari usa o computador às sextas. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Cláudia Ramos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Vale Verde",
+                        "interlocutor_iniciais": "CR",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Dessa lista, só o meu e o da diretora ainda usam. Apaga todo o resto.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-folder2-open",
+                        "titulo": "C:\\Usuários",
+                        "tabela": {
+                            "colunas": ["Pasta de usuário", "Situação"],
+                            "linhas": [
+                                [
+                                    "Pasta da Cláudia",
+                                    {
+                                        "texto": "Em uso",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "Pasta da diretora",
+                                    {
+                                        "texto": "Em uso",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                {
+                                    "celulas": [
+                                        "Professora_Mari",
+                                        {
+                                            "texto": "Cláudia disse que a professora Mari usa o computador às sextas",
+                                            "cor": "amarelo",
+                                        },
+                                    ],
+                                    "destaque": True,
+                                },
+                                ["Outras pastas antigas", "—"],
+                            ],
+                            "legenda": "Pastas citadas na conversa",
+                        },
+                    },
+                    "situacao": "Você reconhece na lista a pasta “Professora_Mari”, e a Cláudia mencionou, no começo da conversa, que a professora Mari usa o computador às sextas. O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Não apagar nenhum perfil e encerrar o atendimento, para evitar responsabilidade por qualquer perda de arquivo, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -2501,6 +4369,43 @@ prefetch"""
                 {
                     "id": 8,
                     "titulo": "Fechando o atendimento",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do atendimento",
+                        "interlocutor_cargo": "Registro do que foi feito",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento do atendimento",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quarta-feira • fim do atendimento",
+                        "mensagem": "O disco chegou a 34% livres. O atendimento foi feito por acesso remoto, a pedido pelo WhatsApp, sem chamado no GLPI.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Resumo do atendimento",
+                        "subtitulo": "EMEF Vale Verde",
+                        "campos": [
+                            {
+                                "rotulo": "Disco C:",
+                                "valor": "34% livres",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "Canal do pedido",
+                                "valor": "WhatsApp",
+                            },
+                            {
+                                "rotulo": "Forma de atendimento",
+                                "valor": "Acesso remoto",
+                            },
+                            {
+                                "rotulo": "Chamado no GLPI",
+                                "valor": "Nenhum",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
                     "situacao": "Disco com 34% livres e o atendimento foi feito por acesso remoto, a pedido pelo WhatsApp, sem chamado no GLPI. O que ainda precisa ser feito?",
                     "opcoes": [
                         {
@@ -2583,12 +4488,59 @@ prefetch"""
             "cliente_avatar_iniciais": "FN",
             "canal": "Balcão da Oficina GTE",
             "canal_icone": "bi-pc-display-horizontal",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira • 10:00",
             "mensagem_inicial": "Bom dia! Estamos remanejando três equipamentos para a nossa escola nova: uma CPU com plaqueta, um notebook que está sem a etiqueta (soltou na viagem) e um computador “all-in-one” que veio com o patrimônio no próprio gabinete. Precisam entrar no domínio hoje, para os professores logarem amanhã.",
             "contexto_extra": "Quinta-feira, 10h. Os três equipamentos estão em cima da bancada, ligados. Você tem o Guia Prático aberto na seção de domínio.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Escolhendo o prefixo",
+                    "cena": {
+                        "interlocutor_nome": "Fábio Nunes",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "EMEF Rio Branco",
+                        "interlocutor_iniciais": "FN",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Quinta-feira • 10:00",
+                        "mensagem": "Bom dia! Estamos remanejando três equipamentos para a nossa escola nova: uma CPU com plaqueta, um notebook que está sem a etiqueta (soltou na viagem) e um computador “all-in-one” que veio com o patrimônio no próprio gabinete. Precisam entrar no domínio hoje, para os professores logarem amanhã.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Equipamentos na bancada",
+                        "subtitulo": "Remanejados para a escola nova",
+                        "tabela": {
+                            "colunas": ["", "Equipamento", "Identificação física"],
+                            "linhas": [
+                                [
+                                    "(A)",
+                                    "CPU",
+                                    {
+                                        "texto": "Com plaqueta",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "(B)",
+                                    "Notebook",
+                                    {
+                                        "texto": "Sem etiqueta (soltou na viagem)",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                                [
+                                    "(C)",
+                                    "Computador all-in-one",
+                                    {
+                                        "texto": "Patrimônio no próprio gabinete",
+                                        "cor": "verde",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
                     "situacao": "Para cada um dos três equipamentos, qual é o prefixo de identificação correto? (A) a CPU com plaqueta; (B) o notebook sem etiqueta; (C) o all-in-one com patrimônio.",
                     "opcoes": [
                         {
@@ -2617,6 +4569,18 @@ prefetch"""
                 {
                     "id": 2,
                     "titulo": "Quando existe plaqueta",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Guia Prático · domínio",
+                        "canal_icone": "bi-book",
+                        "momento": "Quinta-feira • 10:10",
+                        "mensagem": "A CPU e o all-in-one têm plaqueta de patrimônio.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Para a CPU e o all-in-one, que têm plaqueta, como você define a base do nome do equipamento?",
                     "opcoes": [
                         {
@@ -2644,6 +4608,18 @@ prefetch"""
                 {
                     "id": 3,
                     "titulo": "Notebook sem plaqueta: obtendo o endereço físico",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Guia Prático · domínio",
+                        "canal_icone": "bi-book",
+                        "momento": "Quinta-feira • 10:20",
+                        "mensagem": "O notebook está sem etiqueta, e você precisa de uma informação do próprio equipamento para a identificação provisória.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "O notebook está sem etiqueta. Como você obtém a informação para a identificação provisória?",
                     "opcoes": [
                         {
@@ -2671,6 +4647,66 @@ prefetch"""
                 {
                     "id": 4,
                     "titulo": "Qual adaptador?",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prompt de Comando",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Quinta-feira • 10:30",
+                        "mensagem": "O comando mostra três adaptadores: Ethernet (desconectado), Wi-Fi (conectado) e um adaptador virtual de VPN.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Prompt de Comando · notebook sem etiqueta",
+                        "linhas": [
+                            {
+                                "texto": "C:\\Users\\suporte>ipconfig /all",
+                                "tipo": "prompt",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador Ethernet Ethernet:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : mídia desconectada",
+                                "tipo": "aviso",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : 3C-52-82-11-A0-4D",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador de Rede sem Fio Wi-Fi:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : conectado",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : B4-7C-9A-21-5E-F0",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador Ethernet VPN Virtual:",
+                            },
+                            {
+                                "texto": "   Descrição . . . . . . . . . . . . . . . : Adaptador virtual de VPN",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : 00-FF-1B-6D-2A-90",
+                            },
+                        ],
+                        "legenda": "Endereços de exemplo para o treinamento; o do Wi-Fi vem do enunciado.",
+                    },
                     "situacao": "O ipconfig /all mostra três adaptadores: Ethernet (desconectado), Wi-Fi (conectado) e um adaptador virtual de VPN. Qual endereço físico usar?",
                     "opcoes": [
                         {
@@ -2698,6 +4734,34 @@ prefetch"""
                 {
                     "id": 5,
                     "titulo": "Compondo a identificação provisória",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prompt de Comando",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Quinta-feira • 10:35",
+                        "mensagem": "O adaptador Wi-Fi mostra o Endereço Físico B4-7C-9A-21-5E-F0.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Prompt de Comando · adaptador Wi-Fi",
+                        "linhas": [
+                            {
+                                "texto": "Adaptador de Rede sem Fio Wi-Fi:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : conectado",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : B4-7C-9A-21-5E-F0",
+                                "tipo": "destaque",
+                            },
+                        ],
+                    },
                     "situacao": "O adaptador Wi-Fi mostra o Endereço Físico B4-7C-9A-21-5E-F0. Qual é a parte que compõe a identificação provisória do notebook?",
                     "opcoes": [
                         {
@@ -2725,7 +4789,41 @@ prefetch"""
                 {
                     "id": 6,
                     "titulo": "O passo que o guia ainda não descreve",
-                    "situacao": "Com os três equipamentos identificados, Fábio pergunta: “E agora, o que se faz para entrar no domínio? Me explica rapidinho”. Você abre o Guia Prático e vê que essa parte do procedimento está marcada para ser completada. O que faz?",
+                    "cena": {
+                        "interlocutor_nome": "Fábio Nunes",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "EMEF Rio Branco",
+                        "interlocutor_iniciais": "FN",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Quinta-feira • 10:50",
+                        "mensagem": "E agora, o que se faz para entrar no domínio? Me explica rapidinho.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Guia Prático · seção de domínio",
+                        "subtitulo": "Conforme está escrito hoje",
+                        "itens": [
+                            {
+                                "codigo": "08-D",
+                                "texto": "CPU",
+                            },
+                            {
+                                "codigo": "08-N",
+                                "texto": "Notebook",
+                            },
+                            {
+                                "codigo": "08-O",
+                                "texto": "Outros",
+                            },
+                            {
+                                "texto": "Como entrar no domínio: parte do procedimento ainda marcada para ser completada",
+                                "destaque": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Com os três equipamentos identificados, Fábio quer saber o que se faz para entrar no domínio. Você abre o Guia Prático e vê que essa parte do procedimento está marcada para ser completada (seção abaixo). O que faz?",
                     "opcoes": [
                         {
                             "texto": "Seguir o que você lembra de ter visto em outra máquina e inserir os três computadores, para cumprir o prazo de amanhã, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
@@ -2816,12 +4914,42 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
             "cliente_avatar_iniciais": "TC",
             "canal": "WhatsApp GTE (e-mail cheio)",
             "canal_icone": "bi-envelope-paper",
+            "tipo_interlocutor": "externo",
+            "momento": "Terça-feira • 09:30",
             "mensagem_inicial": "Socorro! O e-mail da escola parou. Apareceu que está sem espaço e já não recebo nem mando nada. Tenho um ofício para enviar hoje para a SEDU, e não estou conseguindo nem responder as famílias. Dá para vocês aumentarem o espaço? Não podemos perder nenhuma foto de evento, a diretora é muito apegada a isso.",
             "contexto_extra": "Terça-feira, 09h30. O e-mail institucional da EMEF Feu Rosa está cheio. A secretária é a pessoa que cuida da caixa de entrada da escola.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Formalizar o pedido?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • 09:30",
+                        "mensagem": "Socorro! O e-mail da escola parou. Apareceu que está sem espaço e já não recebo nem mando nada. Tenho um ofício para enviar hoje para a SEDU, e não estou conseguindo nem responder as famílias. Dá para vocês aumentarem o espaço? Não podemos perder nenhuma foto de evento, a diretora é muito apegada a isso.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Gmail",
+                        "icone": "bi-envelope-paper",
+                        "titulo": "Caixa institucional da EMEF Feu Rosa",
+                        "badge": {
+                            "texto": "Sem espaço: não envia nem recebe",
+                            "cor": "vermelho",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Conta",
+                                "valor": "emeffeurosa@serra.es.gov.br",
+                                "mono": True,
+                            },
+                        ],
+                    },
                     "situacao": "O guia diz que, sempre que possível, o pedido deve ser formalizado pelo e-mail institucional. Mas o e-mail da escola está cheio e não envia nada. Como você procede?",
                     "opcoes": [
                         {
@@ -2850,7 +4978,18 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 2,
                     "titulo": "Quem faz a limpeza",
-                    "situacao": "Teresa diz: “Podem entrar no computador e apagar o que quiserem, eu confio em vocês”. Qual é a melhor condução?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Podem entrar no computador e apagar o que quiserem, eu confio em vocês.",
+                    },
+                    "situacao": "Teresa autoriza que vocês entrem no computador e apaguem o que quiserem. Qual é a melhor condução?",
                     "opcoes": [
                         {
                             "texto": "Pedir que ela acesse o e-mail no computador e acompanhe a limpeza por acesso remoto, apagando junto com você o que for possível.",
@@ -2877,7 +5016,34 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 3,
                     "titulo": "Analisando o que ocupa espaço",
-                    "situacao": "Com a Teresa acompanhando, você vê: 11 GB de fotos e vídeos de eventos no Drive; 3 GB na lixeira do Drive; 2 GB na lixeira do Gmail; e 1,5 GB em rascunhos antigos com anexos pesados. Qual é a conduta mais adequada para o que dá para apagar?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Acesso remoto + WhatsApp",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Você analisa o armazenamento com a Teresa acompanhando.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · o que ocupa espaço",
+                        "tabela": {
+                            "colunas": ["Item", "Tamanho", "Onde está"],
+                            "linhas": [
+                                ["Fotos e vídeos de eventos", "11 GB", "Drive"],
+                                ["Lixeira do Drive", "3 GB", "Drive"],
+                                ["Lixeira do Gmail", "2 GB", "Gmail"],
+                                ["Rascunhos antigos com anexos pesados", "1,5 GB", "Gmail"],
+                            ],
+                        },
+                    },
+                    "situacao": "Com a Teresa acompanhando, você analisa o armazenamento (quadro abaixo). Qual é a conduta mais adequada para o que dá para apagar?",
                     "opcoes": [
                         {
                             "texto": "Não apagar nada e criar logo o e-mail auxiliar, para evitar qualquer risco de perda, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -2905,6 +5071,36 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 4,
                     "titulo": "Criando o e-mail auxiliar",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Mesmo após esvaziar as lixeiras e os rascunhos, o espaço continua crítico por causa das fotos e vídeos de eventos.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Conta institucional",
+                        "campos": [
+                            {
+                                "rotulo": "E-mail institucional",
+                                "valor": "emeffeurosa@serra.es.gov.br",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Situação do espaço",
+                                "valor": "Crítico (fotos e vídeos de eventos)",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
                     "situacao": "Mesmo após esvaziar as lixeiras e os rascunhos, o espaço continua crítico, por causa das fotos e vídeos de eventos. Como criar o e-mail auxiliar da EMEF Feu Rosa, cujo e-mail institucional é emeffeurosa@serra.es.gov.br?",
                     "opcoes": [
                         {
@@ -2932,6 +5128,18 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 5,
                     "titulo": "Transferindo os arquivos",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "A conta auxiliar existe e é preciso mover o que está pesado da conta principal.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Qual é a ordem correta para mover o que está pesado na conta principal?",
                     "opcoes": [
                         {
@@ -2960,7 +5168,36 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 6,
                     "titulo": "O espaço que não volta",
-                    "situacao": "Você excluiu 11 GB de fotos da conta principal, depois de confirmar a cópia na auxiliar, mas a página de armazenamento continua mostrando quase o mesmo uso. A Teresa se preocupa. Qual é a explicação e o procedimento?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "Você apagou as fotos e o uso continua quase o mesmo. Estou preocupada.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · depois da exclusão",
+                        "campos": [
+                            {
+                                "rotulo": "Excluído da conta principal",
+                                "valor": "11 GB de fotos (cópia confirmada na auxiliar)",
+                                "largo": True,
+                            },
+                            {
+                                "rotulo": "Uso mostrado na página",
+                                "valor": "Quase o mesmo de antes",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Você excluiu 11 GB de fotos da conta principal, depois de confirmar a cópia na auxiliar, mas a página de armazenamento continua mostrando quase o mesmo uso (tela abaixo). A Teresa se preocupa. Qual é a explicação e o procedimento?",
                     "opcoes": [
                         {
                             "texto": "O armazenamento só é liberado após a exclusão definitiva: esvaziar a Lixeira do Drive e a Lixeira do Gmail da conta principal e, se houver, apagar rascunhos antigos com anexos pesados.",
@@ -2987,6 +5224,18 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 7,
                     "titulo": "Validando",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "A lixeira foi esvaziada e falta validar antes de encerrar.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "A lixeira foi esvaziada. Como você valida antes de encerrar?",
                     "opcoes": [
                         {
@@ -3015,7 +5264,18 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 8,
                     "titulo": "O uso da conta auxiliar",
-                    "situacao": "Teresa gostou: “Que ótimo, essa conta nova tem muito espaço! Posso usar para mandar os ofícios e as circulares para as famílias?”. O que você orienta?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "Que ótimo, essa conta nova tem muito espaço! Posso usar para mandar os ofícios e as circulares para as famílias?",
+                    },
+                    "situacao": "Teresa gostou da conta auxiliar e pergunta se pode usá-la para enviar ofícios e circulares às famílias. O que você orienta?",
                     "opcoes": [
                         {
                             "texto": "Que ela deve compartilhar a senha da conta auxiliar com todos os professores, para que guardem arquivos nela, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
@@ -3043,6 +5303,18 @@ E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
                 {
                     "id": 9,
                     "titulo": "A sequência completa",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do atendimento",
+                        "interlocutor_cargo": "Registro do que foi feito",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento do atendimento",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Terça-feira • fim do atendimento",
+                        "mensagem": "Você revisa o atendimento completo, do pedido à orientação final.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Para fechar, qual é a ordem completa do atendimento, do pedido à orientação?",
                     "opcoes": [
                         {
@@ -3125,13 +5397,52 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
             "cliente_avatar_iniciais": "ML",
             "canal": "Telefone GTE",
             "canal_icone": "bi-telephone",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira • 10:15",
             "mensagem_inicial": "Pelo amor de Deus, preciso de ajuda! Hoje é o último dia da matrícula antecipada e o School+ não está funcionando. O computador da secretaria que fica com o sistema, aquele que a gente nunca desliga, está com a tela preta e nenhuma luz acende. Os pais estão na fila. Mas também, mais cedo, apareceu um erro estranho quando tentei fechar a pauta do 6º ano.",
             "contexto_extra": "Quinta-feira, 10h15. A secretária está ao telefone, aflita. Você tem o guia do Tecsystem à mão e o GLPI aberto.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "O primeiro sintoma",
-                    "situacao": "A secretária descreve dois problemas na mesma ligação: (1) o computador da secretaria que “fica com o sistema” está com a tela preta, sem nenhuma luz; (2) um erro estranho ao fechar a pauta do 6º ano. Como você prioriza?",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:15",
+                        "mensagem": "Pelo amor de Deus, preciso de ajuda! Hoje é o último dia da matrícula antecipada e o School+ não está funcionando. O computador da secretaria que fica com o sistema, aquele que a gente nunca desliga, está com a tela preta e nenhuma luz acende. Os pais estão na fila. Mas também, mais cedo, apareceu um erro estranho quando tentei fechar a pauta do 6º ano.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Dois problemas na mesma ligação",
+                        "subtitulo": "EMEF Pedra Branca",
+                        "tabela": {
+                            "colunas": ["", "Onde", "O que acontece"],
+                            "linhas": [
+                                [
+                                    "(1)",
+                                    "Computador da secretaria que “fica com o sistema”",
+                                    {
+                                        "texto": "Tela preta, sem nenhuma luz",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                                [
+                                    "(2)",
+                                    "Fechamento da pauta do 6º ano",
+                                    {
+                                        "texto": "Erro estranho",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "A secretária descreve dois problemas na mesma ligação (quadro abaixo). Como você prioriza?",
                     "opcoes": [
                         {
                             "texto": "Abrir um chamado no GLPI para cada problema e informar que os técnicos darão o retorno em ordem de chegada, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -3159,6 +5470,18 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
                 {
                     "id": 2,
                     "titulo": "Confirmando que é a máquina servidor",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:20",
+                        "mensagem": "Antes de acionar o atendimento imediato, você precisa confirmar que é mesmo o computador servidor do School+ e que o problema é físico.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Antes de acionar o atendimento imediato, qual pergunta confirma que é mesmo o computador servidor do School+ e que o problema é físico?",
                     "opcoes": [
                         {
@@ -3186,6 +5509,17 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
                 {
                     "id": 3,
                     "titulo": "Ação imediata",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:25",
+                        "mensagem": "É a máquina do servidor, sem luz alguma.",
+                    },
                     "situacao": "Confirmado: é a máquina do servidor, sem luz alguma. Qual é a conduta de acordo com o protocolo?",
                     "opcoes": [
                         {
@@ -3214,7 +5548,41 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
                 {
                     "id": 4,
                     "titulo": "Rede no servidor",
-                    "situacao": "Em outra escola, o computador servidor do School+ liga normalmente, mas o sistema não abre, e o ícone de rede mostra “sem conexão”. Como classificar?",
+                    "cena": {
+                        "interlocutor_nome": "Secretária de outra escola",
+                        "interlocutor_cargo": "Chamado por telefone",
+                        "interlocutor_unidade": "Outra escola",
+                        "interlocutor_iniciais": "SE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Outro dia • Outra escola",
+                        "mensagem": "O computador do School+ liga, mas o sistema não abre, e o ícone de rede mostra “sem conexão”.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Computador servidor do School+",
+                        "icone": "bi-pc-display",
+                        "titulo": "Outra escola",
+                        "campos": [
+                            {
+                                "rotulo": "Computador servidor",
+                                "valor": "Liga normalmente",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "School+",
+                                "valor": "Não abre",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Ícone de rede",
+                                "valor": "Sem conexão",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
+                    "situacao": "Em outra escola, o computador servidor do School+ liga normalmente, mas o sistema não abre, e o ícone de rede mostra “sem conexão” (tela abaixo). Como classificar?",
                     "opcoes": [
                         {
                             "texto": "Problema de software do Tecsystem, porque o sistema não abre. Orientar o 2018-2258 e encerrar o contato.",
@@ -3241,7 +5609,18 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
                 {
                     "id": 5,
                     "titulo": "Quando é só software",
-                    "situacao": "Outra secretária liga: “O School+ está muito lento hoje, e o sistema pediu uma atualização. Vocês podem acessar e resolver?”. O computador dela é comum, e a máquina servidor está funcionando bem. O que você diz?",
+                    "cena": {
+                        "interlocutor_nome": "Secretária de outra escola",
+                        "interlocutor_cargo": "Chamado por telefone",
+                        "interlocutor_unidade": "Outra escola",
+                        "interlocutor_iniciais": "SE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Outro dia • Outra secretária",
+                        "mensagem": "O School+ está muito lento hoje, e o sistema pediu uma atualização. Vocês podem acessar e resolver?",
+                    },
+                    "situacao": "O computador dela é comum, e a máquina servidor está funcionando bem. O que você diz?",
                     "opcoes": [
                         {
                             "texto": "Acessar remotamente, atualizar o sistema e testar, para ajudar a escola, que tem urgência de matrículas, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
@@ -3269,7 +5648,38 @@ Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPOR
                 {
                     "id": 6,
                     "titulo": "Registrando o atendimento",
-                    "situacao": "Ao fim do dia, você atendeu por telefone: (a) a máquina servidor da EMEF Pedra Branca, com acionamento da equipe; (b) duas ligações sobre erro de pauta, encaminhadas ao 2018-2258, sem chamado no GLPI. O que registrar?",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do turno",
+                        "interlocutor_cargo": "Registro dos atendimentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quinta-feira • fim do dia",
+                        "mensagem": "Você revisa os atendimentos por telefone do dia para decidir o que registrar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Atendimentos por telefone do dia",
+                        "tabela": {
+                            "colunas": ["Item", "Atendimento", "Encaminhamento", "Chamado no GLPI"],
+                            "linhas": [
+                                ["(a)", "Máquina servidor da EMEF Pedra Branca", "Acionamento da equipe", "—"],
+                                [
+                                    "(b)",
+                                    "Duas ligações sobre erro de pauta",
+                                    "Encaminhadas ao 2018-2258",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Ao fim do dia, você atendeu por telefone os casos do quadro abaixo. O que registrar?",
                     "opcoes": [
                         {
                             "texto": "As três situações são atendimentos sem chamado e vão para o Formulário de Assessoramento, mesmo os encaminhamentos, e para a Agenda do Setor, a menos que o caso (a) tenha virado chamado no GLPI, que então é o seu registro.",
@@ -3377,12 +5787,49 @@ XXXXXXXXXXXX"""
             "cliente_avatar_iniciais": "HB",
             "canal": "Presencial + E-mail",
             "canal_icone": "bi-building",
+            "tipo_interlocutor": "externo",
+            "momento": "Sexta-feira • 11:00",
             "mensagem_inicial": "Oi, GTE! Preciso de bastante coisa hoje: queria reservar a sala de reunião de vocês amanhã das 14h às 16h para uma formação, o auditório vai ser usado hoje no fim da tarde e meu setor também precisa preparar a sala de reuniões do 2º andar. E tem uma linha fixa aqui do meu setor com ruído, quero abrir o reparo. Ah, e preciso atualizar uma página no site.",
             "contexto_extra": "Sexta-feira, 11h. Helena está no seu setor com um bloco de notas. Você tem o Google Agenda da GTE, o e-mail do setor e a lista de contatos abertos.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "Antes de salvar a reserva",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:00",
+                        "mensagem": "Oi, GTE! Preciso de bastante coisa hoje: queria reservar a sala de reunião de vocês amanhã das 14h às 16h para uma formação, o auditório vai ser usado hoje no fim da tarde e meu setor também precisa preparar a sala de reuniões do 2º andar. E tem uma linha fixa aqui do meu setor com ruído, quero abrir o reparo. Ah, e preciso atualizar uma página no site.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Agenda da GTE",
+                        "icone": "bi-calendar-event",
+                        "titulo": "Pedido de reserva",
+                        "campos": [
+                            {
+                                "rotulo": "Espaço",
+                                "valor": "Sala de reunião da GTE",
+                            },
+                            {
+                                "rotulo": "Dia",
+                                "valor": "Amanhã",
+                            },
+                            {
+                                "rotulo": "Horário",
+                                "valor": "14h às 16h",
+                            },
+                            {
+                                "rotulo": "Motivo",
+                                "valor": "Formação",
+                            },
+                        ],
+                    },
                     "situacao": "Helena pede a sala da GTE amanhã das 14h às 16h para uma formação. Qual é o passo que você NÃO pode pular antes de salvar?",
                     "opcoes": [
                         {
@@ -3410,7 +5857,40 @@ XXXXXXXXXXXX"""
                 {
                     "id": 2,
                     "titulo": "Conflito de horários",
-                    "situacao": "Ao abrir a agenda você vê um evento “Reunião pedagógica” das 15h às 17h amanhã. A Helena insiste: “A gente já combinou verbalmente com vocês, pode marcar mesmo assim”. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:10",
+                        "mensagem": "A gente já combinou verbalmente com vocês, pode marcar mesmo assim.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Agenda da GTE",
+                        "icone": "bi-calendar-event",
+                        "titulo": "Sala de reunião · amanhã",
+                        "tabela": {
+                            "colunas": ["Horário", "Evento"],
+                            "linhas": [
+                                {
+                                    "celulas": [
+                                        {
+                                            "texto": "15h às 17h",
+                                            "cor": "amarelo",
+                                        },
+                                        "Reunião pedagógica",
+                                    ],
+                                    "destaque": True,
+                                },
+                            ],
+                        },
+                        "legenda": "Pedido da Helena: das 14h às 16h.",
+                    },
+                    "situacao": "Ao abrir a agenda você vê o evento da tela abaixo, amanhã, que se sobrepõe ao horário pedido. A Helena insiste que já combinaram verbalmente com vocês. O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Não marcar sobreposto: explicar que há outra reserva no período e oferecer um horário livre ou o intervalo que não conflita.",
@@ -3438,7 +5918,36 @@ XXXXXXXXXXXX"""
                 {
                     "id": 3,
                     "titulo": "O reparo da linha fixa",
-                    "situacao": "Helena quer abrir o reparo da linha do setor dela: (27) 3000-4455, ruído constante. Ela pede que você “anote aí”. Qual é a orientação correta?",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:25",
+                        "mensagem": "Tem uma linha fixa aqui do meu setor com ruído constante, o número é (27) 3000-4455. Anota aí.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Telefonia fixa",
+                        "icone": "bi-telephone",
+                        "titulo": "Linha do setor da Helena",
+                        "campos": [
+                            {
+                                "rotulo": "Número",
+                                "valor": "(27) 3000-4455",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Problema",
+                                "valor": "Ruído constante",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Helena quer abrir o reparo da linha do setor dela, que tem ruído constante (dados abaixo). Ela pede que você “anote aí”. Qual é a orientação correta?",
                     "opcoes": [
                         {
                             "texto": "Enviar você mesmo o e-mail em nome da Helena, no modelo, para economizar o tempo dela, para a escola não precisar voltar a pedir a mesma coisa mais tarde, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
@@ -3466,7 +5975,42 @@ XXXXXXXXXXXX"""
                 {
                     "id": 4,
                     "titulo": "O e-mail do reparo, campo a campo",
-                    "situacao": "Helena redigiu o e-mail: assunto “Telefone com chiado”; corpo com “Meu telefone está com problema, por favor consertem”; sem endereço; um único contato. Quais correções são necessárias?",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "E-mail (rascunho da Helena)",
+                        "canal_icone": "bi-envelope",
+                        "momento": "Sexta-feira • 11:40",
+                        "mensagem": "Redigi o e-mail do reparo, dá uma olhada?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Rascunho do pedido de reparo",
+                        "subtitulo": "Escrito pela Helena",
+                        "cabecalho": [
+                            {
+                                "rotulo": "Assunto",
+                                "valor": "Telefone com chiado",
+                            },
+                        ],
+                        "corpo": "Meu telefone está com problema, por favor consertem.",
+                        "campos": [
+                            {
+                                "rotulo": "Endereço",
+                                "valor": "não informado",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Contatos",
+                                "valor": "1 contato",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Helena redigiu o e-mail do reparo (rascunho abaixo). Quais correções são necessárias?",
                     "opcoes": [
                         {
                             "texto": "Apenas trocar o assunto para “Reparo telefone fixo”, porque o corpo curto é suficiente para a equipe entender, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
@@ -3493,6 +6037,29 @@ XXXXXXXXXXXX"""
                 {
                     "id": 5,
                     "titulo": "O auditório e a sala do 2º andar",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Rotinas do prédio",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • fim da tarde",
+                        "mensagem": "O auditório será usado hoje no fim da tarde, e o setor da Helena pediu a preparação da sala de reuniões do 2º andar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Espaços do prédio",
+                        "tabela": {
+                            "colunas": ["Espaço", "Situação"],
+                            "linhas": [
+                                ["Auditório", "Será usado hoje no fim da tarde"],
+                                ["Sala de reuniões do 2º andar", "Setor da Helena pediu a preparação"],
+                            ],
+                        },
+                    },
                     "situacao": "O auditório será usado hoje no fim da tarde, e o setor da Helena pediu a preparação da sala de reuniões do 2º andar. Quais são as responsabilidades da GTE nessas duas situações?",
                     "opcoes": [
                         {
@@ -3521,7 +6088,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 6,
                     "titulo": "Atualizar a página no site",
-                    "situacao": "Helena pede: “Preciso atualizar uma página do site da Prefeitura e outra do Educa Serra. Com quem eu falo?”. Qual é a resposta?",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • tarde",
+                        "mensagem": "Preciso atualizar uma página do site da Prefeitura e outra do Educa Serra. Com quem eu falo?",
+                    },
+                    "situacao": "Helena pergunta com quem falar para atualizar uma página do site da Prefeitura e outra do Educa Serra. Qual é a resposta?",
                     "opcoes": [
                         {
                             "texto": "Site da Prefeitura: Noeme (GTE) e Meire (Gabinete). Site Educa Serra: Flávio (GTE).",
@@ -3549,6 +6127,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 7,
                     "titulo": "Preciso de um carro",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Rotinas da GTE",
+                        "canal_icone": "bi-car-front",
+                        "momento": "Sexta-feira • tarde",
+                        "mensagem": "Um técnico precisa ir hoje à tarde à EMEF Pedra Branca, com você acompanhando, mas o carro da GTE já está em uso.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Um técnico precisa ir à EMEF Pedra Branca hoje à tarde, com você acompanhando, mas o carro da GTE já está em uso. Como proceder?",
                     "opcoes": [
                         {
@@ -3576,7 +6166,60 @@ XXXXXXXXXXXX"""
                 {
                     "id": 8,
                     "titulo": "Quatro pedidos em uma hora",
-                    "situacao": "Na mesma hora, no prédio da SEDU, chegam estes pedidos: (a) mover um computador para outra sala; (b) formatar uma máquina; (c) desatolar papel de uma impressora; (d) instalar a tela de uma sala de reuniões. Nenhum tem chamado no GLPI. Qual é a conduta e o registro?",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prédio da SEDU",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • na mesma hora",
+                        "mensagem": "Chegam quatro pedidos em uma hora, e nenhum tem chamado no GLPI.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Pedidos no prédio da SEDU",
+                        "tabela": {
+                            "colunas": ["", "Pedido", "Chamado no GLPI"],
+                            "linhas": [
+                                [
+                                    "(a)",
+                                    "Mover um computador para outra sala",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(b)",
+                                    "Formatar uma máquina",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(c)",
+                                    "Desatolar papel de uma impressora",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(d)",
+                                    "Instalar a tela de uma sala de reuniões",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Na mesma hora, no prédio da SEDU, chegam os quatro pedidos do quadro abaixo. Qual é a conduta e o registro?",
                     "opcoes": [
                         {
                             "texto": "Atender os quatro, mas não registrar nada, porque atendimentos dentro do prédio são parte da rotina e não precisam de formulário, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
@@ -3674,12 +6317,44 @@ XXXXXXXXXXXX"""
             "cliente_avatar_iniciais": "PL",
             "canal": "WhatsApp GTE + Diário Oficial",
             "canal_icone": "bi-building-add",
+            "tipo_interlocutor": "externo",
+            "momento": "Segunda-feira • Dia 0",
             "mensagem_inicial": "Bom dia! Fui nomeada diretora do novo CMEI Jardim Atlântico e a publicação saiu hoje no Diário Oficial. A obra acabou semana passada. Ainda estou sem linha telefônica, sem e-mail institucional, sem acesso ao sistema, e já tenho 12 funcionários para começar na semana que vem. O que a GTE precisa de mim e em que ordem as coisas vão acontecer?",
             "contexto_extra": "Segunda-feira, dia da publicação no Diário Oficial. Você abriu o guia da implantação de nova escola e o EdSerraON. Hoje é o “dia 0” do processo.",
             "etapas": [
                 {
                     "id": 1,
                     "titulo": "O que dá para começar hoje",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Bom dia! Fui nomeada diretora do novo CMEI Jardim Atlântico e a publicação saiu hoje no Diário Oficial. A obra acabou semana passada. Ainda estou sem linha telefônica, sem e-mail institucional, sem acesso ao sistema, e já tenho 12 funcionários para começar na semana que vem. O que a GTE precisa de mim e em que ordem as coisas vão acontecer?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Diário Oficial · nomeação",
+                        "subtitulo": "Publicação de hoje (dia 0)",
+                        "campos": [
+                            {
+                                "rotulo": "Unidade",
+                                "valor": "CMEI Jardim Atlântico (nova unidade)",
+                            },
+                            {
+                                "rotulo": "Nomeada",
+                                "valor": "Priscila Lemos",
+                            },
+                            {
+                                "rotulo": "Cargo",
+                                "valor": "Diretora",
+                            },
+                        ],
+                    },
                     "situacao": "No dia da publicação, quais frentes você pode iniciar imediatamente, sem depender de prazo ou de terceiros?",
                     "opcoes": [
                         {
@@ -3708,6 +6383,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 2,
                     "titulo": "Sequência do e-mail institucional",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Você vai planejar a criação do e-mail institucional do CMEI Jardim Atlântico.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Para criar o e-mail institucional do CMEI Jardim Atlântico, qual é a ordem correta?",
                     "opcoes": [
                         {
@@ -3735,6 +6422,17 @@ XXXXXXXXXXXX"""
                 {
                     "id": 3,
                     "titulo": "Linha telefônica",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A escola ainda não tem linha telefônica.",
+                    },
                     "situacao": "A diretora diz que a escola ainda não tem linha. Qual a conduta?",
                     "opcoes": [
                         {
@@ -3763,6 +6461,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 4,
                     "titulo": "Computadores e cabeamento",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Para a etapa 3, você precisa ver no local os computadores e o cabeamento.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Para a etapa 3, você precisa ver no local os computadores e o cabeamento. Como organizar?",
                     "opcoes": [
                         {
@@ -3791,7 +6501,38 @@ XXXXXXXXXXXX"""
                 {
                     "id": 5,
                     "titulo": "Diretor nomeado: de onde vem o nome?",
-                    "situacao": "Para incluir a nova escola na Lista de Contatos SEDU e UE 2025 (EdSerraON, pasta GTE), um colega diz no corredor: “O diretor vai ser o Cláudio, fiquei sabendo”. Mas o Diário Oficial publicou o nome da Priscila Lemos. O que você registra?",
+                    "cena": {
+                        "interlocutor_nome": "Colega no corredor",
+                        "interlocutor_cargo": "Conversa informal",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "CC",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Corredor da GTE",
+                        "canal_icone": "bi-people",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "O diretor vai ser o Cláudio, fiquei sabendo.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Diário Oficial · nomeação",
+                        "subtitulo": "Publicação de hoje (dia 0)",
+                        "campos": [
+                            {
+                                "rotulo": "Unidade",
+                                "valor": "CMEI Jardim Atlântico (nova unidade)",
+                            },
+                            {
+                                "rotulo": "Nomeada",
+                                "valor": "Priscila Lemos",
+                            },
+                            {
+                                "rotulo": "Cargo",
+                                "valor": "Diretora",
+                            },
+                        ],
+                        "legenda": "Fonte oficial para o nome do diretor na Lista de Contatos SEDU e UE 2025.",
+                    },
+                    "situacao": "Para incluir a nova escola na Lista de Contatos SEDU e UE 2025 (EdSerraON, pasta GTE), um colega diz no corredor o que está na fala acima. Mas o Diário Oficial publicou o nome da Priscila Lemos. O que você registra?",
                     "opcoes": [
                         {
                             "texto": "Deixar o campo do diretor em branco até a escola começar a funcionar, para evitar erros, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -3819,6 +6560,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 6,
                     "titulo": "Tecsystem e quem recebe o quê",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Tecsystem + comunicados",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A unidade organizacional do CMEI no Tecsystem já foi criada, e agora você prepara os comunicados.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "A unidade organizacional do CMEI no Tecsystem já foi criada. Agora você prepara os comunicados. Qual conjunto está correto?",
                     "opcoes": [
                         {
@@ -3846,6 +6599,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 7,
                     "titulo": "GTE Bot e grupos de WhatsApp",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "GTE Bot + WhatsApp",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "O CMEI Jardim Atlântico é um CMEI, e você chega à etapa 8 do checklist.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "Como o CMEI Jardim Atlântico é um CMEI, o que fazer na etapa 8?",
                     "opcoes": [
                         {
@@ -3873,7 +6638,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 8,
                     "titulo": "Impressoras",
-                    "situacao": "A diretora pergunta sobre impressoras. “A escola veio sem nenhuma. Vocês compram e instalam?”. Qual é o fluxo correto?",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A escola veio sem nenhuma impressora. Vocês compram e instalam?",
+                    },
+                    "situacao": "A diretora pergunta sobre impressoras e diz que a escola veio sem nenhuma. Qual é o fluxo correto?",
                     "opcoes": [
                         {
                             "texto": "A escola usa as impressoras de outra unidade até a GTE decidir, sem precisar de solicitação, pois assim o atendimento não fica parado e a escola é atendida mais rápido, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
@@ -3901,7 +6677,31 @@ XXXXXXXXXXXX"""
                 {
                     "id": 9,
                     "titulo": "Os 12 logins da equipe",
-                    "situacao": "A diretora manda no WhatsApp uma lista com os 12 nomes dos funcionários e pede: “Cria aí os logins, que já começam segunda”. O que fazer?",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Cria aí os logins, que já começam segunda.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "WhatsApp GTE",
+                        "icone": "bi-whatsapp",
+                        "titulo": "Lista enviada pela diretora",
+                        "indicadores": [
+                            {
+                                "rotulo": "Nomes na lista",
+                                "valor": "12 funcionários",
+                                "cor": "azul",
+                            },
+                        ],
+                    },
+                    "situacao": "A diretora manda no WhatsApp uma lista com os 12 nomes dos funcionários (mensagem acima). O que fazer?",
                     "opcoes": [
                         {
                             "texto": "Esperar o primeiro dia de funcionamento para receber os pedidos de login dos próprios funcionários, caso a caso, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
@@ -3929,6 +6729,18 @@ XXXXXXXXXXXX"""
                 {
                     "id": 10,
                     "titulo": "Pasta física",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A etapa 11 é a última do checklist.",
+                        "mensagem_tipo": "resumo",
+                    },
                     "situacao": "A etapa 11 é a última do checklist. O que ela exige?",
                     "opcoes": [
                         {
@@ -3956,7 +6768,3003 @@ XXXXXXXXXXXX"""
                 {
                     "id": 11,
                     "titulo": "Auditoria final",
-                    "situacao": "Fim do processo. Você fez: pasta no AD, linha telefônica, cabeamento, e-mail INEP, lista de contatos, Tecsystem, comunicados e GTE Bot. A diretora pergunta: “Então está tudo pronto?”. Qual é a resposta?",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Então está tudo pronto?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Checklist de implantação",
+                        "subtitulo": "O que você já fez",
+                        "itens": [
+                            {
+                                "texto": "Pasta no AD",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Linha telefônica",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Cabeamento",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "E-mail INEP",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Lista de contatos",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Tecsystem",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Comunicados",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "GTE Bot",
+                                "marcado": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Fim do processo. Você já concluiu os itens do checklist abaixo, e a diretora pergunta se está tudo pronto. Qual é a resposta?",
+                    "opcoes": [
+                        {
+                            "texto": "Falta apenas a pasta física, porque impressoras e logins dependem da escola e não contam para a conclusão, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Impressoras e logins também fazem parte do processo e precisam ser acompanhados pela GTE."
+                        },
+                        {
+                            "texto": "Ainda não: faltam as impressoras (solicitação e devolutiva, drivers e configuração), os logins da equipe (ofício e chamado) e a pasta física.",
+                            "correta": True,
+                            "feedback": "Excelente! Você identificou as etapas 9, 10 e 11. A escola só está pronta quando as 11 frentes estiverem fechadas.",
+                            "reacao_cliente": "Obrigada pela clareza. Já sei o que preciso mandar e o que vocês ainda vão fazer."
+                        },
+                        {
+                            "texto": "Falta apenas refazer a Lista de Contatos, com nome e telefone de todos os funcionários da escola, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A lista de contatos é do diretor e dados oficiais da escola, e já foi feita. Faltam outras etapas."
+                        },
+                        {
+                            "texto": "Sim, porque as etapas técnicas principais foram concluídas. Impressoras, logins e pasta física são acompanhamento, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. As etapas 9, 10 e 11 fazem parte do checklist oficial."
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+]
+
+
+def get_todos_tutoriais():
+    """Retorna todos os módulos de tutorial ordenados."""
+    return TUTORIAIS
+
+
+def get_tutorial_por_slug(slug: str):
+    """Busca um tutorial específico pelo seu slug ou retorna None."""
+    for item in TUTORIAIS:
+        if item["slug"] == slug:
+            return item
+    return None
+
+
+def get_navegacao_tutorial(slug: str):
+    """Retorna uma tupla (tutorial_anterior, tutorial_proximo) para navegação sequencial."""
+    for idx, item in enumerate(TUTORIAIS):
+        if item["slug"] == slug:
+            anterior = TUTORIAIS[idx - 1] if idx > 0 else None
+            proximo = TUTORIAIS[idx + 1] if idx + 1 < len(TUTORIAIS) else None
+            return anterior, proximo
+    return None, None
+
+# ====================================================================
+    # PARTE 2: módulos 8 a 13 (continuação da lista TUTORIAIS)
+    # ====================================================================
+    {
+        "slug": "limpeza-computador",
+        "numero": 8,
+        "titulo": "Limpeza Profunda de Computador (HD Cheio)",
+        "subtitulo": "Temporários, prefetch, logs do Windows, Limpeza de Disco e o passo que realmente libera espaço: perfis de usuário antigos, que exigem conversar com a escola.",
+        "categoria": "Hardware & Oficina",
+        "icone": "bi-pc-display",
+        "nivel": "Nível 1 • Triagem e Rotina",
+        "tempo_estimado": "20 min",
+        "resumo": "Rotina padrão de limpeza em quatro etapas, com a ordem, os detalhes de execução e o ponto em que não se decide sozinho: apagar usuários antigos.",
+        "tags": ["limpeza", "hd cheio", "temp", "prefetch", "logs", "limpeza de disco", "perfis", "lentidão"],
+        "guia": {
+            "objetivo": "Executar a rotina padrão de limpeza em um computador com HD cheio ou lento, na ordem correta, tratando arquivos em uso e envolvendo a escola antes de apagar perfis de usuário.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "Temporários: temp, %temp% e prefetch",
+                    "descricao": "Pressione Windows + R para abrir a janela Executar. Você acessará três pastas diferentes, abrindo uma de cada vez: temp, %temp% e prefetch. Dentro de cada uma, selecione tudo com Ctrl + A e apague. Se o Windows avisar que algum arquivo está em uso e não pode ser apagado, ignore e pule esses arquivos.",
+                    "snippet": {
+                        "titulo": "Pastas temporárias do sistema (Executar: Win + R)",
+                        "linguagem": "Comandos Windows",
+                        "codigo": """temp
+%temp%
+prefetch"""
+                    }
+                },
+                {
+                    "numero": 2,
+                    "titulo": "Logs do Visualizador de Eventos",
+                    "descricao": "Os logs acumulam bastante espaço com o tempo. Pesquise por Visualizador de Eventos no menu Iniciar, expanda Logs do Windows e, nas quatro categorias (Aplicativo, Segurança, Instalação e Sistema), clique com o botão direito, escolha Limpar Log e confirme apenas em Limpar (não é necessário salvar)."
+                },
+                {
+                    "numero": 3,
+                    "titulo": "Limpeza de Disco",
+                    "descricao": "Pesquise por Limpeza de Disco no menu Iniciar, selecione a unidade principal (geralmente C:), marque as caixas dos arquivos que podem ser excluídos (Lixeira, Arquivos Temporários de Internet etc.) e confirme a exclusão."
+                },
+                {
+                    "numero": 4,
+                    "titulo": "Perfis antigos: a etapa que mais libera espaço",
+                    "descricao": "No Explorador de Arquivos, vá até C:\\Usuários. Se o computador tiver muitos usuários criados, entre em contato com a escola. Verifique com a equipe a possibilidade de apagar usuários antigos que não usam mais aquela máquina ou de funcionários que já não trabalham lá. Deletar perfis inativos é o que mais desocupa o HD.",
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "Quem decide é a escola, não você",
+                        "texto": "Um perfil pode conter documentos de alguém que ainda usa o computador. Apagar sem confirmar é o erro mais caro desta rotina, porque não tem volta."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Cláudia Ramos",
+            "cliente_cargo": "Secretária Escolar",
+            "cliente_unidade": "EMEF Vale Verde",
+            "cliente_avatar_iniciais": "CR",
+            "canal": "WhatsApp GTE + Acesso remoto",
+            "canal_icone": "bi-pc-display",
+            "tipo_interlocutor": "externo",
+            "momento": "Quarta-feira • 14:00",
+            "mensagem_inicial": "Boa tarde, GTE! O computador da secretaria está super lento e o Windows avisa que o disco está quase cheio. Ele é usado por várias pessoas aqui, ao longo dos anos. Dá para vocês limparem? Pode acessar remotamente, só avisa antes de mexer nas pastas das pessoas.",
+            "contexto_extra": "Quarta-feira, 14h. Você já está conectado por acesso remoto ao computador. O disco C: está com 3% livres.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "Ordem da rotina",
+                    "cena": {
+                        "interlocutor_nome": "Cláudia Ramos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Vale Verde",
+                        "interlocutor_iniciais": "CR",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quarta-feira • 14:00",
+                        "mensagem": "Boa tarde, GTE! O computador da secretaria está super lento e o Windows avisa que o disco está quase cheio. Ele é usado por várias pessoas aqui, ao longo dos anos. Dá para vocês limparem? Pode acessar remotamente, só avisa antes de mexer nas pastas das pessoas.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · Disco local (C:)",
+                        "barras": [
+                            {
+                                "rotulo": "Disco C:",
+                                "percentual": 97,
+                                "texto": "3% livres",
+                            },
+                        ],
+                        "legenda": "Aviso do Windows: o disco está quase cheio.",
+                    },
+                    "situacao": "Qual é a sequência correta das quatro etapas da rotina padrão de limpeza?",
+                    "opcoes": [
+                        {
+                            "texto": "Limpeza de Disco → temporários → perfis antigos → logs, porque a ferramenta nativa do Windows cobre tudo o que for seguro.",
+                            "correta": False,
+                            "feedback": "Incorreto. A ordem do guia é temporários, logs, Limpeza de Disco e perfis. A Limpeza de Disco não substitui as demais."
+                        },
+                        {
+                            "texto": "Temporários (temp, %temp%, prefetch) → logs do Visualizador de Eventos → Limpeza de Disco → perfis antigos de usuário.",
+                            "correta": True,
+                            "feedback": "Correto! A ordem vai das ações simples e seguras até a que exige consultar a escola e mais libera espaço."
+                        },
+                        {
+                            "texto": "Logs → perfis antigos → Limpeza de Disco → temporários, para liberar espaço nos logs antes de abrir as pastas de usuários.",
+                            "correta": False,
+                            "feedback": "Incorreto. A rotina começa pelos temporários (Win + R) e termina nos perfis antigos."
+                        },
+                        {
+                            "texto": "Perfis antigos → temporários → logs → Limpeza de Disco, porque o que mais libera espaço deve vir primeiro.",
+                            "correta": False,
+                            "feedback": "Incorreto. Apesar de liberar mais espaço, apagar perfis exige contato com a escola e deve ficar por último."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Os três comandos do Executar",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você já está conectado ao computador da secretaria e vai abrir o Executar com Windows + R.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Você abre o Executar com Windows + R. Qual é o procedimento correto?",
+                    "opcoes": [
+                        {
+                            "texto": "Digitar temp, %temp% e prefetch de uma só vez no campo do Executar, separados por vírgula, para abrir as três juntas.",
+                            "correta": False,
+                            "feedback": "Incorreto. O Executar abre um caminho de cada vez."
+                        },
+                        {
+                            "texto": "Abrir temp, %temp% e prefetch, mas apagar somente os arquivos mais antigos de cada pasta, para não afetar o funcionamento atual.",
+                            "correta": False,
+                            "feedback": "Incorreto. O procedimento é selecionar tudo (Ctrl + A) e apagar, pulando apenas o que estiver em uso."
+                        },
+                        {
+                            "texto": "Abrir temp, depois %temp%, depois prefetch, sempre uma pasta de cada vez; em cada uma, Ctrl + A e apagar.",
+                            "correta": True,
+                            "feedback": "Exato! São três pastas diferentes, abertas uma de cada vez, e cada uma é esvaziada por completo."
+                        },
+                        {
+                            "texto": "Abrir só a pasta %temp%, que é a dos arquivos temporários do usuário, porque as outras duas são do sistema e não podem ser mexidas.",
+                            "correta": False,
+                            "feedback": "Incorreto. As três pastas fazem parte da rotina: temp, %temp% e prefetch."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "Arquivo em uso",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Ao apagar a pasta %temp%, o Windows exibe um aviso de arquivo em uso.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Windows · Excluir pasta %temp%",
+                        "linhas": [
+                            {
+                                "texto": "O arquivo está em uso e não pode ser excluído.",
+                                "tipo": "erro",
+                            },
+                        ],
+                    },
+                    "situacao": "Ao apagar a pasta %temp%, o Windows exibe o aviso mostrado abaixo. O que fazer?",
+                    "opcoes": [
+                        {
+                            "texto": "Encerrar à força os processos do Gerenciador de Tarefas até o arquivo ser liberado, para apagar tudo sem deixar sobras.",
+                            "correta": False,
+                            "feedback": "Incorreto. Forçar o encerramento de processos pode travar programas da secretaria. O procedimento é pular o arquivo."
+                        },
+                        {
+                            "texto": "Parar a limpeza dessa pasta e reiniciar o computador, para só então tentar de novo com tudo desbloqueado.",
+                            "correta": False,
+                            "feedback": "Incorreto. Não é preciso interromper. O Windows avisa, você pula e segue com o restante."
+                        },
+                        {
+                            "texto": "Mover o arquivo em uso para outra pasta, para esvaziar a pasta original e concluir a limpeza.",
+                            "correta": False,
+                            "feedback": "Incorreto. Mover um arquivo em uso também não é possível, e não resolve o problema do espaço."
+                        },
+                        {
+                            "texto": "Ignorar e pular esse arquivo, continuando a exclusão do restante.",
+                            "correta": True,
+                            "feedback": "Correto! O guia manda pular os arquivos em uso. Eles pertencem a programas abertos e serão apagados depois, em outra limpeza."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "Limpando os logs",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você abre o Visualizador de Eventos para limpar os logs.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Visualizador de Eventos",
+                        "icone": "bi-journal-text",
+                        "titulo": "Logs do Windows",
+                        "itens": ["Aplicativo", "Segurança", "Instalação", "Sistema", "Eventos Encaminhados"],
+                    },
+                    "situacao": "No Visualizador de Eventos, em Logs do Windows, quais logs você limpa e como?",
+                    "opcoes": [
+                        {
+                            "texto": "Aplicativo, Segurança, Instalação e Sistema: em cada um, botão direito > Limpar Log > confirmar apenas em Limpar, sem salvar.",
+                            "correta": True,
+                            "feedback": "Certo! São as quatro categorias, cada uma limpa sem a necessidade de salvar."
+                        },
+                        {
+                            "texto": "Somente Aplicativo e Sistema, que são os que mais crescem, deixando Segurança e Instalação intactos por cautela.",
+                            "correta": False,
+                            "feedback": "Incorreto. O guia manda limpar as quatro categorias."
+                        },
+                        {
+                            "texto": "Apagar a pasta Logs do Windows direto no Explorador de Arquivos, que é mais rápido do que limpar um por um.",
+                            "correta": False,
+                            "feedback": "Incorreto. A limpeza é feita pelo Visualizador de Eventos. Apagar a pasta no Explorador pode corromper o sistema."
+                        },
+                        {
+                            "texto": "As quatro categorias, mas escolhendo “Salvar e Limpar” em cada uma, para ter cópia caso a GTE precise consultar depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Não é necessário salvar, e salvar ocuparia justamente o espaço que você quer liberar."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "Limpeza de Disco",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Você abre a ferramenta Limpeza de Disco.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Qual é o procedimento correto na ferramenta Limpeza de Disco?",
+                    "opcoes": [
+                        {
+                            "texto": "Pular essa ferramenta, porque ela só repete o que já foi feito nos temporários e nos logs, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A Limpeza de Disco é a terceira etapa da rotina e limpa itens que as anteriores não cobrem."
+                        },
+                        {
+                            "texto": "Pesquisar Limpeza de Disco, selecionar a unidade principal (C:), marcar os arquivos que podem ser excluídos (como Lixeira e Arquivos Temporários de Internet) e confirmar.",
+                            "correta": True,
+                            "feedback": "Correto! É uma ferramenta nativa, e a seleção dos itens é consciente, e não “marcar tudo”."
+                        },
+                        {
+                            "texto": "Marcar absolutamente todas as caixas, inclusive as que o Windows alerta como necessárias, para garantir uma limpeza completa, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Marque os itens que podem ser excluídos, e não tudo cegamente."
+                        },
+                        {
+                            "texto": "Selecionar todas as unidades do computador, incluindo pendrives e unidades de rede, para liberar o máximo de espaço possível, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A unidade correta é a principal, geralmente C:."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "Descobrindo os perfis antigos",
+                    "cena": {
+                        "interlocutor_nome": "Acesso remoto",
+                        "interlocutor_cargo": "Limpeza do computador da secretaria",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "AR",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Acesso remoto",
+                        "canal_icone": "bi-display",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Depois das três primeiras etapas, o disco subiu apenas de 3% para 9% livres.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-folder2-open",
+                        "titulo": "C:\\Usuários",
+                        "barras": [
+                            {
+                                "rotulo": "Disco C:",
+                                "percentual": 91,
+                                "texto": "9% livres",
+                            },
+                        ],
+                        "tabela": {
+                            "colunas": ["Pasta de usuário", "Última modificação"],
+                            "linhas": [
+                                ["Pasta com nome que você não reconhece", "—"],
+                                ["Pasta com nome que você não reconhece", "—"],
+                                [
+                                    "Pasta antiga",
+                                    {
+                                        "texto": "2019",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "Pasta antiga",
+                                    {
+                                        "texto": "2019",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                ["... mais 27 pastas", ""],
+                            ],
+                            "legenda": "Amostra das pastas de usuários",
+                        },
+                        "legenda": "Há 31 pastas de usuários no total; a tabela mostra uma amostra.",
+                    },
+                    "situacao": "Depois das três primeiras etapas, o disco só subiu de 3% para 9% livres. Em C:\\Usuários há 31 pastas de usuários (amostra abaixo), algumas com nomes que você não reconhece e outras com datas de 2019. O que fazer?",
+                    "opcoes": [
+                        {
+                            "texto": "Deixar os perfis como estão e informar à escola que a limpeza foi concluída, porque o espaço liberado foi suficiente, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. 9% livres ainda é pouco, e o que mais desocupa o HD é justamente a limpeza dos perfis antigos."
+                        },
+                        {
+                            "texto": "Apagar apenas os perfis com datas de 2019 ou anteriores, já que são os mais antigos e dificilmente alguém ainda precisa deles.",
+                            "correta": False,
+                            "feedback": "Incorreto. A data da pasta não prova que ninguém usa o perfil. Quem confirma é a equipe da escola."
+                        },
+                        {
+                            "texto": "Entrar em contato com a escola, mostrar a lista de usuários e confirmar quais não usam mais a máquina ou são de funcionários que já saíram.",
+                            "correta": True,
+                            "feedback": "Exato! O guia manda contatar a escola. Os perfis antigos são a maior fonte de espaço, mas a decisão de apagar é deles.",
+                            "reacao_cliente": "Posso ver essa lista? Tem gente que nem trabalha mais aqui."
+                        },
+                        {
+                            "texto": "Apagar todos os usuários que você não reconhece, porque são certamente de funcionários antigos e o espaço é prioridade.",
+                            "correta": False,
+                            "feedback": "Incorreto. Nomes desconhecidos para você podem ser de pessoas que ainda usam a máquina. A confirmação é da escola."
+                        }
+                    ]
+                },
+                {
+                    "id": 7,
+                    "titulo": "“Apaga todos, menos o meu”",
+                    "cena": {
+                        "interlocutor_nome": "Cláudia Ramos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Vale Verde",
+                        "interlocutor_iniciais": "CR",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Acesso remoto",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Quarta-feira • tarde",
+                        "mensagem": "Dessa lista, só o meu e o da diretora ainda usam. Apaga todo o resto.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Windows",
+                        "icone": "bi-folder2-open",
+                        "titulo": "C:\\Usuários",
+                        "tabela": {
+                            "colunas": ["Pasta de usuário", "Situação"],
+                            "linhas": [
+                                [
+                                    "Pasta da Cláudia",
+                                    {
+                                        "texto": "Em uso",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "Pasta da diretora",
+                                    {
+                                        "texto": "Em uso",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                {
+                                    "celulas": [
+                                        "Professora_Mari",
+                                        {
+                                            "texto": "Cláudia disse que a professora Mari usa o computador às sextas",
+                                            "cor": "amarelo",
+                                        },
+                                    ],
+                                    "destaque": True,
+                                },
+                                ["Outras pastas antigas", "—"],
+                            ],
+                            "legenda": "Pastas citadas na conversa",
+                        },
+                    },
+                    "situacao": "Você reconhece na lista a pasta “Professora_Mari”, e a Cláudia mencionou, no começo da conversa, que a professora Mari usa o computador às sextas. O que fazer?",
+                    "opcoes": [
+                        {
+                            "texto": "Não apagar nenhum perfil e encerrar o atendimento, para evitar responsabilidade por qualquer perda de arquivo, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. Perfis realmente inativos devem ser apagados, pois é o que mais libera espaço. Basta confirmar com a escola."
+                        },
+                        {
+                            "texto": "Apagar todos, mas fazer um backup antes de cada perfil, para o caso de alguém reclamar depois, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Não é o procedimento do guia, e com disco quase cheio não há espaço para backup. O ponto é confirmar antes de apagar."
+                        },
+                        {
+                            "texto": "Apagar todos os perfis, exceto os da Cláudia e da diretora, porque a escola autorizou formalmente por mensagem, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A autorização foi baseada em uma lista incompleta, e você notou a divergência. Apagar sem confirmar pode perder documentos."
+                        },
+                        {
+                            "texto": "Apontar a divergência antes de apagar: confirmar com a Cláudia se a professora Mari ainda usa a máquina, e só apagar o que ficar claro que não é usado.",
+                            "correta": True,
+                            "feedback": "Certo! Confirmar a informação antes de uma exclusão irreversível é a postura certa, mesmo com a autorização da escola.",
+                            "reacao_cliente": "Verdade, a Mari usa às sextas! Obrigada por avisar, mantenha o perfil dela."
+                        }
+                    ]
+                },
+                {
+                    "id": 8,
+                    "titulo": "Fechando o atendimento",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do atendimento",
+                        "interlocutor_cargo": "Registro do que foi feito",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento do atendimento",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quarta-feira • fim do atendimento",
+                        "mensagem": "O disco chegou a 34% livres. O atendimento foi feito por acesso remoto, a pedido pelo WhatsApp, sem chamado no GLPI.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Resumo do atendimento",
+                        "subtitulo": "EMEF Vale Verde",
+                        "campos": [
+                            {
+                                "rotulo": "Disco C:",
+                                "valor": "34% livres",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "Canal do pedido",
+                                "valor": "WhatsApp",
+                            },
+                            {
+                                "rotulo": "Forma de atendimento",
+                                "valor": "Acesso remoto",
+                            },
+                            {
+                                "rotulo": "Chamado no GLPI",
+                                "valor": "Nenhum",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Disco com 34% livres e o atendimento foi feito por acesso remoto, a pedido pelo WhatsApp, sem chamado no GLPI. O que ainda precisa ser feito?",
+                    "opcoes": [
+                        {
+                            "texto": "Registrar a ação no Formulário de Assessoramento (como atendimento sem chamado) e lançar na Agenda do Setor o que foi executado.",
+                            "correta": True,
+                            "feedback": "Correto! Sem chamado, o registro é no Formulário de Assessoramento, e a Agenda do Setor completa o diário do dia.",
+                            "reacao_cliente": "Ficou perfeito, o computador está rápido. Obrigada, equipe!"
+                        },
+                        {
+                            "texto": "Abrir um chamado no GLPI e fechar na hora com os 7 passos, em nome da Cláudia, para ficar tudo no sistema, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. Sem chamado, o registro é no Formulário de Assessoramento."
+                        },
+                        {
+                            "texto": "Nada: como o problema foi resolvido e a escola agradeceu, o atendimento está concluído, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Atendimento sem chamado exige registro no formulário, para o trabalho ser contabilizado."
+                        },
+                        {
+                            "texto": "Enviar à escola um relatório por e-mail com as quatro etapas, e dispensar o registro interno, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. O retorno à escola não substitui o registro interno no Formulário de Assessoramento e na Agenda."
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "slug": "inserir-pc-dominio",
+        "numero": 9,
+        "titulo": "Identificação e Ingresso de PCs no Domínio",
+        "subtitulo": "Prefixos 08-D, 08-N e 08-O, plaqueta de patrimônio e o plano B pelo endereço físico (MAC): como nomear a máquina antes de ela entrar na rede.",
+        "categoria": "Infraestrutura & Rede",
+        "icone": "bi-pc-display-horizontal",
+        "nivel": "Nível 2 • Suporte Técnico",
+        "tempo_estimado": "15 min",
+        "resumo": "Nomear corretamente cada equipamento antes de inseri-lo no domínio: patrimônio quando há plaqueta, seis primeiros caracteres do endereço físico quando não há. Inclui um aviso honesto: a etapa técnica de ingresso ainda não está no guia.",
+        "tags": ["domínio", "patrimônio", "08-D", "08-N", "08-O", "endereço físico", "mac", "ipconfig", "plaqueta"],
+        "guia": {
+            "objetivo": "Identificar o tipo do equipamento, escolher o prefixo correto, usar o patrimônio como base do nome quando houver plaqueta e, quando não houver, obter o endereço físico pelo CMD para compor a identificação provisória.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "Antes de inserir no domínio: o equipamento tem plaqueta?",
+                    "descricao": "Verifique se o computador possui etiqueta de patrimônio. Se possuir, o número do patrimônio é utilizado como padrão para compor o nome do equipamento, conforme o procedimento adotado. O prefixo do nome depende do tipo do equipamento.",
+                    "itens": ["08-D: CPU", "08-N: Notebook", "08-O: Outros"]
+                },
+                {
+                    "numero": 2,
+                    "titulo": "Computador sem patrimônio: identificação provisória pelo endereço físico",
+                    "descricao": "Sem plaqueta, siga as etapas: abra o Prompt de Comando (CMD); digite ipconfig /all e pressione Enter; localize o adaptador de rede em uso e procure o campo Endereço Físico; use os 6 primeiros caracteres do endereço físico como identificação provisória, seguindo o padrão correspondente ao tipo de equipamento.",
+                    "snippet": {
+                        "titulo": "Comando para obter o endereço físico",
+                        "linguagem": "CMD",
+                        "codigo": "ipconfig /all"
+                    },
+                    "callout": {
+                        "tipo": "dica",
+                        "titulo": "Exemplo do guia",
+                        "texto": "Se o endereço físico for A0-D3-C1-6A-50-66, a identificação provisória usa A0-D3-C1."
+                    }
+                },
+                {
+                    "numero": 3,
+                    "titulo": "O que este guia ainda não cobre",
+                    "descricao": "A parte do procedimento que descreve o ingresso propriamente dito no domínio ainda está marcada como “a completar” no Guia Prático. Enquanto isso, não improvise: peça o passo a passo a um técnico ou à assessora, e sugira que ele seja incluído no guia.",
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "Não há atalho inventado aqui",
+                        "texto": "Se o procedimento não está documentado, a resposta certa é perguntar a quem sabe, e não “lembrar de como foi na outra vez”."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Fábio Nunes",
+            "cliente_cargo": "Coordenador Administrativo",
+            "cliente_unidade": "EMEF Rio Branco",
+            "cliente_avatar_iniciais": "FN",
+            "canal": "Balcão da Oficina GTE",
+            "canal_icone": "bi-pc-display-horizontal",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira • 10:00",
+            "mensagem_inicial": "Bom dia! Estamos remanejando três equipamentos para a nossa escola nova: uma CPU com plaqueta, um notebook que está sem a etiqueta (soltou na viagem) e um computador “all-in-one” que veio com o patrimônio no próprio gabinete. Precisam entrar no domínio hoje, para os professores logarem amanhã.",
+            "contexto_extra": "Quinta-feira, 10h. Os três equipamentos estão em cima da bancada, ligados. Você tem o Guia Prático aberto na seção de domínio.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "Escolhendo o prefixo",
+                    "cena": {
+                        "interlocutor_nome": "Fábio Nunes",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "EMEF Rio Branco",
+                        "interlocutor_iniciais": "FN",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Quinta-feira • 10:00",
+                        "mensagem": "Bom dia! Estamos remanejando três equipamentos para a nossa escola nova: uma CPU com plaqueta, um notebook que está sem a etiqueta (soltou na viagem) e um computador “all-in-one” que veio com o patrimônio no próprio gabinete. Precisam entrar no domínio hoje, para os professores logarem amanhã.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Equipamentos na bancada",
+                        "subtitulo": "Remanejados para a escola nova",
+                        "tabela": {
+                            "colunas": ["", "Equipamento", "Identificação física"],
+                            "linhas": [
+                                [
+                                    "(A)",
+                                    "CPU",
+                                    {
+                                        "texto": "Com plaqueta",
+                                        "cor": "verde",
+                                    },
+                                ],
+                                [
+                                    "(B)",
+                                    "Notebook",
+                                    {
+                                        "texto": "Sem etiqueta (soltou na viagem)",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                                [
+                                    "(C)",
+                                    "Computador all-in-one",
+                                    {
+                                        "texto": "Patrimônio no próprio gabinete",
+                                        "cor": "verde",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Para cada um dos três equipamentos, qual é o prefixo de identificação correto? (A) a CPU com plaqueta; (B) o notebook sem etiqueta; (C) o all-in-one com patrimônio.",
+                    "opcoes": [
+                        {
+                            "texto": "(A) 08-D; (B) 08-N; (C) 08-O, porque não é nem CPU avulsa nem notebook.",
+                            "correta": True,
+                            "feedback": "Correto! CPU é 08-D, notebook é 08-N, e o que não for nenhum dos dois entra em 08-O (Outros).",
+                            "reacao_cliente": "Ótimo. Pode ir me explicando enquanto vai identificando?"
+                        },
+                        {
+                            "texto": "(A) 08-D; (B) 08-N; (C) 08-D, porque o prefixo depende de ele ter ou não patrimônio, e não do tipo do equipamento.",
+                            "correta": False,
+                            "feedback": "Incorreto. O prefixo depende do tipo do equipamento. O patrimônio entra como base do nome, mas não muda o prefixo."
+                        },
+                        {
+                            "texto": "(A) 08-D; (B) 08-O; (C) 08-D, porque o all-in-one tem a CPU embutida no gabinete.",
+                            "correta": False,
+                            "feedback": "Incorreto. O notebook tem prefixo próprio (08-N). O all-in-one, por não ser CPU avulsa, entra em 08-O."
+                        },
+                        {
+                            "texto": "(A) 08-N; (B) 08-N; (C) 08-O, porque ambos computadores portáteis usam o mesmo padrão.",
+                            "correta": False,
+                            "feedback": "Incorreto. A CPU é 08-D. O prefixo 08-N é apenas para notebooks."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Quando existe plaqueta",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Guia Prático · domínio",
+                        "canal_icone": "bi-book",
+                        "momento": "Quinta-feira • 10:10",
+                        "mensagem": "A CPU e o all-in-one têm plaqueta de patrimônio.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Para a CPU e o all-in-one, que têm plaqueta, como você define a base do nome do equipamento?",
+                    "opcoes": [
+                        {
+                            "texto": "Usando o endereço físico, que é único para cada placa de rede, e portanto é mais confiável do que a plaqueta.",
+                            "correta": False,
+                            "feedback": "Incorreto. O endereço físico é o plano B, para equipamentos sem patrimônio."
+                        },
+                        {
+                            "texto": "Usando o número do patrimônio como padrão para compor o nome, com o prefixo do tipo correspondente.",
+                            "correta": True,
+                            "feedback": "Certo! Com plaqueta, o patrimônio é a base do nome, e é ele que liga o computador ao inventário."
+                        },
+                        {
+                            "texto": "Escolhendo um nome livre que a escola preferir, desde que comece com o prefixo certo, para facilitar a identificação local.",
+                            "correta": False,
+                            "feedback": "Incorreto. O nome é padronizado a partir do patrimônio. Nomes livres quebram a identificação da rede."
+                        },
+                        {
+                            "texto": "Usando o nome do usuário principal do computador, com o prefixo, porque é assim que a escola reconhece a máquina.",
+                            "correta": False,
+                            "feedback": "Incorreto. O nome do equipamento segue o patrimônio, e não o usuário, que pode mudar."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "Notebook sem plaqueta: obtendo o endereço físico",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Guia Prático · domínio",
+                        "canal_icone": "bi-book",
+                        "momento": "Quinta-feira • 10:20",
+                        "mensagem": "O notebook está sem etiqueta, e você precisa de uma informação do próprio equipamento para a identificação provisória.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "O notebook está sem etiqueta. Como você obtém a informação para a identificação provisória?",
+                    "opcoes": [
+                        {
+                            "texto": "Procurar na caixa do notebook o número de série e usá-lo para compor a identificação, já que equivale a uma plaqueta.",
+                            "correta": False,
+                            "feedback": "Incorreto. O número de série não é o padrão. A identificação provisória vem do endereço físico."
+                        },
+                        {
+                            "texto": "Abrir o CMD e digitar ipconfig, sem /all, que já mostra o endereço físico de todos os adaptadores.",
+                            "correta": False,
+                            "feedback": "Incorreto. O ipconfig simples mostra o endereço IP, mas não o Endereço Físico. É preciso o ipconfig /all."
+                        },
+                        {
+                            "texto": "Abrir o CMD, digitar ipconfig /all, achar o adaptador de rede em uso e anotar o campo Endereço Físico.",
+                            "correta": True,
+                            "feedback": "Exato! É a sequência do guia."
+                        },
+                        {
+                            "texto": "Abrir as Configurações do Windows, em Sistema > Sobre, e copiar o nome do dispositivo como identificação provisória.",
+                            "correta": False,
+                            "feedback": "Incorreto. O nome do dispositivo não é o endereço físico. O guia pede o campo Endereço Físico do CMD."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "Qual adaptador?",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prompt de Comando",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Quinta-feira • 10:30",
+                        "mensagem": "O comando mostra três adaptadores: Ethernet (desconectado), Wi-Fi (conectado) e um adaptador virtual de VPN.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Prompt de Comando · notebook sem etiqueta",
+                        "linhas": [
+                            {
+                                "texto": "C:\\Users\\suporte>ipconfig /all",
+                                "tipo": "prompt",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador Ethernet Ethernet:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : mídia desconectada",
+                                "tipo": "aviso",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : 3C-52-82-11-A0-4D",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador de Rede sem Fio Wi-Fi:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : conectado",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : B4-7C-9A-21-5E-F0",
+                            },
+                            {
+                                "texto": "",
+                            },
+                            {
+                                "texto": "Adaptador Ethernet VPN Virtual:",
+                            },
+                            {
+                                "texto": "   Descrição . . . . . . . . . . . . . . . : Adaptador virtual de VPN",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : 00-FF-1B-6D-2A-90",
+                            },
+                        ],
+                        "legenda": "Endereços de exemplo para o treinamento; o do Wi-Fi vem do enunciado.",
+                    },
+                    "situacao": "O ipconfig /all mostra três adaptadores: Ethernet (desconectado), Wi-Fi (conectado) e um adaptador virtual de VPN. Qual endereço físico usar?",
+                    "opcoes": [
+                        {
+                            "texto": "Os três, juntos, para ter certeza de que a identificação cobre qualquer tipo de conexão.",
+                            "correta": False,
+                            "feedback": "Incorreto. A identificação provisória usa um único endereço físico, o do adaptador em uso."
+                        },
+                        {
+                            "texto": "O do adaptador virtual de VPN, porque é sempre o primeiro que aparece na lista do ipconfig /all.",
+                            "correta": False,
+                            "feedback": "Incorreto. A ordem da lista não é critério, e o adaptador virtual não é o físico em uso."
+                        },
+                        {
+                            "texto": "O do adaptador Ethernet, porque a conexão por cabo é a que o notebook usará em definitivo.",
+                            "correta": False,
+                            "feedback": "Incorreto. O guia pede o adaptador em uso. O Ethernet está desconectado."
+                        },
+                        {
+                            "texto": "O do adaptador de rede em uso, o do Wi-Fi conectado.",
+                            "correta": True,
+                            "feedback": "Correto! O guia diz “o adaptador de rede em uso”. Os outros não representam o que o notebook está usando."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "Compondo a identificação provisória",
+                    "cena": {
+                        "interlocutor_nome": "Rotina de domínio",
+                        "interlocutor_cargo": "Identificação de equipamentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "RD",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prompt de Comando",
+                        "canal_icone": "bi-terminal",
+                        "momento": "Quinta-feira • 10:35",
+                        "mensagem": "O adaptador Wi-Fi mostra o Endereço Físico B4-7C-9A-21-5E-F0.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "terminal_cmd",
+                        "titulo": "Prompt de Comando · adaptador Wi-Fi",
+                        "linhas": [
+                            {
+                                "texto": "Adaptador de Rede sem Fio Wi-Fi:",
+                            },
+                            {
+                                "texto": "   Estado da mídia. . . . . . . . . . . . . : conectado",
+                            },
+                            {
+                                "texto": "   Endereço Físico . . . . . . . . . . . . : B4-7C-9A-21-5E-F0",
+                                "tipo": "destaque",
+                            },
+                        ],
+                    },
+                    "situacao": "O adaptador Wi-Fi mostra o Endereço Físico B4-7C-9A-21-5E-F0. Qual é a parte que compõe a identificação provisória do notebook?",
+                    "opcoes": [
+                        {
+                            "texto": "Os 6 primeiros caracteres: B4-7C-9A, combinados com o prefixo 08-N do notebook.",
+                            "correta": True,
+                            "feedback": "Perfeito! Seguindo o exemplo do guia (A0-D3-C1-6A-50-66 vira A0-D3-C1), você usa os primeiros 6 caracteres, e o prefixo 08-N pelo tipo."
+                        },
+                        {
+                            "texto": "Os 6 primeiros caracteres: B4-7C-9A, mas com o prefixo 08-D, porque o notebook também é um computador.",
+                            "correta": False,
+                            "feedback": "Incorreto. Notebook é 08-N. O prefixo 08-D é para CPU."
+                        },
+                        {
+                            "texto": "O endereço físico completo, B4-7C-9A-21-5E-F0, com o prefixo 08-N, porque identifica o equipamento sem ambiguidades.",
+                            "correta": False,
+                            "feedback": "Incorreto. A identificação provisória usa só os 6 primeiros caracteres."
+                        },
+                        {
+                            "texto": "Os 6 últimos caracteres: 21-5E-F0, combinados com 08-N, porque é a parte que mais varia entre placas.",
+                            "correta": False,
+                            "feedback": "Incorreto. O guia usa os 6 primeiros caracteres, como no exemplo A0-D3-C1."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "O passo que o guia ainda não descreve",
+                    "cena": {
+                        "interlocutor_nome": "Fábio Nunes",
+                        "interlocutor_cargo": "Coordenador Administrativo",
+                        "interlocutor_unidade": "EMEF Rio Branco",
+                        "interlocutor_iniciais": "FN",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Balcão da Oficina GTE",
+                        "canal_icone": "bi-tools",
+                        "momento": "Quinta-feira • 10:50",
+                        "mensagem": "E agora, o que se faz para entrar no domínio? Me explica rapidinho.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Guia Prático · seção de domínio",
+                        "subtitulo": "Conforme está escrito hoje",
+                        "itens": [
+                            {
+                                "codigo": "08-D",
+                                "texto": "CPU",
+                            },
+                            {
+                                "codigo": "08-N",
+                                "texto": "Notebook",
+                            },
+                            {
+                                "codigo": "08-O",
+                                "texto": "Outros",
+                            },
+                            {
+                                "texto": "Como entrar no domínio: parte do procedimento ainda marcada para ser completada",
+                                "destaque": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Com os três equipamentos identificados, Fábio quer saber o que se faz para entrar no domínio. Você abre o Guia Prático e vê que essa parte do procedimento está marcada para ser completada (seção abaixo). O que faz?",
+                    "opcoes": [
+                        {
+                            "texto": "Seguir o que você lembra de ter visto em outra máquina e inserir os três computadores, para cumprir o prazo de amanhã, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Inserir máquinas no domínio por memória pode gerar nomes duplicados e problemas de permissões, difíceis de desfazer."
+                        },
+                        {
+                            "texto": "Admitir que o passo a passo de ingresso ainda não está documentado, pedir a orientação de um técnico ou da assessora e sugerir que o guia seja completado, sem improvisar.",
+                            "correta": True,
+                            "feedback": "Correto! Quando o procedimento não está documentado, a resposta certa é consultar quem sabe, e não arriscar no domínio da Prefeitura.",
+                            "reacao_cliente": "Tudo bem, prefiro esperar o técnico confirmar."
+                        },
+                        {
+                            "texto": "Dizer ao Fábio que a escola pode inserir sozinha os computadores no domínio, com as credenciais da diretora, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. As credenciais e o ingresso no domínio são responsabilidade da GTE. Delegar para a escola cria risco de segurança."
+                        },
+                        {
+                            "texto": "Procurar um tutorial na internet sobre como inserir um PC no domínio do Windows e seguir à risca, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. O domínio da Prefeitura tem regras próprias. Tutoriais genéricos não valem para o ambiente da GTE."
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "slug": "armazenamento-email-auxiliar",
+        "numero": 10,
+        "titulo": "Armazenamento de E-mail & E-mail Auxiliar (@prof)",
+        "subtitulo": "E-mail institucional cheio: diagnosticar o que ocupa espaço, limpar com a escola, criar o e-mail auxiliar no Admin Console, transferir, esvaziar lixeiras e validar com um teste real.",
+        "categoria": "Contas & E-mail",
+        "icone": "bi-envelope-paper",
+        "nivel": "Nível 3 • Crítico / Alta Complexidade",
+        "tempo_estimado": "25 min",
+        "resumo": "O atendimento mais delicado de contas: mexer em arquivos de uma escola sem apagar o que não pode, criar a conta @prof, transferir propriedade, esvaziar lixeiras (onde o espaço realmente volta) e orientar o uso correto das duas contas.",
+        "tags": ["e-mail institucional", "armazenamento", "@prof", "admin console", "drive", "lixeira", "gmail", "e-mail auxiliar"],
+        "guia": {
+            "objetivo": "Restabelecer o envio e recebimento de uma escola com o e-mail cheio, limpando junto com o solicitante, recorrendo ao e-mail auxiliar @prof quando não for possível apagar e validando o resultado antes de encerrar.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "Receber o pedido e investigar junto com o solicitante",
+                    "descricao": "Quando o e-mail institucional da escola fica sem espaço, é impossível enviar e receber mensagens, o que prejudica atividades da escola. Quando uma escola pedir aumento de capacidade ou liberação de espaço: sempre que possível, solicite a formalização do pedido pelo e-mail institucional; peça ao solicitante que acesse o e-mail no computador; acesse o computador remotamente; e analise com ele a causa do armazenamento cheio.",
+                    "itens": [
+                        "Motivos comuns: fotos e vídeos no Drive, lixeira cheia (Drive e Gmail) e rascunhos de e-mail com anexos.",
+                        "Limpe o que for possível junto com o solicitante, de preferência a pessoa que recebe e envia e-mails na escola."
+                    ]
+                },
+                {
+                    "numero": 2,
+                    "titulo": "Quando não dá para apagar: o e-mail auxiliar",
+                    "descricao": "Haverá cenários em que não é possível apagar documentos, fotos ou vídeos. Nesses casos, cria-se um e-mail auxiliar no admin.google.com (Admin Console) com o mesmo nome do e-mail institucional, porém com o endereço @prof.serra.es.gov.br. O e-mail auxiliar é apenas para uso interno da escola.",
+                    "snippet": {
+                        "titulo": "Exemplo oficial: conta principal x auxiliar",
+                        "linguagem": "Padrão Google Workspace",
+                        "codigo": """E-mail institucional (comunicação): emeffeurosa@serra.es.gov.br
+E-mail auxiliar (repositório):      emeffeurosa@prof.serra.es.gov.br"""
+                    }
+                },
+                {
+                    "numero": 3,
+                    "titulo": "Transferência e liberação de espaço",
+                    "descricao": "Compartilhe as pastas ou arquivos pesados do Drive da conta principal com o e-mail auxiliar e transfira a propriedade (ou baixe e envie novamente). Depois, exclua os originais da conta principal somente após confirmar que estão na conta auxiliar. Em seguida, esvazie a Lixeira do Drive e a Lixeira do Gmail da conta principal: o armazenamento só é liberado após a exclusão definitiva. Exclua também rascunhos antigos com anexos pesados.",
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "Apagou e o espaço não voltou?",
+                        "texto": "Quase sempre é a lixeira. O item excluído continua ocupando espaço até ser eliminado definitivamente do Drive e do Gmail."
+                    }
+                },
+                {
+                    "numero": 4,
+                    "titulo": "Validação e orientação final",
+                    "descricao": "Acesse a página de armazenamento da conta principal e confirme que o uso total caiu a um nível seguro. Faça um e-mail de teste para garantir que o fluxo de mensagens foi restabelecido. Oriente o responsável: toda comunicação externa da escola (comunidade, secretaria, fornecedores) continua sendo feita pelo e-mail oficial (@serra.es.gov.br); o e-mail auxiliar fica logado no navegador apenas como repositório interno de arquivos e mídias.",
+                    "callout": {
+                        "tipo": "ouro",
+                        "titulo": "Duas contas, dois papéis",
+                        "texto": "A conta principal comunica. A auxiliar guarda. Misturar os papéis cria problema de comunicação e de identidade da escola."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Teresa Campos",
+            "cliente_cargo": "Secretária Escolar",
+            "cliente_unidade": "EMEF Feu Rosa",
+            "cliente_avatar_iniciais": "TC",
+            "canal": "WhatsApp GTE (e-mail cheio)",
+            "canal_icone": "bi-envelope-paper",
+            "tipo_interlocutor": "externo",
+            "momento": "Terça-feira • 09:30",
+            "mensagem_inicial": "Socorro! O e-mail da escola parou. Apareceu que está sem espaço e já não recebo nem mando nada. Tenho um ofício para enviar hoje para a SEDU, e não estou conseguindo nem responder as famílias. Dá para vocês aumentarem o espaço? Não podemos perder nenhuma foto de evento, a diretora é muito apegada a isso.",
+            "contexto_extra": "Terça-feira, 09h30. O e-mail institucional da EMEF Feu Rosa está cheio. A secretária é a pessoa que cuida da caixa de entrada da escola.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "Formalizar o pedido?",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • 09:30",
+                        "mensagem": "Socorro! O e-mail da escola parou. Apareceu que está sem espaço e já não recebo nem mando nada. Tenho um ofício para enviar hoje para a SEDU, e não estou conseguindo nem responder as famílias. Dá para vocês aumentarem o espaço? Não podemos perder nenhuma foto de evento, a diretora é muito apegada a isso.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Gmail",
+                        "icone": "bi-envelope-paper",
+                        "titulo": "Caixa institucional da EMEF Feu Rosa",
+                        "badge": {
+                            "texto": "Sem espaço: não envia nem recebe",
+                            "cor": "vermelho",
+                        },
+                        "campos": [
+                            {
+                                "rotulo": "Conta",
+                                "valor": "emeffeurosa@serra.es.gov.br",
+                                "mono": True,
+                            },
+                        ],
+                    },
+                    "situacao": "O guia diz que, sempre que possível, o pedido deve ser formalizado pelo e-mail institucional. Mas o e-mail da escola está cheio e não envia nada. Como você procede?",
+                    "opcoes": [
+                        {
+                            "texto": "Ignorar a formalização e não registrar o pedido em lugar nenhum, porque o problema é emergencial, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A urgência não dispensa registro. O atendimento será lançado como qualquer outro, mesmo sem a formalização por e-mail."
+                        },
+                        {
+                            "texto": "Pedir à secretária que envie o pedido por um e-mail pessoal dela, para registrar a formalização antes do atendimento, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Usar e-mail pessoal para formalizar pedido institucional não é o procedimento. Basta registrar o pedido pelo canal em que ele chegou."
+                        },
+                        {
+                            "texto": "Exigir que a escola envie o pedido pelo e-mail institucional antes de qualquer ação, porque a formalização é obrigatória, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. É um “sempre que possível”, e o e-mail cheio impede o envio. Exigir a formalização aqui é um beco sem saída."
+                        },
+                        {
+                            "texto": "Perceber que, neste caso, não é possível formalizar pelo e-mail institucional e seguir o atendimento pelo WhatsApp, registrando o pedido normalmente.",
+                            "correta": True,
+                            "feedback": "Certo! “Sempre que possível” é a chave. Com o e-mail cheio, exigir o e-mail impediria o atendimento de um problema urgente.",
+                            "reacao_cliente": "Obrigada por já começar. Estou na frente do computador."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Quem faz a limpeza",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Podem entrar no computador e apagar o que quiserem, eu confio em vocês.",
+                    },
+                    "situacao": "Teresa autoriza que vocês entrem no computador e apaguem o que quiserem. Qual é a melhor condução?",
+                    "opcoes": [
+                        {
+                            "texto": "Pedir que ela acesse o e-mail no computador e acompanhe a limpeza por acesso remoto, apagando junto com você o que for possível.",
+                            "correta": True,
+                            "feedback": "Correto! O procedimento é analisar a causa e limpar junto com o solicitante, preferencialmente a pessoa que recebe e envia e-mails na escola."
+                        },
+                        {
+                            "texto": "Recusar o acesso remoto, pedindo que a própria escola apague os itens e avise quando terminar, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. O guia prevê acessar o computador remotamente e analisar a causa junto com o solicitante."
+                        },
+                        {
+                            "texto": "Pedir que a diretora faça a limpeza completa, porque é ela quem decide sobre as fotos dos eventos, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. O preferível é a pessoa que recebe e envia e-mails na escola, no caso a secretária. Decisões sobre o que guardar são conversadas durante a limpeza."
+                        },
+                        {
+                            "texto": "Aceitar a autorização e apagar sozinho tudo o que parecer lixo, para agilizar, já que ela já autorizou, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Você não sabe o que a escola considera importante. A limpeza é feita junto com quem conhece a caixa."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "Analisando o que ocupa espaço",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Acesso remoto + WhatsApp",
+                        "canal_icone": "bi-display",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Você analisa o armazenamento com a Teresa acompanhando.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · o que ocupa espaço",
+                        "tabela": {
+                            "colunas": ["Item", "Tamanho", "Onde está"],
+                            "linhas": [
+                                ["Fotos e vídeos de eventos", "11 GB", "Drive"],
+                                ["Lixeira do Drive", "3 GB", "Drive"],
+                                ["Lixeira do Gmail", "2 GB", "Gmail"],
+                                ["Rascunhos antigos com anexos pesados", "1,5 GB", "Gmail"],
+                            ],
+                        },
+                    },
+                    "situacao": "Com a Teresa acompanhando, você analisa o armazenamento (quadro abaixo). Qual é a conduta mais adequada para o que dá para apagar?",
+                    "opcoes": [
+                        {
+                            "texto": "Não apagar nada e criar logo o e-mail auxiliar, para evitar qualquer risco de perda, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. O e-mail auxiliar é para quando não é possível apagar. Lixeira e rascunhos antigos podem ser limpos primeiro."
+                        },
+                        {
+                            "texto": "Esvaziar as lixeiras e apagar os rascunhos antigos com anexos junto com a Teresa; as fotos e vídeos de eventos não são apagados, pois a escola quer mantê-los.",
+                            "correta": True,
+                            "feedback": "Exato! Lixeiras e rascunhos antigos são limpeza segura, e as fotos dependem da decisão da escola. Elas irão para o e-mail auxiliar, se necessário.",
+                            "reacao_cliente": "Pode esvaziar as lixeiras e os rascunhos, mas as fotos precisam ficar."
+                        },
+                        {
+                            "texto": "Esvaziar apenas as lixeiras e parar, porque rascunhos com anexos são sempre importantes para a secretaria, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Rascunhos antigos com anexos pesados fazem parte dos motivos comuns e podem ser apagados junto com a pessoa que recebe os e-mails."
+                        },
+                        {
+                            "texto": "Apagar as fotos e vídeos, porque são a maior parte do espaço, e orientar a escola a baixar um backup depois, em outro lugar, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A escola pediu para manter as fotos. A limpeza não pode ser feita às custas de arquivos que ela quer guardar."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "Criando o e-mail auxiliar",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "Mesmo após esvaziar as lixeiras e os rascunhos, o espaço continua crítico por causa das fotos e vídeos de eventos.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Conta institucional",
+                        "campos": [
+                            {
+                                "rotulo": "E-mail institucional",
+                                "valor": "emeffeurosa@serra.es.gov.br",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Situação do espaço",
+                                "valor": "Crítico (fotos e vídeos de eventos)",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
+                    "situacao": "Mesmo após esvaziar as lixeiras e os rascunhos, o espaço continua crítico, por causa das fotos e vídeos de eventos. Como criar o e-mail auxiliar da EMEF Feu Rosa, cujo e-mail institucional é emeffeurosa@serra.es.gov.br?",
+                    "opcoes": [
+                        {
+                            "texto": "Criar emeffeurosa@prof.serra.es.gov.br no Admin Console e informar à escola que ele deve ser usado também para enviar e receber ofícios.",
+                            "correta": False,
+                            "feedback": "Incorreto. O e-mail auxiliar é apenas para uso interno da escola, como repositório."
+                        },
+                        {
+                            "texto": "Pedir que a secretária crie uma conta gratuita de e-mail no Google, para ser usada como repositório, e depois informe à GTE.",
+                            "correta": False,
+                            "feedback": "Incorreto. A conta auxiliar é criada pela GTE no Admin Console e permanece sob a gestão da Prefeitura."
+                        },
+                        {
+                            "texto": "No Admin Console (admin.google.com), criar emeffeurosa@prof.serra.es.gov.br: o mesmo nome do institucional, mudando apenas o domínio para @prof.",
+                            "correta": True,
+                            "feedback": "Correto! É o padrão oficial do guia: mesmo nome, domínio @prof.serra.es.gov.br."
+                        },
+                        {
+                            "texto": "Criar emeffeurosa2@serra.es.gov.br, no mesmo domínio da conta principal, para manter a identidade da escola, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. O auxiliar usa o domínio @prof.serra.es.gov.br e o mesmo nome do institucional."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "Transferindo os arquivos",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • manhã",
+                        "mensagem": "A conta auxiliar existe e é preciso mover o que está pesado da conta principal.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Qual é a ordem correta para mover o que está pesado na conta principal?",
+                    "opcoes": [
+                        {
+                            "texto": "Baixar tudo para o computador da secretaria e apagar da conta principal, deixando a conta auxiliar só para o futuro, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. O destino é a conta auxiliar. Guardar em um computador local expõe os arquivos a perdas."
+                        },
+                        {
+                            "texto": "Excluir as fotos e vídeos da conta principal e depois enviá-los para a conta auxiliar a partir da lixeira, para ganhar tempo, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. Excluir antes de confirmar a cópia é arriscado. Se algo falhar, arquivos da escola se perdem."
+                        },
+                        {
+                            "texto": "Compartilhar as pastas com a conta auxiliar e excluir os originais em seguida, já que o compartilhamento garante o acesso, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Compartilhar não move os arquivos: a propriedade continua na conta principal. É preciso transferir (ou baixar e reenviar)."
+                        },
+                        {
+                            "texto": "Compartilhar as pastas pesadas do Drive da conta principal com o e-mail auxiliar, transferir a propriedade (ou baixar e reenviar), confirmar que está tudo na conta auxiliar e só então excluir os originais.",
+                            "correta": True,
+                            "feedback": "Perfeito! A confirmação antes da exclusão é o ponto que protege a escola.",
+                            "reacao_cliente": "Conferi na conta nova e estão todas as fotos."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "O espaço que não volta",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "Você apagou as fotos e o uso continua quase o mesmo. Estou preocupada.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Workspace",
+                        "icone": "bi-hdd",
+                        "titulo": "Armazenamento · depois da exclusão",
+                        "campos": [
+                            {
+                                "rotulo": "Excluído da conta principal",
+                                "valor": "11 GB de fotos (cópia confirmada na auxiliar)",
+                                "largo": True,
+                            },
+                            {
+                                "rotulo": "Uso mostrado na página",
+                                "valor": "Quase o mesmo de antes",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Você excluiu 11 GB de fotos da conta principal, depois de confirmar a cópia na auxiliar, mas a página de armazenamento continua mostrando quase o mesmo uso (tela abaixo). A Teresa se preocupa. Qual é a explicação e o procedimento?",
+                    "opcoes": [
+                        {
+                            "texto": "O armazenamento só é liberado após a exclusão definitiva: esvaziar a Lixeira do Drive e a Lixeira do Gmail da conta principal e, se houver, apagar rascunhos antigos com anexos pesados.",
+                            "correta": True,
+                            "feedback": "Correto! O item enviado para a lixeira continua ocupando espaço até ser eliminado de vez."
+                        },
+                        {
+                            "texto": "A exclusão falhou porque o arquivo é grande demais, e é preciso excluir novamente em partes menores, com acesso remoto, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. A exclusão não falhou. Os arquivos estão na lixeira e continuam ocupando espaço."
+                        },
+                        {
+                            "texto": "O Google leva até 30 dias para atualizar o contador de armazenamento, então basta esperar e conferir depois, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. O contador não demora esse tempo. O espaço volta quando a lixeira é esvaziada."
+                        },
+                        {
+                            "texto": "A conta auxiliar herdou o espaço da principal, o que explica o contador igual, e é preciso pedir ao Google que o separe, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. As contas têm armazenamento separado. O espaço da principal volta ao esvaziar as lixeiras."
+                        }
+                    ]
+                },
+                {
+                    "id": 7,
+                    "titulo": "Validando",
+                    "cena": {
+                        "interlocutor_nome": "Google Workspace",
+                        "interlocutor_cargo": "Armazenamento do e-mail",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "GW",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Google Workspace",
+                        "canal_icone": "bi-google",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "A lixeira foi esvaziada e falta validar antes de encerrar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "A lixeira foi esvaziada. Como você valida antes de encerrar?",
+                    "opcoes": [
+                        {
+                            "texto": "Pedir à secretária que acompanhe por três dias e abra novo chamado se o problema voltar, sem validar agora, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A validação é feita no mesmo atendimento, antes de encerrar."
+                        },
+                        {
+                            "texto": "Abrir a página de armazenamento da conta principal para confirmar que o uso caiu a nível seguro e enviar um e-mail de teste para garantir que o fluxo de mensagens voltou.",
+                            "correta": True,
+                            "feedback": "Exato! A validação tem duas partes: o número do armazenamento e o teste real de envio e recebimento.",
+                            "reacao_cliente": "Recebi o seu teste! Já consegui responder as famílias."
+                        },
+                        {
+                            "texto": "Confirmar apenas que o contador de armazenamento caiu, porque se há espaço, o e-mail volta a funcionar sozinho, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. Só o teste real de envio e recebimento comprova que o fluxo foi restabelecido."
+                        },
+                        {
+                            "texto": "Enviar o e-mail de teste e encerrar, porque se a mensagem foi entregue o armazenamento está obviamente liberado, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Um e-mail pode ser enviado com pouco espaço sobrando. A página de armazenamento confirma se o nível é seguro."
+                        }
+                    ]
+                },
+                {
+                    "id": 8,
+                    "titulo": "O uso da conta auxiliar",
+                    "cena": {
+                        "interlocutor_nome": "Teresa Campos",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Feu Rosa",
+                        "interlocutor_iniciais": "TC",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE (e-mail cheio)",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Terça-feira • fim da manhã",
+                        "mensagem": "Que ótimo, essa conta nova tem muito espaço! Posso usar para mandar os ofícios e as circulares para as famílias?",
+                    },
+                    "situacao": "Teresa gostou da conta auxiliar e pergunta se pode usá-la para enviar ofícios e circulares às famílias. O que você orienta?",
+                    "opcoes": [
+                        {
+                            "texto": "Que ela deve compartilhar a senha da conta auxiliar com todos os professores, para que guardem arquivos nela, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. A conta auxiliar é um repositório interno controlado. Distribuir a senha cria um ponto de risco."
+                        },
+                        {
+                            "texto": "Que sim, pode usar para as comunicações com as famílias, desde que continue enviando os ofícios à SEDU pela conta oficial, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. O auxiliar é apenas de uso interno, e não deve ser usado para comunicação externa de nenhum tipo."
+                        },
+                        {
+                            "texto": "Que não: toda comunicação externa (famílias, secretaria, fornecedores) continua pelo e-mail oficial @serra.es.gov.br, e o auxiliar fica logado no navegador apenas como repositório interno de arquivos e mídias.",
+                            "correta": True,
+                            "feedback": "Correto! Cada conta tem seu papel. Misturar causaria problemas de identidade e voltaria a encher a conta principal.",
+                            "reacao_cliente": "Entendi, a conta nova é o armário. A oficial continua sendo a que fala pela escola."
+                        },
+                        {
+                            "texto": "Que sim, e que a conta oficial pode ficar só para receber, já que o espaço da auxiliar é maior, já que o pedido é urgente e a rotina do setor precisa continuar andando, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. A comunicação externa continua toda pelo e-mail oficial, enviando e recebendo."
+                        }
+                    ]
+                },
+                {
+                    "id": 9,
+                    "titulo": "A sequência completa",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do atendimento",
+                        "interlocutor_cargo": "Registro do que foi feito",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FA",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento do atendimento",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Terça-feira • fim do atendimento",
+                        "mensagem": "Você revisa o atendimento completo, do pedido à orientação final.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Para fechar, qual é a ordem completa do atendimento, do pedido à orientação?",
+                    "opcoes": [
+                        {
+                            "texto": "Analisar a causa → limpar o possível → esvaziar lixeiras → orientar sobre o uso das duas contas → validar → criar o auxiliar.",
+                            "correta": False,
+                            "feedback": "Incorreto. A validação e a orientação vêm depois da criação e da transferência, no fechamento."
+                        },
+                        {
+                            "texto": "Criar o auxiliar → excluir os originais → transferir os arquivos → esvaziar lixeiras → validar → orientar sobre o uso das duas contas.",
+                            "correta": False,
+                            "feedback": "Incorreto. A exclusão dos originais só acontece depois da transferência confirmada."
+                        },
+                        {
+                            "texto": "Acessar remotamente → criar o auxiliar → limpar o possível → transferir → validar → esvaziar lixeiras no fim.",
+                            "correta": False,
+                            "feedback": "Incorreto. A limpeza do que é possível vem antes da criação do auxiliar, e a lixeira é esvaziada antes da validação."
+                        },
+                        {
+                            "texto": "Acessar remotamente com a secretária → analisar a causa → limpar o possível (lixeiras, rascunhos) → criar o auxiliar @prof e transferir o que não dá para apagar → excluir os originais e esvaziar lixeiras → validar (armazenamento e e-mail de teste) → orientar sobre o uso das duas contas.",
+                            "correta": True,
+                            "feedback": "Excelente! Você percorreu o atendimento mais delicado de contas, na ordem certa.",
+                            "reacao_cliente": "Perfeito. Foi um atendimento muito completo, obrigada!"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "slug": "tecsystem-school-plus",
+        "numero": 11,
+        "titulo": "Tecsystem (School+) & Protocolo Crítico de Servidor",
+        "subtitulo": "O que não é nosso (software de matrículas e pautas) e a única exceção de altíssima prioridade: o computador físico que serve o School+ na secretaria.",
+        "categoria": "Sistemas & Chamados",
+        "icone": "bi-mortarboard",
+        "nivel": "Nível 1 • Triagem e Rotina",
+        "tempo_estimado": "15 min",
+        "resumo": "Saber dizer “não é com a gente” com o encaminhamento certo e, ao mesmo tempo, reconhecer em segundos o caso que exige atendimento imediato: hardware ou rede do computador servidor do School+.",
+        "tags": ["tecsystem", "school+", "matrículas", "pautas", "servidor", "secretaria", "edserraon", "2018-2258"],
+        "guia": {
+            "objetivo": "Distinguir problema de software do Tecsystem (encaminhar ao suporte do sistema) de problema de hardware ou rede no computador que funciona como servidor do School+ (atendimento imediato, prioridade altíssima), sem confundir os dois e sem demorar na exceção.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "A regra: software do School+ não é com a GTE",
+                    "descricao": "O Tecsystem (School+) é o sistema usado para matrículas e pautas. A GTE não presta suporte de software desse sistema. Quando ligarem sobre erros, lentidão ou dúvidas de uso, oriente o usuário a ligar para 2018-2258 ou abrir o chat online no site EdSerraON.",
+                    "snippet": {
+                        "titulo": "Canais oficiais de suporte Tecsystem / School+",
+                        "linguagem": "Contatos",
+                        "codigo": """Telefone: (27) 2018-2258
+Chat online: site EdSerraON > Abrir “Chamado TECSYSTEM” > clicar em “SUPORTE ON-LINE”"""
+                    }
+                },
+                {
+                    "numero": 2,
+                    "titulo": "A exceção: o computador que funciona como servidor",
+                    "descricao": "Nas secretarias das escolas existem computadores físicos que funcionam como servidores do School+. Se houver problema de hardware ou de rede nessas máquinas específicas, o atendimento é de altíssima prioridade e deve ser imediato. O problema é do equipamento, e não do software: máquina desligando, sem rede, sem energia, travada fisicamente.",
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "O que muda a resposta é o sintoma",
+                        "texto": "“O School+ deu erro na tela” é software: suporte do Tecsystem. “O computador servidor do School+ não liga / está sem rede” é hardware ou rede: GTE, imediatamente."
+                    }
+                },
+                {
+                    "numero": 3,
+                    "titulo": "Como separar os dois em uma ligação",
+                    "descricao": "Faça perguntas que levem o usuário a descrever o que ele vê: o computador está ligado? A tela do sistema abre e dá uma mensagem de erro, ou a máquina nem chega a ligar ou a se conectar? Qual é a máquina: a do usuário comum ou a que a secretaria identifica como servidor do School+? Só com essas respostas é possível decidir entre orientar o canal do Tecsystem ou atender de imediato.",
+                    "callout": {
+                        "tipo": "ouro",
+                        "titulo": "Duas respostas erradas, ambas caras",
+                        "texto": "Atender software sem necessidade tira tempo de outros chamados. Tratar a exceção como software deixa a escola sem sistema de matrículas."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Marta Lúcia",
+            "cliente_cargo": "Secretária Escolar",
+            "cliente_unidade": "EMEF Pedra Branca",
+            "cliente_avatar_iniciais": "ML",
+            "canal": "Telefone GTE",
+            "canal_icone": "bi-telephone",
+            "tipo_interlocutor": "externo",
+            "momento": "Quinta-feira • 10:15",
+            "mensagem_inicial": "Pelo amor de Deus, preciso de ajuda! Hoje é o último dia da matrícula antecipada e o School+ não está funcionando. O computador da secretaria que fica com o sistema, aquele que a gente nunca desliga, está com a tela preta e nenhuma luz acende. Os pais estão na fila. Mas também, mais cedo, apareceu um erro estranho quando tentei fechar a pauta do 6º ano.",
+            "contexto_extra": "Quinta-feira, 10h15. A secretária está ao telefone, aflita. Você tem o guia do Tecsystem à mão e o GLPI aberto.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "O primeiro sintoma",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:15",
+                        "mensagem": "Pelo amor de Deus, preciso de ajuda! Hoje é o último dia da matrícula antecipada e o School+ não está funcionando. O computador da secretaria que fica com o sistema, aquele que a gente nunca desliga, está com a tela preta e nenhuma luz acende. Os pais estão na fila. Mas também, mais cedo, apareceu um erro estranho quando tentei fechar a pauta do 6º ano.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Dois problemas na mesma ligação",
+                        "subtitulo": "EMEF Pedra Branca",
+                        "tabela": {
+                            "colunas": ["", "Onde", "O que acontece"],
+                            "linhas": [
+                                [
+                                    "(1)",
+                                    "Computador da secretaria que “fica com o sistema”",
+                                    {
+                                        "texto": "Tela preta, sem nenhuma luz",
+                                        "cor": "vermelho",
+                                    },
+                                ],
+                                [
+                                    "(2)",
+                                    "Fechamento da pauta do 6º ano",
+                                    {
+                                        "texto": "Erro estranho",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "A secretária descreve dois problemas na mesma ligação (quadro abaixo). Como você prioriza?",
+                    "opcoes": [
+                        {
+                            "texto": "Abrir um chamado no GLPI para cada problema e informar que os técnicos darão o retorno em ordem de chegada, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. Ordem de chegada não vale para a exceção: hardware do servidor do School+ tem atendimento imediato."
+                        },
+                        {
+                            "texto": "Os dois são da GTE, porque o School+ é um sistema da Prefeitura, e a prioridade é atender primeiro o erro da pauta, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Erro em tela do sistema (pauta) é software, que não é da GTE. E a prioridade é a máquina que não liga."
+                        },
+                        {
+                            "texto": "Os dois são do Tecsystem: orientar a ligar para 2018-2258 e abrir o chat online sobre os dois assuntos, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A tela preta no computador servidor é problema de hardware. É a exceção que a GTE atende imediatamente."
+                        },
+                        {
+                            "texto": "O problema (1) é hardware no computador que serve o School+, exceção de altíssima prioridade, atendimento imediato; o (2) é software do Tecsystem, que deve ir ao suporte do sistema.",
+                            "correta": True,
+                            "feedback": "Correto! Os dois problemas têm tratamentos opostos: o primeiro é imediato e é seu; o segundo vai para o canal do Tecsystem.",
+                            "reacao_cliente": "Entendi. Vou ligar para o suporte do School+ sobre a pauta enquanto vocês cuidam da máquina."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Confirmando que é a máquina servidor",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:20",
+                        "mensagem": "Antes de acionar o atendimento imediato, você precisa confirmar que é mesmo o computador servidor do School+ e que o problema é físico.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Antes de acionar o atendimento imediato, qual pergunta confirma que é mesmo o computador servidor do School+ e que o problema é físico?",
+                    "opcoes": [
+                        {
+                            "texto": "Perguntar se é o computador que a secretaria identifica como o do School+, aquele que fica ligado o tempo todo, e se ele chega a ligar ou mostra qualquer luz ou ruído.",
+                            "correta": True,
+                            "feedback": "Certo! Confirmar a identidade da máquina e o sintoma físico evita acionar a exceção sem necessidade."
+                        },
+                        {
+                            "texto": "Perguntar quantos alunos ainda faltam ser matriculados, para medir a urgência do atendimento, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. A urgência já é altíssima por tratar-se do servidor. O que falta é confirmar a máquina e o sintoma."
+                        },
+                        {
+                            "texto": "Perguntar se ela já tentou ligar para o 2018-2258, porque o suporte do Tecsystem costuma resolver esse tipo de problema, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. O problema é de hardware, e o Tecsystem não resolve máquina que não liga."
+                        },
+                        {
+                            "texto": "Pedir que ela envie um print do erro da tela do School+ para você avaliar se é software ou hardware, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. A tela está preta, e não há print a enviar. A pergunta correta é sobre o sintoma físico da máquina."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "Ação imediata",
+                    "cena": {
+                        "interlocutor_nome": "Marta Lúcia",
+                        "interlocutor_cargo": "Secretária Escolar",
+                        "interlocutor_unidade": "EMEF Pedra Branca",
+                        "interlocutor_iniciais": "ML",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Quinta-feira • 10:25",
+                        "mensagem": "É a máquina do servidor, sem luz alguma.",
+                    },
+                    "situacao": "Confirmado: é a máquina do servidor, sem luz alguma. Qual é a conduta de acordo com o protocolo?",
+                    "opcoes": [
+                        {
+                            "texto": "Registrar na planilha de visitas técnicas, como qualquer outra demanda, e aguardar um técnico escolher o atendimento, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A planilha de visitas é para demandas rotineiras, em que os técnicos escolhem. A exceção do servidor exige atendimento imediato."
+                        },
+                        {
+                            "texto": "Tratar como prioridade altíssima: orientar verificações básicas de energia por telefone (cabo, tomada, nobreak) e acionar imediatamente a equipe técnica para atendimento no local.",
+                            "correta": True,
+                            "feedback": "Exato! A prioridade é o atendimento imediato. As checagens básicas podem ser feitas durante o acionamento da equipe.",
+                            "reacao_cliente": "O cabo estava frouxo! Mas já tem técnico a caminho, vou aguardar para ter certeza."
+                        },
+                        {
+                            "texto": "Orientar a secretária a continuar as matrículas em papel hoje e abrir um chamado normal para a próxima semana, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. O protocolo é atendimento imediato. Deixar para a semana seguinte ignora a prioridade do servidor."
+                        },
+                        {
+                            "texto": "Pedir à secretária que ligue para a empresa do Tecsystem e solicite a troca do computador, já que é do sistema, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. O computador é equipamento da escola. O Tecsystem cuida do software, e não do hardware."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "Rede no servidor",
+                    "cena": {
+                        "interlocutor_nome": "Secretária de outra escola",
+                        "interlocutor_cargo": "Chamado por telefone",
+                        "interlocutor_unidade": "Outra escola",
+                        "interlocutor_iniciais": "SE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Outro dia • Outra escola",
+                        "mensagem": "O computador do School+ liga, mas o sistema não abre, e o ícone de rede mostra “sem conexão”.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Computador servidor do School+",
+                        "icone": "bi-pc-display",
+                        "titulo": "Outra escola",
+                        "campos": [
+                            {
+                                "rotulo": "Computador servidor",
+                                "valor": "Liga normalmente",
+                                "cor": "verde",
+                            },
+                            {
+                                "rotulo": "School+",
+                                "valor": "Não abre",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Ícone de rede",
+                                "valor": "Sem conexão",
+                                "cor": "vermelho",
+                            },
+                        ],
+                    },
+                    "situacao": "Em outra escola, o computador servidor do School+ liga normalmente, mas o sistema não abre, e o ícone de rede mostra “sem conexão” (tela abaixo). Como classificar?",
+                    "opcoes": [
+                        {
+                            "texto": "Problema de software do Tecsystem, porque o sistema não abre. Orientar o 2018-2258 e encerrar o contato.",
+                            "correta": False,
+                            "feedback": "Incorreto. O sistema não abre por falta de rede, e não por erro do próprio School+."
+                        },
+                        {
+                            "texto": "Pedir que reinicie o computador e aguardar uma hora, antes de acionar qualquer atendimento adicional.",
+                            "correta": False,
+                            "feedback": "Incorreto. Esperar uma hora contraria o atendimento imediato previsto para a máquina servidor."
+                        },
+                        {
+                            "texto": "Problema de rede em máquina servidor do School+: exceção de altíssima prioridade, com atendimento imediato pela GTE.",
+                            "correta": True,
+                            "feedback": "Correto! A exceção abrange hardware e rede do computador servidor. O fato de o sistema não abrir é consequência do problema de rede."
+                        },
+                        {
+                            "texto": "Problema de rede comum: seguir a rotina do Zabbix e, se estiver verde, duvidar do usuário e confirmar passo a passo antes de agir.",
+                            "correta": False,
+                            "feedback": "Incorreto. A prioridade aqui é diferente: sendo o servidor do School+, o atendimento é imediato, e a investigação acontece já com o técnico acionado."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "Quando é só software",
+                    "cena": {
+                        "interlocutor_nome": "Secretária de outra escola",
+                        "interlocutor_cargo": "Chamado por telefone",
+                        "interlocutor_unidade": "Outra escola",
+                        "interlocutor_iniciais": "SE",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Telefone GTE",
+                        "canal_icone": "bi-telephone",
+                        "momento": "Outro dia • Outra secretária",
+                        "mensagem": "O School+ está muito lento hoje, e o sistema pediu uma atualização. Vocês podem acessar e resolver?",
+                    },
+                    "situacao": "O computador dela é comum, e a máquina servidor está funcionando bem. O que você diz?",
+                    "opcoes": [
+                        {
+                            "texto": "Acessar remotamente, atualizar o sistema e testar, para ajudar a escola, que tem urgência de matrículas, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. Atualização e funcionamento do School+ são software do Tecsystem, e a GTE não presta esse suporte."
+                        },
+                        {
+                            "texto": "Abrir um chamado no GLPI e atribuir ao Tecsystem, que responderá pelo portal, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. O Tecsystem tem seus canais próprios (telefone e chat online). O GLPI da GTE não é o caminho."
+                        },
+                        {
+                            "texto": "Pedir que ela reinicie o computador comum e, se não resolver, tratar como exceção de altíssima prioridade, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A exceção é para hardware e rede do computador servidor, e não para lentidão do software em uma máquina comum."
+                        },
+                        {
+                            "texto": "Que a GTE não presta suporte de software do Tecsystem e que ela deve ligar para 2018-2258 ou abrir o chat online (Chamado TECSYSTEM > Suporte on-line) no site EdSerraON.",
+                            "correta": True,
+                            "feedback": "Certo! É o caminho correto para qualquer problema de uso ou funcionamento do software.",
+                            "reacao_cliente": "Obrigada! Vou ligar para o suporte agora."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "Registrando o atendimento",
+                    "cena": {
+                        "interlocutor_nome": "Fechamento do turno",
+                        "interlocutor_cargo": "Registro dos atendimentos",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "FT",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Fechamento de Turno",
+                        "canal_icone": "bi-clipboard-check",
+                        "momento": "Quinta-feira • fim do dia",
+                        "mensagem": "Você revisa os atendimentos por telefone do dia para decidir o que registrar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Atendimentos por telefone do dia",
+                        "tabela": {
+                            "colunas": ["Item", "Atendimento", "Encaminhamento", "Chamado no GLPI"],
+                            "linhas": [
+                                ["(a)", "Máquina servidor da EMEF Pedra Branca", "Acionamento da equipe", "—"],
+                                [
+                                    "(b)",
+                                    "Duas ligações sobre erro de pauta",
+                                    "Encaminhadas ao 2018-2258",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Ao fim do dia, você atendeu por telefone os casos do quadro abaixo. O que registrar?",
+                    "opcoes": [
+                        {
+                            "texto": "As três situações são atendimentos sem chamado e vão para o Formulário de Assessoramento, mesmo os encaminhamentos, e para a Agenda do Setor, a menos que o caso (a) tenha virado chamado no GLPI, que então é o seu registro.",
+                            "correta": True,
+                            "feedback": "Certo! Todo atendimento sem chamado no GLPI é registrado no formulário, inclusive o que terminou em encaminhamento. E o que virou chamado já tem registro."
+                        },
+                        {
+                            "texto": "Só a Agenda do Setor, porque são ligações e não atendimentos presenciais, que são os que o formulário contabiliza, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. O formulário cobre atendimentos presenciais, por ligação e por mensagem."
+                        },
+                        {
+                            "texto": "Só o caso (a), porque os encaminhamentos de software não são atendimento, já que a GTE não presta esse suporte, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. Orientar o canal é uma ação do setor e conta como atendimento, e deve ser registrado."
+                        },
+                        {
+                            "texto": "Nenhum: ligações de curta duração e sem diagnóstico técnico não precisam ser registradas, já que o pedido é urgente e a rotina do setor precisa continuar andando, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. Não existe tempo mínimo nem critério técnico para dispensar o registro."
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "slug": "telefonia-fixa-rotinas-sedu",
+        "numero": 12,
+        "titulo": "Telefonia Fixa, Prédio SEDU, Sites & Transporte",
+        "subtitulo": "O dia a dia dentro da SEDU: reservas da sala de reunião, apoio ao auditório, pedido de reparo de linha com o modelo certo, quem cuida de cada site e como pedir um carro.",
+        "categoria": "Infraestrutura & Rede",
+        "icone": "bi-building",
+        "nivel": "Nível 1 • Triagem e Rotina",
+        "tempo_estimado": "20 min",
+        "resumo": "As rotinas que não cabem em nenhum outro módulo, mas que aparecem toda semana: agenda da sala, atendimentos físicos no prédio, e-mail de reparo de telefonia fixa, responsáveis pelos sites e formulário de transporte.",
+        "tags": ["telefonia", "linha fixa", "gte.sedu@serra.es.gov.br", "auditório", "sala de reunião", "google agenda", "noeme", "meire", "flávio", "transporte"],
+        "guia": {
+            "objetivo": "Executar as rotinas internas da SEDU sem improviso: reservar a sala da GTE sem conflito, preparar equipamentos e auditório, encaminhar reparo de telefonia fixa com o e-mail no modelo, saber a quem falar sobre os sites e como pedir um veículo.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "Atendimentos dentro do prédio da SEDU",
+                    "descricao": "Nossa atuação no prédio envolve manutenções físicas e lógicas: mudar computadores de lugar, formatar, instalar telas, ativar pontos de rede, resolver problemas de software e desatolar papel de impressoras. Também somos responsáveis por desligar as telas do auditório após eventos e preparar os equipamentos das salas de reuniões para outros setores."
+                },
+                {
+                    "numero": 2,
+                    "titulo": "Agenda da sala de reunião da GTE",
+                    "descricao": "A GTE tem uma sala de reunião própria, e gerenciamos a agenda de reservas pelo Google Agenda, sempre que um servidor de outro setor solicita.",
+                    "itens": [
+                        "Acesse o Google Agenda com a conta institucional.",
+                        "Localize o dia da reserva e clique no dia e horário desejados.",
+                        "Informe o título do evento (reunião ou setor solicitante).",
+                        "Confira a data e defina os horários de início e término.",
+                        "Verifique se não existe outro agendamento no mesmo horário.",
+                        "Clique em Salvar."
+                    ],
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "Consulte antes de agendar",
+                        "texto": "Todas as reservas são registradas na agenda da sala, e antes de cada novo agendamento é preciso consultar a disponibilidade para evitar conflito."
+                    }
+                },
+                {
+                    "numero": 3,
+                    "titulo": "Telefonia fixa: pedido de reparo por e-mail",
+                    "descricao": "Para solicitar reparo de telefonia fixa, o servidor envia um e-mail para gte.sedu@serra.es.gov.br no modelo padrão. O assunto traz o número da linha e a expressão [SOLICITAÇÃO DE REPARO]. O texto precisa de pelo menos dois contatos.",
+                    "snippet": {
+                        "titulo": "Modelo obrigatório: reparo de telefonia fixa",
+                        "linguagem": "E-mail",
+                        "codigo": """Para: gte.sedu@serra.es.gov.br
+Assunto: Linha XXXX – XXXX [ SOLICITAÇÃO DE REPARO ]
+
+Prezados,
+
+Solicito reparo na Linha Número XXXX – XXXX.
+Descrição do Defeito: XXXXXXXXXXXXXXXXXXXX
+Secretaria: SEDU
+Gerência / Unidade Escolar: XXXXXXXXXXXXXXXXXXXX
+Endereço: XXXXXXXXXXXXXXXXXXXX
+Contatos (no mínimo 02):
+9.XXXX – XXXX
+9.XXXX – XXXX
+
+Atenciosamente,
+XXXXXXXXXXXX"""
+                    }
+                },
+                {
+                    "numero": 4,
+                    "titulo": "Sites e transporte",
+                    "descricao": "Atualizações de páginas: no site da Prefeitura, trate sempre com Noeme (GTE) e Meire (Gabinete); no site Educa Serra, trate sempre com Flávio (GTE). Quando a GTE precisar de um carro e o veículo do setor estiver em uso ou indisponível, solicite um carro ao setor de Transporte pelo formulário próprio.",
+                    "callout": {
+                        "tipo": "dica",
+                        "titulo": "Lembrete de visitas",
+                        "texto": "Estagiários só participam de visitas técnicas acompanhando um técnico. O carro, quando necessário, é para a equipe técnica em deslocamento."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Helena Barros",
+            "cliente_cargo": "Servidora da Gerência de Ensino",
+            "cliente_unidade": "SEDU - Prédio sede",
+            "cliente_avatar_iniciais": "HB",
+            "canal": "Presencial + E-mail",
+            "canal_icone": "bi-building",
+            "tipo_interlocutor": "externo",
+            "momento": "Sexta-feira • 11:00",
+            "mensagem_inicial": "Oi, GTE! Preciso de bastante coisa hoje: queria reservar a sala de reunião de vocês amanhã das 14h às 16h para uma formação, o auditório vai ser usado hoje no fim da tarde e meu setor também precisa preparar a sala de reuniões do 2º andar. E tem uma linha fixa aqui do meu setor com ruído, quero abrir o reparo. Ah, e preciso atualizar uma página no site.",
+            "contexto_extra": "Sexta-feira, 11h. Helena está no seu setor com um bloco de notas. Você tem o Google Agenda da GTE, o e-mail do setor e a lista de contatos abertos.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "Antes de salvar a reserva",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:00",
+                        "mensagem": "Oi, GTE! Preciso de bastante coisa hoje: queria reservar a sala de reunião de vocês amanhã das 14h às 16h para uma formação, o auditório vai ser usado hoje no fim da tarde e meu setor também precisa preparar a sala de reuniões do 2º andar. E tem uma linha fixa aqui do meu setor com ruído, quero abrir o reparo. Ah, e preciso atualizar uma página no site.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Agenda da GTE",
+                        "icone": "bi-calendar-event",
+                        "titulo": "Pedido de reserva",
+                        "campos": [
+                            {
+                                "rotulo": "Espaço",
+                                "valor": "Sala de reunião da GTE",
+                            },
+                            {
+                                "rotulo": "Dia",
+                                "valor": "Amanhã",
+                            },
+                            {
+                                "rotulo": "Horário",
+                                "valor": "14h às 16h",
+                            },
+                            {
+                                "rotulo": "Motivo",
+                                "valor": "Formação",
+                            },
+                        ],
+                    },
+                    "situacao": "Helena pede a sala da GTE amanhã das 14h às 16h para uma formação. Qual é o passo que você NÃO pode pular antes de salvar?",
+                    "opcoes": [
+                        {
+                            "texto": "Pedir à Helena que mande o pedido por ofício assinado pela chefia, para garantir a formalização da reserva.",
+                            "correta": False,
+                            "feedback": "Incorreto. O procedimento é registrar a reserva diretamente no Google Agenda, sem ofício."
+                        },
+                        {
+                            "texto": "Confirmar com o técnico mais antigo se a GTE não vai precisar da sala amanhã à tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A consulta é feita na própria agenda da sala, que mostra todas as reservas."
+                        },
+                        {
+                            "texto": "Criar o evento com o nome do seu setor e depois avisar os outros solicitantes caso haja conflito.",
+                            "correta": False,
+                            "feedback": "Incorreto. O conflito deve ser evitado antes de salvar, e não resolvido depois que a reserva já existe."
+                        },
+                        {
+                            "texto": "Verificar se não há outro agendamento no mesmo horário na agenda da sala.",
+                            "correta": True,
+                            "feedback": "Correto! Consultar a disponibilidade é a regra para evitar conflito de uso."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Conflito de horários",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:10",
+                        "mensagem": "A gente já combinou verbalmente com vocês, pode marcar mesmo assim.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Google Agenda da GTE",
+                        "icone": "bi-calendar-event",
+                        "titulo": "Sala de reunião · amanhã",
+                        "tabela": {
+                            "colunas": ["Horário", "Evento"],
+                            "linhas": [
+                                {
+                                    "celulas": [
+                                        {
+                                            "texto": "15h às 17h",
+                                            "cor": "amarelo",
+                                        },
+                                        "Reunião pedagógica",
+                                    ],
+                                    "destaque": True,
+                                },
+                            ],
+                        },
+                        "legenda": "Pedido da Helena: das 14h às 16h.",
+                    },
+                    "situacao": "Ao abrir a agenda você vê o evento da tela abaixo, amanhã, que se sobrepõe ao horário pedido. A Helena insiste que já combinaram verbalmente com vocês. O que fazer?",
+                    "opcoes": [
+                        {
+                            "texto": "Não marcar sobreposto: explicar que há outra reserva no período e oferecer um horário livre ou o intervalo que não conflita.",
+                            "correta": True,
+                            "feedback": "Certo! A agenda é a fonte oficial, e acordos verbais não a substituem. Reservas duplas geram conflito de uso da sala.",
+                            "reacao_cliente": "Entendi. Pode ser de manhã então, das 9h às 11h?"
+                        },
+                        {
+                            "texto": "Não marcar nada e pedir que ela volte ao final do dia, quando talvez o evento tenha sido cancelado, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. Em vez de esperar, ofereça uma alternativa de horário disponível."
+                        },
+                        {
+                            "texto": "Marcar o evento da Helena e excluir a reunião pedagógica, porque a formação parece mais importante, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. Você não tem autoridade para cancelar a reserva de outro solicitante."
+                        },
+                        {
+                            "texto": "Marcar o evento da Helena por cima, pois ela é servidora da Gerência de Ensino, e depois comunicar a outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. A prioridade é do que já está na agenda, e conflitos devem ser evitados."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "O reparo da linha fixa",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • 11:25",
+                        "mensagem": "Tem uma linha fixa aqui do meu setor com ruído constante, o número é (27) 3000-4455. Anota aí.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "Telefonia fixa",
+                        "icone": "bi-telephone",
+                        "titulo": "Linha do setor da Helena",
+                        "campos": [
+                            {
+                                "rotulo": "Número",
+                                "valor": "(27) 3000-4455",
+                                "mono": True,
+                            },
+                            {
+                                "rotulo": "Problema",
+                                "valor": "Ruído constante",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Helena quer abrir o reparo da linha do setor dela, que tem ruído constante (dados abaixo). Ela pede que você “anote aí”. Qual é a orientação correta?",
+                    "opcoes": [
+                        {
+                            "texto": "Enviar você mesmo o e-mail em nome da Helena, no modelo, para economizar o tempo dela, para a escola não precisar voltar a pedir a mesma coisa mais tarde, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. O procedimento é que o servidor envie o pedido. Escrever em nome do solicitante pode omitir contatos e detalhes do defeito."
+                        },
+                        {
+                            "texto": "Orientar que o servidor envie um e-mail para gte.sedu@serra.es.gov.br no modelo padrão: assunto com o número da linha e [SOLICITAÇÃO DE REPARO], descrição do defeito, secretaria, gerência, endereço e pelo menos dois contatos.",
+                            "correta": True,
+                            "feedback": "Exato! O pedido é feito pelo servidor, por e-mail, no modelo do guia.",
+                            "reacao_cliente": "Beleza, mando agora com os meus dois celulares."
+                        },
+                        {
+                            "texto": "Abrir um chamado no GLPI pelo número da linha, porque todo reparo precisa estar registrado no GLPI, porque parece a opção mais segura para não gerar reclamação depois, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. Para telefonia fixa, o procedimento é o e-mail no modelo padrão para o endereço da GTE."
+                        },
+                        {
+                            "texto": "Anotar o número em um papel e repassar ao técnico responsável pela telefonia, para ele resolver diretamente, já que isso costuma poupar tempo e evitar retrabalho para a equipe, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. O reparo exige o e-mail no modelo, enviado pelo servidor. Pedido anotado em papel se perde."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "O e-mail do reparo, campo a campo",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "E-mail (rascunho da Helena)",
+                        "canal_icone": "bi-envelope",
+                        "momento": "Sexta-feira • 11:40",
+                        "mensagem": "Redigi o e-mail do reparo, dá uma olhada?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Rascunho do pedido de reparo",
+                        "subtitulo": "Escrito pela Helena",
+                        "cabecalho": [
+                            {
+                                "rotulo": "Assunto",
+                                "valor": "Telefone com chiado",
+                            },
+                        ],
+                        "corpo": "Meu telefone está com problema, por favor consertem.",
+                        "campos": [
+                            {
+                                "rotulo": "Endereço",
+                                "valor": "não informado",
+                                "cor": "vermelho",
+                            },
+                            {
+                                "rotulo": "Contatos",
+                                "valor": "1 contato",
+                                "cor": "amarelo",
+                            },
+                        ],
+                    },
+                    "situacao": "Helena redigiu o e-mail do reparo (rascunho abaixo). Quais correções são necessárias?",
+                    "opcoes": [
+                        {
+                            "texto": "Apenas trocar o assunto para “Reparo telefone fixo”, porque o corpo curto é suficiente para a equipe entender, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. O assunto segue o padrão com o número da linha e [ SOLICITAÇÃO DE REPARO ], e o corpo precisa dos campos do modelo."
+                        },
+                        {
+                            "texto": "Adicionar mais um contato, porque os demais campos podem ser completados pela equipe quando ela ligar de volta, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. Todos os campos do modelo são necessários. Faltar endereço, por exemplo, atrasa a visita."
+                        },
+                        {
+                            "texto": "Assunto no padrão “Linha XXXX – XXXX [ SOLICITAÇÃO DE REPARO ]”, corpo com número da linha, descrição do defeito, secretaria, gerência/unidade, endereço e pelo menos dois contatos.",
+                            "correta": True,
+                            "feedback": "Perfeito! Cada campo do modelo existe para que o reparo seja feito sem precisar de retorno."
+                        },
+                        {
+                            "texto": "Enviar o e-mail como está, para não atrasar, e complementar os dados depois por mensagem se alguém pedir, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. Um e-mail incompleto gera ida e volta e atrasa o reparo."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "O auditório e a sala do 2º andar",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Rotinas do prédio",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • fim da tarde",
+                        "mensagem": "O auditório será usado hoje no fim da tarde, e o setor da Helena pediu a preparação da sala de reuniões do 2º andar.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Espaços do prédio",
+                        "tabela": {
+                            "colunas": ["Espaço", "Situação"],
+                            "linhas": [
+                                ["Auditório", "Será usado hoje no fim da tarde"],
+                                ["Sala de reuniões do 2º andar", "Setor da Helena pediu a preparação"],
+                            ],
+                        },
+                    },
+                    "situacao": "O auditório será usado hoje no fim da tarde, e o setor da Helena pediu a preparação da sala de reuniões do 2º andar. Quais são as responsabilidades da GTE nessas duas situações?",
+                    "opcoes": [
+                        {
+                            "texto": "Preparar apenas o auditório, porque a sala do 2º andar é de outro setor e a manutenção é dele, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A GTE prepara os equipamentos das salas de reuniões dos outros setores."
+                        },
+                        {
+                            "texto": "Delegar o desligamento das telas ao organizador do evento, porque a GTE só atende solicitações por chamado, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. O desligamento das telas do auditório após eventos é responsabilidade da GTE."
+                        },
+                        {
+                            "texto": "Ficar durante todo o evento no auditório operando a tela, e desligar no dia seguinte para não incomodar, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. A responsabilidade é desligar as telas do auditório após o evento, no mesmo dia."
+                        },
+                        {
+                            "texto": "Preparar os equipamentos da sala de reuniões do 2º andar para o setor solicitante e desligar as telas do auditório após o evento.",
+                            "correta": True,
+                            "feedback": "Correto! São duas atribuições do prédio: preparar equipamentos para outros setores e desligar as telas do auditório após eventos.",
+                            "reacao_cliente": "Ótimo, o evento terminou e as telas já foram desligadas."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "Atualizar a página no site",
+                    "cena": {
+                        "interlocutor_nome": "Helena Barros",
+                        "interlocutor_cargo": "Servidora da Gerência de Ensino",
+                        "interlocutor_unidade": "SEDU · Prédio sede",
+                        "interlocutor_iniciais": "HB",
+                        "tipo_interlocutor": "externo",
+                        "canal": "Presencial + E-mail",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • tarde",
+                        "mensagem": "Preciso atualizar uma página do site da Prefeitura e outra do Educa Serra. Com quem eu falo?",
+                    },
+                    "situacao": "Helena pergunta com quem falar para atualizar uma página do site da Prefeitura e outra do Educa Serra. Qual é a resposta?",
+                    "opcoes": [
+                        {
+                            "texto": "Site da Prefeitura: Noeme (GTE) e Meire (Gabinete). Site Educa Serra: Flávio (GTE).",
+                            "correta": True,
+                            "feedback": "Exato! Cada site tem seus responsáveis, e a orientação é tratar sempre com eles.",
+                            "reacao_cliente": "Anotado: Noeme e Meire para a Prefeitura, e o Flávio para o Educa Serra."
+                        },
+                        {
+                            "texto": "Os dois sites são com a Noeme, que centraliza todas as atualizações de páginas da GTE.",
+                            "correta": False,
+                            "feedback": "Incorreto. O Educa Serra é tratado com o Flávio, e o site da Prefeitura também envolve a Meire do Gabinete."
+                        },
+                        {
+                            "texto": "Site da Prefeitura: Flávio (GTE). Site Educa Serra: Noeme (GTE) e Meire (Gabinete).",
+                            "correta": False,
+                            "feedback": "Incorreto. Você inverteu os responsáveis. Prefeitura é com Noeme e Meire, e Educa Serra é com Flávio."
+                        },
+                        {
+                            "texto": "Pedir que ela envie o conteúdo por e-mail à GTE, que atualiza os dois sites diretamente.",
+                            "correta": False,
+                            "feedback": "Incorreto. A atualização é tratada com as pessoas responsáveis por cada site, e não diretamente por você."
+                        }
+                    ]
+                },
+                {
+                    "id": 7,
+                    "titulo": "Preciso de um carro",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Rotinas da GTE",
+                        "canal_icone": "bi-car-front",
+                        "momento": "Sexta-feira • tarde",
+                        "mensagem": "Um técnico precisa ir hoje à tarde à EMEF Pedra Branca, com você acompanhando, mas o carro da GTE já está em uso.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Um técnico precisa ir à EMEF Pedra Branca hoje à tarde, com você acompanhando, mas o carro da GTE já está em uso. Como proceder?",
+                    "opcoes": [
+                        {
+                            "texto": "Cancelar a visita e remarcar para o dia em que o carro da GTE estiver disponível, para não depender de outro setor.",
+                            "correta": False,
+                            "feedback": "Incorreto. O formulário existe justamente para esses casos, e a visita pode acontecer."
+                        },
+                        {
+                            "texto": "Solicitar um carro ao setor de Transporte pelo formulário próprio, já que o carro da GTE está indisponível.",
+                            "correta": True,
+                            "feedback": "Certo! Quando o veículo da GTE está em uso, o formulário do setor de Transporte é o caminho."
+                        },
+                        {
+                            "texto": "Pedir emprestado o carro de outro setor diretamente com o motorista, para ganhar tempo, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. O pedido é feito formalmente ao setor de Transporte, pelo formulário."
+                        },
+                        {
+                            "texto": "Pedir ao técnico que vá de transporte público ou carro próprio, e depois solicitar o reembolso.",
+                            "correta": False,
+                            "feedback": "Incorreto. O procedimento é solicitar um carro ao setor de Transporte, e não improvisar deslocamentos pessoais."
+                        }
+                    ]
+                },
+                {
+                    "id": 8,
+                    "titulo": "Quatro pedidos em uma hora",
+                    "cena": {
+                        "interlocutor_nome": "Equipe GTE",
+                        "interlocutor_cargo": "Rotinas do prédio da SEDU",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "EG",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Prédio da SEDU",
+                        "canal_icone": "bi-building",
+                        "momento": "Sexta-feira • na mesma hora",
+                        "mensagem": "Chegam quatro pedidos em uma hora, e nenhum tem chamado no GLPI.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Pedidos no prédio da SEDU",
+                        "tabela": {
+                            "colunas": ["", "Pedido", "Chamado no GLPI"],
+                            "linhas": [
+                                [
+                                    "(a)",
+                                    "Mover um computador para outra sala",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(b)",
+                                    "Formatar uma máquina",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(c)",
+                                    "Desatolar papel de uma impressora",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                                [
+                                    "(d)",
+                                    "Instalar a tela de uma sala de reuniões",
+                                    {
+                                        "texto": "Não",
+                                        "cor": "amarelo",
+                                    },
+                                ],
+                            ],
+                        },
+                    },
+                    "situacao": "Na mesma hora, no prédio da SEDU, chegam os quatro pedidos do quadro abaixo. Qual é a conduta e o registro?",
+                    "opcoes": [
+                        {
+                            "texto": "Atender os quatro, mas não registrar nada, porque atendimentos dentro do prédio são parte da rotina e não precisam de formulário, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. Sem chamado, todo atendimento, mesmo no prédio, é lançado no Formulário de Assessoramento."
+                        },
+                        {
+                            "texto": "Atender só (a) e (b), que são técnicos de fato; (c) e (d) são pequenos serviços que cabem ao próprio setor solicitante, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Desatolar papel e instalar telas também estão na lista de atribuições da GTE no prédio."
+                        },
+                        {
+                            "texto": "Os quatro são atribuições da GTE no prédio; atender e lançar cada um no Formulário de Assessoramento (origem presencial), pois não há chamado, além da Agenda do Setor.",
+                            "correta": True,
+                            "feedback": "Excelente! Mudança de PC, formatação, papel de impressora e instalação de telas são da GTE, e atendimento sem chamado vai para o formulário.",
+                            "reacao_cliente": "Valeu, equipe! Tudo resolvido no prédio."
+                        },
+                        {
+                            "texto": "Pedir que cada solicitante abra um chamado no GLPI antes de qualquer atendimento, para organizar a fila de serviços, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. Dentro do prédio a GTE atende de imediato, e o registro é feito no formulário quando não há chamado."
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "slug": "criacao-nova-escola",
+        "numero": 13,
+        "titulo": "Implantação de Nova Escola (11 Etapas Oficiais)",
+        "subtitulo": "Da pasta no AD à pasta física: o que pode começar no dia da publicação, o que precisa esperar 5 dias, quem recebe quais informações e onde cada coisa é registrada.",
+        "categoria": "Gestão & Patrimônio",
+        "icone": "bi-building-add",
+        "nivel": "Nível 3 • Crítico / Alta Complexidade",
+        "tempo_estimado": "30 min",
+        "resumo": "O processo mais longo da GTE, com onze frentes interligadas: AD, telefonia, cabeamento, e-mail INEP, lista de contatos, Tecsystem, diretor e setores, GTE Bot, impressoras, logins e pasta física.",
+        "tags": [
+            "nova escola",
+            "ad",
+            "inep",
+            "diário oficial",
+            "tecsystem",
+            "geaf",
+            "gef",
+            "gei",
+            "gte bot",
+            "impressoras",
+            "logins"
+        ],
+        "guia": {
+            "objetivo": "Conduzir a implantação de uma nova unidade com as 11 etapas oficiais, sabendo o que pode ser feito em paralelo, o que depende de prazo ou de terceiros e quem precisa ser informado de quê.",
+            "passos": [
+                {
+                    "numero": 1,
+                    "titulo": "Etapas de infraestrutura (1 a 3)",
+                    "descricao": "Comece pelo que não depende de outros: (1) criar a pasta correspondente à nova escola no Active Directory; (2) verificar se a escola já possui linha telefônica e, se necessário, encaminhar a solicitação para providenciá-la; (3) verificar os computadores que serão usados, organizar e configurar o cabeamento de rede e verificar a necessidade de instalação e configuração dos equipamentos.",
+                    "callout": {
+                        "tipo": "dica",
+                        "titulo": "Visitas continuam sendo com técnico",
+                        "texto": "A verificação de cabeamento e equipamentos no local é uma visita técnica: o estagiário acompanha, e não vai sozinho."
+                    }
+                },
+                {
+                    "numero": 4,
+                    "titulo": "E-mail institucional pelo INEP (etapa 4)",
+                    "descricao": "Aguarde 5 dias após a publicação da escola no Diário Oficial. Solicite ao setor de Matrícula o número do INEP da escola. Acesse o Gmail Suporte para realizar a criação da conta de e-mail institucional (credenciais com a equipe da GTE) e crie a conta com as informações oficiais da escola.",
+                    "callout": {
+                        "tipo": "excecao",
+                        "titulo": "Sem INEP, sem e-mail",
+                        "texto": "Não crie conta antes do prazo nem com número “provisório”. O INEP vem do setor de Matrícula, e as informações da escola vêm do que é oficial."
+                    }
+                },
+                {
+                    "numero": 5,
+                    "titulo": "Contatos, Tecsystem e comunicados (etapas 5 a 7)",
+                    "descricao": "(5) No site EdSerraON, abra a pasta GTE e a planilha “Lista de Contatos SEDU e UE 2025”: inclua a nova escola, o nome do diretor nomeado conforme o Diário Oficial e os demais dados oficiais (telefone, e-mail). (6) Crie ou configure a unidade organizacional da escola no TECSYSTEM. (7) Informe o diretor (dados institucionais da escola e dados de acesso/senhas, quando aplicável) e os setores GEAF, GEF e GEI (nome da escola, telefone, e-mail institucional e demais informações necessárias)."
+                },
+                {
+                    "numero": 6,
+                    "titulo": "GTE Bot, impressoras, logins e pasta física (etapas 8 a 11)",
+                    "descricao": "(8) Inclua a escola na agenda telefônica do GTE BOT, na lista de transmissão correspondente (CMEI ou EMEF) e os responsáveis no grupo de WhatsApp correspondente. (9) Impressoras: a unidade de ensino solicita a aquisição à GTE e aguarda a devolutiva da Gerência; verifique as impressoras disponíveis, identifique os modelos, instale drivers e configure conforme os procedimentos da GTE. (10) Logins: oriente o diretor a preparar ofício com os dados dos servidores e abrir chamado no Sistema de Suporte; verifique se o ofício está completo e acompanhe conforme o fluxo da GTE. (11) Crie e organize a pasta física da escola e arquive documentos e informações.",
+                    "callout": {
+                        "tipo": "ouro",
+                        "titulo": "Checklist é pra fechar",
+                        "texto": "Você só pode dizer que a escola está pronta quando as 11 frentes tiverem sido concluídas e registradas."
+                    }
+                }
+            ]
+        },
+        "simulador": {
+            "cliente_nome": "Priscila Lemos",
+            "cliente_cargo": "Diretora nomeada",
+            "cliente_unidade": "CMEI Jardim Atlântico (nova unidade)",
+            "cliente_avatar_iniciais": "PL",
+            "canal": "WhatsApp GTE + Diário Oficial",
+            "canal_icone": "bi-building-add",
+            "tipo_interlocutor": "externo",
+            "momento": "Segunda-feira • Dia 0",
+            "mensagem_inicial": "Bom dia! Fui nomeada diretora do novo CMEI Jardim Atlântico e a publicação saiu hoje no Diário Oficial. A obra acabou semana passada. Ainda estou sem linha telefônica, sem e-mail institucional, sem acesso ao sistema, e já tenho 12 funcionários para começar na semana que vem. O que a GTE precisa de mim e em que ordem as coisas vão acontecer?",
+            "contexto_extra": "Segunda-feira, dia da publicação no Diário Oficial. Você abriu o guia da implantação de nova escola e o EdSerraON. Hoje é o “dia 0” do processo.",
+            "etapas": [
+                {
+                    "id": 1,
+                    "titulo": "O que dá para começar hoje",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Bom dia! Fui nomeada diretora do novo CMEI Jardim Atlântico e a publicação saiu hoje no Diário Oficial. A obra acabou semana passada. Ainda estou sem linha telefônica, sem e-mail institucional, sem acesso ao sistema, e já tenho 12 funcionários para começar na semana que vem. O que a GTE precisa de mim e em que ordem as coisas vão acontecer?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Diário Oficial · nomeação",
+                        "subtitulo": "Publicação de hoje (dia 0)",
+                        "campos": [
+                            {
+                                "rotulo": "Unidade",
+                                "valor": "CMEI Jardim Atlântico (nova unidade)",
+                            },
+                            {
+                                "rotulo": "Nomeada",
+                                "valor": "Priscila Lemos",
+                            },
+                            {
+                                "rotulo": "Cargo",
+                                "valor": "Diretora",
+                            },
+                        ],
+                    },
+                    "situacao": "No dia da publicação, quais frentes você pode iniciar imediatamente, sem depender de prazo ou de terceiros?",
+                    "opcoes": [
+                        {
+                            "texto": "Incluir a escola na lista de transmissão e no grupo de WhatsApp, porque é o que a diretora mais vai usar no começo, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. Dá para fazer em paralelo, mas a base do processo é a infraestrutura. E essa etapa depende de contatos oficiais."
+                        },
+                        {
+                            "texto": "Criar o e-mail institucional da escola no Gmail Suporte, porque ele é a base de todos os outros acessos, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. O e-mail só pode ser criado após 5 dias da publicação e depois de receber o INEP do setor de Matrícula."
+                        },
+                        {
+                            "texto": "Criar os logins da equipe no AD, porque a diretora já disse que 12 funcionários começam na semana que vem, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. Os logins dependem do ofício da diretora e do chamado no Sistema de Suporte. Não se criam logins por mensagem."
+                        },
+                        {
+                            "texto": "Criar a pasta da escola no AD, verificar a linha telefônica (e encaminhar o pedido se necessário) e verificar computadores e cabeamento (em visita com técnico).",
+                            "correta": True,
+                            "feedback": "Correto! São as etapas de infraestrutura (1 a 3). Elas não dependem do e-mail nem do INEP, e andam em paralelo.",
+                            "reacao_cliente": "Que bom ver que já podem ir começando. Eu fico aguardando o contato."
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "titulo": "Sequência do e-mail institucional",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Você vai planejar a criação do e-mail institucional do CMEI Jardim Atlântico.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Para criar o e-mail institucional do CMEI Jardim Atlântico, qual é a ordem correta?",
+                    "opcoes": [
+                        {
+                            "texto": "Aguardar 5 dias após a publicação no Diário Oficial → pedir o INEP ao setor de Matrícula → acessar o Gmail Suporte → criar a conta com as informações oficiais da escola.",
+                            "correta": True,
+                            "feedback": "Exato! O prazo e o INEP são pré-requisitos, e a criação usa só informação oficial."
+                        },
+                        {
+                            "texto": "Pedir o INEP à diretora → aguardar 5 dias → acessar o Gmail Suporte → criar a conta com o nome que a diretora preferir.",
+                            "correta": False,
+                            "feedback": "Incorreto. O INEP é solicitado ao setor de Matrícula, e a conta é criada com as informações oficiais da escola."
+                        },
+                        {
+                            "texto": "Aguardar 5 dias → acessar o Gmail Suporte → criar a conta com um número provisório → atualizar o INEP quando chegar.",
+                            "correta": False,
+                            "feedback": "Incorreto. Não se cria conta com número provisório. O INEP deve ser obtido antes da criação."
+                        },
+                        {
+                            "texto": "Acessar o Gmail Suporte hoje → criar a conta com o nome da escola → solicitar o INEP depois, para completar o cadastro.",
+                            "correta": False,
+                            "feedback": "Incorreto. O INEP e o prazo vêm antes de criar a conta."
+                        }
+                    ]
+                },
+                {
+                    "id": 3,
+                    "titulo": "Linha telefônica",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A escola ainda não tem linha telefônica.",
+                    },
+                    "situacao": "A diretora diz que a escola ainda não tem linha. Qual a conduta?",
+                    "opcoes": [
+                        {
+                            "texto": "Esperar a escola começar a funcionar para ver se realmente vai precisar da linha, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A verificação deve ocorrer na implantação, antes de a escola iniciar o funcionamento."
+                        },
+                        {
+                            "texto": "Verificar se a escola já possui linha; se não possuir, encaminhar a solicitação para providenciá-la e acompanhar.",
+                            "correta": True,
+                            "feedback": "Certo! É a etapa 2: verificar e, se necessário, encaminhar o pedido.",
+                            "reacao_cliente": "Combinado. Vocês me avisam quando a linha estiver ativa?"
+                        },
+                        {
+                            "texto": "Pedir à diretora que contrate uma operadora por conta própria e depois informe o número à GTE, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. O procedimento é a GTE verificar e encaminhar a solicitação."
+                        },
+                        {
+                            "texto": "Pular a etapa por enquanto, porque a escola pode funcionar só com os celulares dos funcionários, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. A verificação da linha faz parte das etapas obrigatórias."
+                        }
+                    ]
+                },
+                {
+                    "id": 4,
+                    "titulo": "Computadores e cabeamento",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Para a etapa 3, você precisa ver no local os computadores e o cabeamento.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Para a etapa 3, você precisa ver no local os computadores e o cabeamento. Como organizar?",
+                    "opcoes": [
+                        {
+                            "texto": "Esperar a escola solicitar o atendimento por chamado quando os computadores chegarem, pois assim o atendimento não fica parado e a escola é atendida mais rápido, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A implantação é conduzida de forma ativa pela GTE, e não depende de pedido da escola."
+                        },
+                        {
+                            "texto": "Pedir que a empresa responsável pela obra envie fotos do cabeamento, e dar a etapa por concluída com base nelas, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. É a GTE quem verifica e configura o cabeamento e os equipamentos no local."
+                        },
+                        {
+                            "texto": "Registrar a visita na planilha de visitas técnicas (técnico em branco) e acompanhar o técnico para verificar computadores, organizar/configurar o cabeamento e ver a necessidade de instalação.",
+                            "correta": True,
+                            "feedback": "Correto! A verificação é feita em visita técnica, e o estagiário acompanha o técnico.",
+                            "reacao_cliente": "Que bom! Vou deixar a escola aberta para o técnico entrar."
+                        },
+                        {
+                            "texto": "Ir sozinho à escola, já que é uma obra nova e sem usuários, e deixar tudo organizado antes da chegada do técnico, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Estagiário só participa de visitas técnicas acompanhando um técnico."
+                        }
+                    ]
+                },
+                {
+                    "id": 5,
+                    "titulo": "Diretor nomeado: de onde vem o nome?",
+                    "cena": {
+                        "interlocutor_nome": "Colega no corredor",
+                        "interlocutor_cargo": "Conversa informal",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "CC",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Corredor da GTE",
+                        "canal_icone": "bi-people",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "O diretor vai ser o Cláudio, fiquei sabendo.",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Diário Oficial · nomeação",
+                        "subtitulo": "Publicação de hoje (dia 0)",
+                        "campos": [
+                            {
+                                "rotulo": "Unidade",
+                                "valor": "CMEI Jardim Atlântico (nova unidade)",
+                            },
+                            {
+                                "rotulo": "Nomeada",
+                                "valor": "Priscila Lemos",
+                            },
+                            {
+                                "rotulo": "Cargo",
+                                "valor": "Diretora",
+                            },
+                        ],
+                        "legenda": "Fonte oficial para o nome do diretor na Lista de Contatos SEDU e UE 2025.",
+                    },
+                    "situacao": "Para incluir a nova escola na Lista de Contatos SEDU e UE 2025 (EdSerraON, pasta GTE), um colega diz no corredor o que está na fala acima. Mas o Diário Oficial publicou o nome da Priscila Lemos. O que você registra?",
+                    "opcoes": [
+                        {
+                            "texto": "Deixar o campo do diretor em branco até a escola começar a funcionar, para evitar erros, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. O nome do diretor nomeado, conforme o Diário Oficial, faz parte da inclusão da escola."
+                        },
+                        {
+                            "texto": "Os dois nomes, com uma observação, para não perder nenhuma informação enquanto a situação não for esclarecida, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. A lista deve conter dados oficiais. Registrar um nome não oficial gera confusão para todos que usam a lista."
+                        },
+                        {
+                            "texto": "O nome do Cláudio, porque pode ser que a nomeação mude, e é melhor já ter o nome mais provável, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A fonte é o Diário Oficial, e não suposições."
+                        },
+                        {
+                            "texto": "O nome da diretora conforme o Diário Oficial (Priscila Lemos), com telefone, e-mail institucional e demais dados oficiais disponíveis.",
+                            "correta": True,
+                            "feedback": "Certo! O nome vem do Diário Oficial. Informação de corredor não é fonte oficial.",
+                            "reacao_cliente": "Estou aqui para ajudar no que precisarem."
+                        }
+                    ]
+                },
+                {
+                    "id": 6,
+                    "titulo": "Tecsystem e quem recebe o quê",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Tecsystem + comunicados",
+                        "canal_icone": "bi-envelope-paper",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A unidade organizacional do CMEI no Tecsystem já foi criada, e agora você prepara os comunicados.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "A unidade organizacional do CMEI no Tecsystem já foi criada. Agora você prepara os comunicados. Qual conjunto está correto?",
+                    "opcoes": [
+                        {
+                            "texto": "Diretora: informações institucionais da escola e dados de acesso/senhas, quando aplicável. GEAF, GEF e GEI: nome da escola, telefone, e-mail institucional e demais informações necessárias.",
+                            "correta": True,
+                            "feedback": "Perfeito! Cada destinatário recebe o que precisa: os dados de acesso são da diretora, e os setores recebem as informações institucionais."
+                        },
+                        {
+                            "texto": "Só os setores GEAF, GEF e GEI, porque a diretora já conhece a escola e não precisa de nada da GTE, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. A diretora recebe os dados institucionais e de acesso, e é uma das partes principais."
+                        },
+                        {
+                            "texto": "Diretora e setores GEAF, GEF e GEI: todos recebem os mesmos dados, inclusive senhas, para facilitar o trabalho conjunto, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa.",
+                            "correta": False,
+                            "feedback": "Incorreto. Dados de acesso e senhas são para a diretora. Os setores recebem informações institucionais."
+                        },
+                        {
+                            "texto": "Só a diretora, que repassará as informações aos setores GEAF, GEF e GEI quando for oportuno, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. A GTE encaminha diretamente aos setores as informações oficiais da nova escola."
+                        }
+                    ]
+                },
+                {
+                    "id": 7,
+                    "titulo": "GTE Bot e grupos de WhatsApp",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "GTE Bot + WhatsApp",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "O CMEI Jardim Atlântico é um CMEI, e você chega à etapa 8 do checklist.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "Como o CMEI Jardim Atlântico é um CMEI, o que fazer na etapa 8?",
+                    "opcoes": [
+                        {
+                            "texto": "Incluir a escola na lista e no grupo de EMEF, porque são os maiores e recebem as informações mais completas, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. A lista e o grupo seguem o tipo da unidade. Para um CMEI, são os de CMEI."
+                        },
+                        {
+                            "texto": "Incluir a escola na agenda telefônica do GTE BOT, adicioná-la à lista de transmissão de CMEI e incluir os responsáveis no grupo de WhatsApp de CMEI.",
+                            "correta": True,
+                            "feedback": "Correto! A categoria da unidade define a lista e o grupo, e a agenda do bot também é atualizada."
+                        },
+                        {
+                            "texto": "Esperar a diretora pedir para entrar nos grupos, para garantir que ela tem interesse em participar, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A inclusão faz parte do processo de implantação, sem depender de pedido."
+                        },
+                        {
+                            "texto": "Incluir apenas no grupo de WhatsApp, deixando a agenda do GTE BOT para a diretora fazer depois do primeiro contato, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. A agenda do GTE BOT faz parte da etapa e é responsabilidade da GTE."
+                        }
+                    ]
+                },
+                {
+                    "id": 8,
+                    "titulo": "Impressoras",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A escola veio sem nenhuma impressora. Vocês compram e instalam?",
+                    },
+                    "situacao": "A diretora pergunta sobre impressoras e diz que a escola veio sem nenhuma. Qual é o fluxo correto?",
+                    "opcoes": [
+                        {
+                            "texto": "A escola usa as impressoras de outra unidade até a GTE decidir, sem precisar de solicitação, pois assim o atendimento não fica parado e a escola é atendida mais rápido, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. O processo exige a solicitação da unidade e a devolutiva da Gerência."
+                        },
+                        {
+                            "texto": "A diretora deve comprar a impressora que quiser e a GTE apenas instala o driver depois, sem conferir o modelo, já que o pedido é urgente e a rotina do setor precisa continuar andando, pois assim o atendimento não fica parado e a escola é atendida mais rápido.",
+                            "correta": False,
+                            "feedback": "Incorreto. A GTE verifica as impressoras e identifica os modelos antes de instalar e configurar."
+                        },
+                        {
+                            "texto": "A unidade solicita à GTE a aquisição de impressora e aguarda a devolutiva da Gerência. Quando houver impressoras, a GTE verifica as disponíveis, identifica os modelos, instala drivers e configura conforme seus procedimentos.",
+                            "correta": True,
+                            "feedback": "Certo! A decisão da aquisição é da Gerência, e a GTE entra na verificação, drivers e configuração.",
+                            "reacao_cliente": "Entendi, vou fazer o pedido e aguardar."
+                        },
+                        {
+                            "texto": "A GTE compra as impressoras da nova escola e as instala, para que a unidade já abra com tudo pronto, e assim o responsável consegue acompanhar tudo sem depender de outra pessoa, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. O pedido é feito pela unidade, e a Gerência dá a devolutiva sobre a aquisição."
+                        }
+                    ]
+                },
+                {
+                    "id": 9,
+                    "titulo": "Os 12 logins da equipe",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Cria aí os logins, que já começam segunda.",
+                    },
+                    "artefato": {
+                        "tipo": "sistema",
+                        "sistema": "WhatsApp GTE",
+                        "icone": "bi-whatsapp",
+                        "titulo": "Lista enviada pela diretora",
+                        "indicadores": [
+                            {
+                                "rotulo": "Nomes na lista",
+                                "valor": "12 funcionários",
+                                "cor": "azul",
+                            },
+                        ],
+                    },
+                    "situacao": "A diretora manda no WhatsApp uma lista com os 12 nomes dos funcionários (mensagem acima). O que fazer?",
+                    "opcoes": [
+                        {
+                            "texto": "Esperar o primeiro dia de funcionamento para receber os pedidos de login dos próprios funcionários, caso a caso, para a escola não precisar voltar a pedir a mesma coisa mais tarde.",
+                            "correta": False,
+                            "feedback": "Incorreto. A GTE conduz esse pedido de forma planejada, antes do início do funcionamento."
+                        },
+                        {
+                            "texto": "Pedir que cada funcionário envie seus dados individualmente por WhatsApp e criar os logins à medida que forem chegando, porque parece a opção mais segura para não gerar reclamação depois.",
+                            "correta": False,
+                            "feedback": "Incorreto. O caminho é o ofício com os dados dos servidores e o chamado no Sistema de Suporte."
+                        },
+                        {
+                            "texto": "Criar os logins direto pela lista do WhatsApp, usando o script, para não atrasar o início do funcionamento da escola, já que isso costuma poupar tempo e evitar retrabalho para a equipe.",
+                            "correta": False,
+                            "feedback": "Incorreto. O pedido precisa de ofício e chamado. A lista em mensagem não é fonte válida."
+                        },
+                        {
+                            "texto": "Orientar a preparar um ofício com os dados dos servidores e abrir um chamado no Sistema de Suporte; conferir se o ofício tem as informações necessárias e acompanhar pelo fluxo da GTE.",
+                            "correta": True,
+                            "feedback": "Exato! O pedido de logins depende de ofício e chamado. Só assim há rastreio e dados completos.",
+                            "reacao_cliente": "Combinado. Vou fazer o ofício e abrir o chamado hoje."
+                        }
+                    ]
+                },
+                {
+                    "id": 10,
+                    "titulo": "Pasta física",
+                    "cena": {
+                        "interlocutor_nome": "Implantação da escola",
+                        "interlocutor_cargo": "Checklist da GTE",
+                        "interlocutor_unidade": "GTE · SEDU Serra",
+                        "interlocutor_iniciais": "IE",
+                        "tipo_interlocutor": "interno",
+                        "canal": "Checklist de implantação",
+                        "canal_icone": "bi-list-check",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "A etapa 11 é a última do checklist.",
+                        "mensagem_tipo": "resumo",
+                    },
+                    "situacao": "A etapa 11 é a última do checklist. O que ela exige?",
+                    "opcoes": [
+                        {
+                            "texto": "Criar e organizar a pasta física da nova escola e arquivar nela os documentos e informações pertinentes à unidade.",
+                            "correta": True,
+                            "feedback": "Correto! A pasta física fecha o processo e guarda a documentação."
+                        },
+                        {
+                            "texto": "Nada: como todos os documentos estão digitalizados no EdSerraON, a pasta física deixou de ser necessária.",
+                            "correta": False,
+                            "feedback": "Incorreto. A pasta física faz parte do checklist oficial e é obrigatória."
+                        },
+                        {
+                            "texto": "Criar a pasta apenas quando a escola começar a gerar documentos próprios, depois do primeiro mês.",
+                            "correta": False,
+                            "feedback": "Incorreto. A pasta é criada na implantação, para receber os documentos desde o início."
+                        },
+                        {
+                            "texto": "Pedir que a escola crie e mantenha a própria pasta física, e a GTE só consulta quando precisar, já que o pedido é urgente e a rotina do setor precisa continuar andando.",
+                            "correta": False,
+                            "feedback": "Incorreto. A pasta física é criada e organizada pela GTE, com os documentos da unidade."
+                        }
+                    ]
+                },
+                {
+                    "id": 11,
+                    "titulo": "Auditoria final",
+                    "cena": {
+                        "interlocutor_nome": "Priscila Lemos",
+                        "interlocutor_cargo": "Diretora nomeada",
+                        "interlocutor_unidade": "CMEI Jardim Atlântico (nova unidade)",
+                        "interlocutor_iniciais": "PL",
+                        "tipo_interlocutor": "externo",
+                        "canal": "WhatsApp GTE + Diário Oficial",
+                        "canal_icone": "bi-whatsapp",
+                        "momento": "Segunda-feira • Dia 0",
+                        "mensagem": "Então está tudo pronto?",
+                    },
+                    "artefato": {
+                        "tipo": "documento",
+                        "titulo": "Checklist de implantação",
+                        "subtitulo": "O que você já fez",
+                        "itens": [
+                            {
+                                "texto": "Pasta no AD",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Linha telefônica",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Cabeamento",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "E-mail INEP",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Lista de contatos",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Tecsystem",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "Comunicados",
+                                "marcado": True,
+                            },
+                            {
+                                "texto": "GTE Bot",
+                                "marcado": True,
+                            },
+                        ],
+                    },
+                    "situacao": "Fim do processo. Você já concluiu os itens do checklist abaixo, e a diretora pergunta se está tudo pronto. Qual é a resposta?",
                     "opcoes": [
                         {
                             "texto": "Falta apenas a pasta física, porque impressoras e logins dependem da escola e não contam para a conclusão, porque parece a opção mais segura para não gerar reclamação depois.",
