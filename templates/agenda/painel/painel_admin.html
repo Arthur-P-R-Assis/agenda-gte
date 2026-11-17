@@ -1416,21 +1416,47 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
 (function () {
         const STORAGE_KEY = "painel_admin_estado_scroll";
         let ultimoScrollY = 0;
+        let modalEmUso = false;
+
+        function lerScrollAtual() {
+            return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        }
 
         window.addEventListener("scroll", function () {
-            if (!document.body.classList.contains("modal-open")) {
-                ultimoScrollY = window.scrollY;
+            if (!modalEmUso && !document.body.classList.contains("modal-open")) {
+                ultimoScrollY = lerScrollAtual();
             }
         }, { passive: true });
 
-        function salvarEstadoAntesDeSair() {
+        // Captura a posição exata ANTES do Bootstrap abrir qualquer modal e travar o body
+        document.addEventListener("show.bs.modal", function () {
+            if (!modalEmUso) {
+                ultimoScrollY = lerScrollAtual();
+            }
+            modalEmUso = true;
+        });
+
+        document.addEventListener("hidden.bs.modal", function () {
+            modalEmUso = false;
+        });
+
+        function salvarEstadoAntesDeSair(form) {
             const abaPrincipal = document.querySelector("#adminTab .nav-link.active");
             const subAba = document.querySelector("#adminTabContent > .tab-pane.active .nav-tabs .nav-link.active");
             const inputBusca = document.getElementById("busca_atribuicao_admin");
-            const scrollAtual = document.body.classList.contains("modal-open") ? ultimoScrollY : window.scrollY;
+            const scrollAtual = (modalEmUso || document.body.classList.contains("modal-open"))
+                ? ultimoScrollY
+                : lerScrollAtual();
+
+            let atribId = null;
+            if (form) {
+                const campoAtrib = form.querySelector('input[name="atribuicao_id"]');
+                if (campoAtrib && campoAtrib.value) atribId = campoAtrib.value;
+            }
 
             const estado = {
                 scrollY: scrollAtual,
+                atribId: atribId,
                 mainTab: abaPrincipal ? abaPrincipal.getAttribute("data-bs-target") : null,
                 subTab: subAba ? subAba.getAttribute("data-bs-target") : null,
                 buscaAtrib: inputBusca ? inputBusca.value : "",
@@ -1439,19 +1465,33 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
         }
 
-        // Salva posição ao enviar qualquer formulário POST (editar, excluir, vincular, ocultar, etc.)
         document.addEventListener("submit", function (e) {
             const form = e.target;
             if (!form || form.method.toUpperCase() !== "POST") return;
-            salvarEstadoAntesDeSair();
+            salvarEstadoAntesDeSair(form);
         });
 
-        // Também salva ao clicar em botões de editar/excluir que abrem outra página
         document.addEventListener("click", function (e) {
             const link = e.target.closest("#adminTabContent a[href]");
             if (!link || link.target === "_blank") return;
-            salvarEstadoAntesDeSair();
+            salvarEstadoAntesDeSair(null);
         });
+
+        function aplicarPosicaoSalva(estadoSalvo) {
+            const inputBusca = document.getElementById("busca_atribuicao_admin");
+            if (inputBusca && estadoSalvo.buscaAtrib) {
+                inputBusca.value = estadoSalvo.buscaAtrib;
+                inputBusca.dispatchEvent(new Event("input"));
+            }
+
+            if (estadoSalvo.scrollY > 0) {
+                window.scrollTo(0, estadoSalvo.scrollY);
+            } else if (estadoSalvo.atribId) {
+                const btnLinha = document.querySelector('#atribuicoes button[data-id="' + estadoSalvo.atribId + '"]');
+                const tr = btnLinha ? btnLinha.closest("tr") : null;
+                if (tr) tr.scrollIntoView({ block: "center" });
+            }
+        }
 
         document.addEventListener("DOMContentLoaded", function () {
             let estadoSalvo = null;
@@ -1459,7 +1499,6 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 const raw = sessionStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    // Válido por até 5 minutos (cobre reloads e retorno de telas de edição)
                     if (parsed && (Date.now() - parsed.timestamp) < 300000) {
                         estadoSalvo = parsed;
                     }
@@ -1469,39 +1508,45 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
                 sessionStorage.removeItem(STORAGE_KEY);
             }
 
-            // 1. Ativa a aba principal (salva ou vinda da URL #hash)
+            if (estadoSalvo && "scrollRestoration" in history) {
+                history.scrollRestoration = "manual";
+            }
+
             const alvoPrincipal = (estadoSalvo && estadoSalvo.mainTab) || window.location.hash;
             if (alvoPrincipal) {
                 const btnPrincipal = document.querySelector('#adminTab button[data-bs-target="' + alvoPrincipal + '"]');
                 if (btnPrincipal) {
+                    // Remove animação fade apenas na restauração inicial para o scroll não esperar 150ms
+                    const panePrincipal = document.querySelector(alvoPrincipal);
+                    if (estadoSalvo && panePrincipal) panePrincipal.classList.remove("fade");
                     bootstrap.Tab.getOrCreateInstance(btnPrincipal).show();
+                    if (estadoSalvo && panePrincipal) {
+                        requestAnimationFrame(() => panePrincipal.classList.add("fade"));
+                    }
                 }
             }
 
-            // 2. Ativa a sub-aba, se houver (ex: Opções do Formulário ou Categorias)
             if (estadoSalvo && estadoSalvo.subTab) {
                 const btnSub = document.querySelector('button[data-bs-target="' + estadoSalvo.subTab + '"]');
                 if (btnSub) {
+                    const paneSub = document.querySelector(estadoSalvo.subTab);
+                    if (paneSub) paneSub.classList.remove("fade");
                     bootstrap.Tab.getOrCreateInstance(btnSub).show();
-                }
-            }
-
-            // 3. Restaura filtro de busca e posição exata da tela
-            if (estadoSalvo) {
-                if ("scrollRestoration" in history) {
-                    history.scrollRestoration = "manual";
-                }
-                setTimeout(function () {
-                    const inputBusca = document.getElementById("busca_atribuicao_admin");
-                    if (inputBusca && estadoSalvo.buscaAtrib) {
-                        inputBusca.value = estadoSalvo.buscaAtrib;
-                        inputBusca.dispatchEvent(new Event("input"));
+                    if (paneSub) {
+                        requestAnimationFrame(() => paneSub.classList.add("fade"));
                     }
-                    window.scrollTo({ top: estadoSalvo.scrollY, behavior: "instant" });
-                }, 0);
+                }
             }
 
-            // Mantém atualização de hash e centralização de abas no mobile
+            if (estadoSalvo) {
+                requestAnimationFrame(function () {
+                    aplicarPosicaoSalva(estadoSalvo);
+                    setTimeout(function () {
+                        aplicarPosicaoSalva(estadoSalvo);
+                    }, 180);
+                });
+            }
+
             document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(function (button) {
                 button.addEventListener("shown.bs.tab", function (event) {
                     const target = event.target.getAttribute("data-bs-target");
@@ -1515,6 +1560,7 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             });
         });
     })();
+
 
     // Busca na aba Atribuições Globais
     document.addEventListener('DOMContentLoaded', function () {
