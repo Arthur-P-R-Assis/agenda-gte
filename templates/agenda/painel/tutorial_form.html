@@ -617,7 +617,7 @@
                                     {{ modulo.titulo|default:'Título do módulo aparecerá aqui' }}
                                 </h6>
                                 <p class="text-xs text-gray-600 mb-3" id="cardPreviewResumo">
-                                    {{ modulo.resumo|default:modulo.subtitulo|default:'O resumo do módulo será exibido aqui para orientar a equipe.' }}
+                                    {% if modulo.resumo %}{{ modulo.resumo }}{% elif modulo.subtitulo %}{{ modulo.subtitulo }}{% else %}O resumo do módulo será exibido aqui para orientar a equipe.{% endif %}
                                 </p>
                                 <div class="pt-2.5 border-top d-flex flex-wrap gap-2 text-xs text-gray-500">
                                     <span><i class="bi bi-clock me-1"></i><span id="cardPreviewTempo">{{ modulo.tempo_estimado|default:'20 min' }}</span></span>
