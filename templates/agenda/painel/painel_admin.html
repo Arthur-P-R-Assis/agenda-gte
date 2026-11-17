@@ -1413,27 +1413,108 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
 
 {% block extra_js %}
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        let hash = window.location.hash;
-        if (hash) {
-            let tabButton = document.querySelector('button[data-bs-target="' + hash + '"]');
-            if (tabButton) {
-                let tab = new bootstrap.Tab(tabButton);
-                tab.show();
+(function () {
+        const STORAGE_KEY = "painel_admin_estado_scroll";
+        let ultimoScrollY = 0;
+
+        window.addEventListener("scroll", function () {
+            if (!document.body.classList.contains("modal-open")) {
+                ultimoScrollY = window.scrollY;
             }
+        }, { passive: true });
+
+        function salvarEstadoAntesDeSair() {
+            const abaPrincipal = document.querySelector("#adminTab .nav-link.active");
+            const subAba = document.querySelector("#adminTabContent > .tab-pane.active .nav-tabs .nav-link.active");
+            const inputBusca = document.getElementById("busca_atribuicao_admin");
+            const scrollAtual = document.body.classList.contains("modal-open") ? ultimoScrollY : window.scrollY;
+
+            const estado = {
+                scrollY: scrollAtual,
+                mainTab: abaPrincipal ? abaPrincipal.getAttribute("data-bs-target") : null,
+                subTab: subAba ? subAba.getAttribute("data-bs-target") : null,
+                buscaAtrib: inputBusca ? inputBusca.value : "",
+                timestamp: Date.now()
+            };
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
         }
 
-        let tabButtons = document.querySelectorAll('button[data-bs-toggle="tab"]');
-        tabButtons.forEach(function(button) {
-            button.addEventListener('shown.bs.tab', function(event) {
-                let target = event.target.getAttribute('data-bs-target');
-                history.replaceState(null, null, target);
-                if (window.matchMedia('(max-width: 639.98px)').matches) {
-                    event.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        // Salva posição ao enviar qualquer formulário POST (editar, excluir, vincular, ocultar, etc.)
+        document.addEventListener("submit", function (e) {
+            const form = e.target;
+            if (!form || form.method.toUpperCase() !== "POST") return;
+            salvarEstadoAntesDeSair();
+        });
+
+        // Também salva ao clicar em botões de editar/excluir que abrem outra página
+        document.addEventListener("click", function (e) {
+            const link = e.target.closest("#adminTabContent a[href]");
+            if (!link || link.target === "_blank") return;
+            salvarEstadoAntesDeSair();
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            let estadoSalvo = null;
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    // Válido por até 5 minutos (cobre reloads e retorno de telas de edição)
+                    if (parsed && (Date.now() - parsed.timestamp) < 300000) {
+                        estadoSalvo = parsed;
+                    }
+                    sessionStorage.removeItem(STORAGE_KEY);
                 }
+            } catch (err) {
+                sessionStorage.removeItem(STORAGE_KEY);
+            }
+
+            // 1. Ativa a aba principal (salva ou vinda da URL #hash)
+            const alvoPrincipal = (estadoSalvo && estadoSalvo.mainTab) || window.location.hash;
+            if (alvoPrincipal) {
+                const btnPrincipal = document.querySelector('#adminTab button[data-bs-target="' + alvoPrincipal + '"]');
+                if (btnPrincipal) {
+                    bootstrap.Tab.getOrCreateInstance(btnPrincipal).show();
+                }
+            }
+
+            // 2. Ativa a sub-aba, se houver (ex: Opções do Formulário ou Categorias)
+            if (estadoSalvo && estadoSalvo.subTab) {
+                const btnSub = document.querySelector('button[data-bs-target="' + estadoSalvo.subTab + '"]');
+                if (btnSub) {
+                    bootstrap.Tab.getOrCreateInstance(btnSub).show();
+                }
+            }
+
+            // 3. Restaura filtro de busca e posição exata da tela
+            if (estadoSalvo) {
+                if ("scrollRestoration" in history) {
+                    history.scrollRestoration = "manual";
+                }
+                setTimeout(function () {
+                    const inputBusca = document.getElementById("busca_atribuicao_admin");
+                    if (inputBusca && estadoSalvo.buscaAtrib) {
+                        inputBusca.value = estadoSalvo.buscaAtrib;
+                        inputBusca.dispatchEvent(new Event("input"));
+                    }
+                    window.scrollTo({ top: estadoSalvo.scrollY, behavior: "instant" });
+                }, 0);
+            }
+
+            // Mantém atualização de hash e centralização de abas no mobile
+            document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(function (button) {
+                button.addEventListener("shown.bs.tab", function (event) {
+                    const target = event.target.getAttribute("data-bs-target");
+                    if (event.target.closest("#adminTab")) {
+                        history.replaceState(null, null, target);
+                    }
+                    if (window.matchMedia("(max-width: 639.98px)").matches) {
+                        event.target.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                    }
+                });
             });
         });
-    });
+    })();
 
     // Busca na aba Atribuições Globais
     document.addEventListener('DOMContentLoaded', function () {
