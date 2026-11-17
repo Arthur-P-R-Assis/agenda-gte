@@ -14,12 +14,103 @@
     .icon-chip { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; transition: all .15s; }
     .icon-chip:hover { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; }
     .mini-label { font-size: .75rem; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
+
+    /* ---------- Retoques visuais gerais ---------- */
+    .step-card, .stage-card { box-shadow: 0 1px 3px rgba(15, 23, 42, .05); }
+    #formTutorialModulo .form-control:focus,
+    #formTutorialModulo .form-select:focus {
+        border-color: #1d4ed8;
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, .12);
+    }
+    /* gutters compactos nas linhas densas geradas pelo JS (g-1.5 não existe no Bootstrap) */
+    .stage-card .row.g-1\.5 { --bs-gutter-x: .5rem; --bs-gutter-y: .4rem; }
+    .stage-card .row.g-1\.5 > * { margin-top: var(--bs-gutter-y); }
+    .table-responsive td .form-control,
+    .table-responsive td .form-select { min-width: 130px; }
+    .step-card .btn-sm, .stage-card .btn-sm { min-height: 32px; }
+    #textareaJsonBruto { line-height: 1.5; tab-size: 2; }
+
+    /* ---------- Cabeçalho da página ---------- */
+    .form-head h1 { line-height: 1.25; word-break: break-word; }
+
+    /* ---------- Abas com rolagem horizontal ---------- */
+    .editor-tabs-scroll {
+        overflow-x: auto; overflow-y: hidden; margin-bottom: 1.25rem;
+        border-bottom: 1px solid #dee2e6;
+        scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;
+    }
+    .editor-tabs-scroll::-webkit-scrollbar { display: none; }
+    .editor-tabs-scroll .nav-tabs { flex-wrap: nowrap; min-width: max-content; border-bottom: 0; margin-bottom: 0 !important; }
+    .editor-tabs-scroll .nav-link { white-space: nowrap; padding: .6rem .9rem; font-size: .88rem; }
+
+    /* ---------- Barra de ações ---------- */
+    .form-actions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .form-actions-bar > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* ---------- Tablet e abaixo ---------- */
+    @media (max-width: 767.98px) {
+        .form-head h1 { font-size: 1.3rem !important; }
+        .form-head > div:first-child { flex: 1 1 100%; min-width: 0; }
+        .form-head > a.btn { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+        .editor-card { padding: 14px; border-radius: 12px; }
+        .step-card, .stage-card { padding: 12px; border-radius: 12px; }
+        .sub-box { padding: 10px; }
+        .editor-tabs-scroll .nav-item.ms-auto { margin-left: 0 !important; }
+
+        /* evita zoom automático do iOS ao focar campos */
+        #formTutorialModulo .form-control,
+        #formTutorialModulo .form-select { font-size: 16px; }
+        #formTutorialModulo #textareaJsonBruto { font-size: 13px; }
+
+        /* linhas densas (indicadores, campos, barras, itens, terminal): empilham no celular */
+        .stage-card .row.g-1\.5 > .col-2,
+        .stage-card .row.g-1\.5 > .col-3 { flex: 0 0 auto; width: 50%; }
+        .stage-card .row.g-1\.5 > .col-4,
+        .stage-card .row.g-1\.5 > .col-5,
+        .stage-card .row.g-1\.5 > .col-6,
+        .stage-card .row.g-1\.5 > .col-7,
+        .stage-card .row.g-1\.5 > .col-8,
+        .stage-card .row.g-1\.5 > .col-9 { flex: 0 0 auto; width: 100%; }
+
+        /* linhas com botão de remover: o botão fica no canto superior direito */
+        .stage-card .row.g-1\.5:has(> .col-1) {
+            position: relative; padding: 0 40px 10px 0; margin-bottom: 10px !important;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+        .stage-card .row.g-1\.5:has(> .col-1):last-child { border-bottom: 0; margin-bottom: 0 !important; }
+        .stage-card .row.g-1\.5 > .col-1 {
+            position: absolute; top: 0; right: 0; width: 36px; flex: none; padding: 0; margin-top: 0;
+        }
+        .stage-card .row.g-1\.5 > .col-1 .btn { width: 36px; height: 36px; padding: 0; }
+
+        .opt-row { padding: 10px; }
+        .stage-card .d-flex.flex-wrap.gap-2 > .btn { flex: 1 1 100%; text-align: left; }
+    }
+
+    /* ---------- Celular ---------- */
+    @media (max-width: 575.98px) {
+        .form-actions-bar {
+            position: sticky; bottom: 0; z-index: 30;
+            flex-direction: column-reverse; align-items: stretch;
+            margin: 16px -4px 0; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            border-radius: 14px 14px 0 0; box-shadow: 0 -6px 18px rgba(15, 23, 42, .1);
+        }
+        .form-actions-bar > div { flex-direction: column-reverse; width: 100%; }
+        .form-actions-bar .btn,
+        .form-actions-bar .btn-primary-gte,
+        .form-actions-bar a.btn {
+            width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .json-actions { width: 100%; }
+        .json-actions .btn { flex: 1 1 100%; min-height: 40px; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="max-w-5xl mx-auto pb-16">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="form-head d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
             <a href="{% url 'painel_admin' %}#tutoriais" class="text-decoration-none text-sm font-semibold text-primary d-inline-flex align-items-center gap-1 mb-1">
                 <i class="bi bi-arrow-left"></i> Voltar ao Painel Admin
@@ -40,7 +131,8 @@
         <input type="hidden" name="guia_json" id="guia_json">
         <input type="hidden" name="simulador_json" id="simulador_json">
 
-        <ul class="nav nav-tabs mb-4" id="editorTabs" role="tablist">
+        <div class="editor-tabs-scroll">
+        <ul class="nav nav-tabs" id="editorTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active font-semibold" id="tab-info-btn" data-bs-toggle="tab" data-bs-target="#tab-info" type="button" role="tab">
                     <i class="bi bi-card-heading me-1"></i> 1. Informações Gerais
@@ -62,6 +154,7 @@
                 </button>
             </li>
         </ul>
+        </div>
 
         <div class="tab-content">
             <!-- ABA 1: INFORMAÇÕES GERAIS -->
@@ -250,7 +343,7 @@
                             <h5 class="font-bold text-base mb-0">Estrutura JSON (Guia + Simulador)</h5>
                             <p class="text-xs text-muted mb-0">Útil para fazer backup de um módulo ou importar uma estrutura pronta.</p>
                         </div>
-                        <div class="d-flex gap-2">
+                        <div class="json-actions d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copiarJsonBruto()">
                                 <i class="bi bi-clipboard me-1"></i> Copiar JSON
                             </button>
@@ -264,9 +357,9 @@
             </div>
         </div>
 
-        <div class="editor-card mt-4 d-flex flex-wrap items-center justify-content-between gap-3">
+        <div class="editor-card form-actions-bar mt-4">
             <a href="{% url 'painel_admin' %}#tutoriais" class="btn btn-outline-secondary rounded-xl px-4">Cancelar</a>
-            <div class="d-flex flex-wrap gap-2">
+            <div>
                 <button type="submit" name="continuar_editando" value="1" class="btn btn-outline-primary rounded-xl px-4 font-semibold text-sm">
                     Salvar e Continuar Editando
                 </button>
@@ -1067,6 +1160,13 @@ function aplicarJsonBruto() {
 
 document.getElementById("formTutorialModulo").addEventListener("submit", function () {
     sincronizarEstadoParaInputs();
+});
+
+// No celular, mantém a aba ativa visível na barra de abas rolável
+document.querySelectorAll('#editorTabs button[data-bs-toggle="tab"]').forEach(function (btn) {
+    btn.addEventListener('shown.bs.tab', function (ev) {
+        ev.target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
 });
 
 carregarCamposCenaInicial();

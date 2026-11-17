@@ -110,6 +110,59 @@
     .admin-tabs-scroll::-webkit-scrollbar { display: none; }
     .admin-tabs-scroll .nav-link { padding: 0.6rem 0.85rem; font-size: 0.85rem; scroll-snap-align: center; }
 
+    /* Drag & Drop na tabela de Tutoriais */
+    .tut-modulo-row {
+        cursor: grab;
+        transition: background-color .12s ease, opacity .12s ease;
+    }
+    .tut-modulo-row:active { cursor: grabbing; }
+    .tut-drag-handle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 28px;
+        margin-right: 4px;
+        border-radius: 6px;
+        color: #94a3b8;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        vertical-align: middle;
+        transition: color .15s, background-color .15s;
+    }
+    .tut-modulo-row:hover .tut-drag-handle {
+        color: #1e3a8a;
+        background-color: #eff6ff;
+    }
+    .tut-modulo-row.tut-row-dragging {
+        opacity: 0.45;
+        background-color: #eff6ff !important;
+    }
+    .tut-modulo-row.tut-drop-before > td {
+        box-shadow: inset 0 3px 0 0 #1d4ed8 !important;
+    }
+    .tut-modulo-row.tut-drop-after > td {
+        box-shadow: inset 0 -3px 0 0 #1d4ed8 !important;
+    }
+
+    /* Tutoriais: telas pequenas e médias */
+    .tut-modulo-info { min-width: 0; }
+    .tut-acoes { display: inline-flex; align-items: center; gap: 4px; }
+    .tut-acoes > form { margin: 0; }
+    .tut-estrutura { line-height: 1.5; }
+    @media (min-width: 640px) and (max-width: 1023.98px) {
+        .tbl-tutoriais .text-truncate { max-width: 220px !important; }
+        .tbl-tutoriais .tut-acoes { flex-wrap: wrap; max-width: 150px; justify-content: flex-end; }
+        .tbl-tutoriais td.text-end { white-space: normal !important; }
+    }
+    @media (max-width: 479.98px) {
+        .tbl-tutoriais .tut-acoes { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 480px) and (max-width: 639.98px) {
+        .tbl-tutoriais .tut-acoes { grid-template-columns: repeat(7, 1fr) !important; }
+    }
+
     @media (max-width: 639.98px) {
         .hide-xs { display: none !important; }
 
@@ -207,15 +260,50 @@
         .tbl-tipos > tbody > tr > td:nth-child(3) { grid-column: 2; margin-top: 0; padding-top: 7px; border-top: 0; }
         .tbl-tipos > tbody > tr.empty-row { display: block; }
 
-        .tbl-tutoriais > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
-        .tbl-tutoriais > tbody > tr > td { grid-column: 1 / -1; }
-        .tbl-tutoriais > tbody > tr > td:nth-child(2),
-        .tbl-tutoriais > tbody > tr > td:nth-child(5) {
-            grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
+        /* ---- Tutoriais (mobile): card por módulo ----
+           Linha 1: ordem + status | Linha 2: módulo | 3: categoria | 4: estrutura | 5: ações */
+        .tbl-tutoriais > tbody > tr {
+            display: grid; grid-template-columns: 1fr auto; column-gap: 12px;
+            padding: 12px 14px; background: #fff; border-color: #e5e7eb;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
         }
-        .tbl-tutoriais > tbody > tr > td:nth-child(2) { grid-column: 1; justify-content: flex-start; text-align: left; }
+        .tbl-tutoriais > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(1),
+        .tbl-tutoriais > tbody > tr > td:nth-child(5) {
+            grid-row: 1; align-items: center; padding: 0 0 10px; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb;
+        }
+        .tbl-tutoriais > tbody > tr > td:nth-child(1) { grid-column: 1; justify-content: flex-start; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(1)::before { display: none; }
         .tbl-tutoriais > tbody > tr > td:nth-child(5) { grid-column: 2; justify-content: flex-end; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(2) { grid-row: 2; justify-content: flex-start; text-align: left; padding: 8px 0; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(3) { grid-row: 3; align-items: center; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(4) { grid-row: 4; align-items: center; white-space: normal !important; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(6) {
+            grid-row: 5; display: block; text-align: left;
+            margin-top: 8px; padding-top: 12px; border-top: 1px solid #e5e7eb;
+        }
+        .tbl-tutoriais .tut-modulo-info { flex: 1 1 auto; min-width: 0; }
+        .tbl-tutoriais .tut-modulo-info .text-truncate {
+            max-width: none !important; white-space: normal; overflow: visible; text-overflow: clip;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .tbl-tutoriais .tut-acoes {
+            display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%;
+        }
+        .tbl-tutoriais .tut-acoes > form { display: block; margin: 0; }
+        .tbl-tutoriais .tut-acoes .btn-icon-sq { width: 100% !important; height: 42px !important; }
+        .tbl-tutoriais .tut-drag-handle { width: 34px; height: 34px; margin-right: 6px; background: #f1f5f9; border-radius: 8px; }
+        .tbl-tutoriais > tbody > tr.tut-drop-before { box-shadow: 0 -3px 0 0 #1d4ed8; }
+        .tbl-tutoriais > tbody > tr.tut-drop-after { box-shadow: 0 3px 0 0 #1d4ed8; }
         .tbl-tutoriais > tbody > tr.empty-row { display: block; }
+
+        /* Cabeçalhos e dicas da seção Tutoriais */
+        .tut-head { flex-wrap: wrap !important; }
+        .tut-head > div { flex: 1 1 100%; }
+        .tut-head > .btn-primary-gte { flex: 1 1 100%; min-height: 44px; }
+        .tut-cat-head > .btn-primary-gte { min-height: 40px; }
+        .tut-hint-row { flex-direction: column; align-items: flex-start !important; }
+        .tut-hint-row .tut-hint { font-size: .75rem; }
 
         #texto-prompt { word-break: break-word !important; max-height: 240px; overflow-y: auto; }
         .modal-footer { flex-wrap: wrap; }
@@ -725,13 +813,13 @@
     <!-- ABA 6: TUTORIAIS -->
     <div class="tab-pane fade" id="tutoriais" role="tabpanel">
         <div class="admin-card mb-3">
-            <div class="admin-head flex items-center justify-between mb-2">
-                <div>
+            <div class="admin-head admin-head-wrap tut-head flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div style="min-width: 0;">
                     <h5 class="font-bold mb-1 text-base">
                         <i class="bi bi-journal-bookmark text-primary me-2"></i>Gestão de Tutoriais e Simulador
                     </h5>
                     <p class="text-gray-500 text-xs mb-0">
-                        Crie, edite, reordene ou oculte módulos do Guia Prático e seus cenários interativos sem mexer em código.
+                        Arraste as linhas para reordenar rapidamente, ou crie, edite e oculte módulos sem mexer em código.
                     </p>
                 </div>
                 <a href="{% url 'tutorial_criar' %}" class="btn-primary-gte text-sm">
@@ -758,11 +846,18 @@
             <div class="tab-content" id="subtabsTutoriaisContent">
                 <!-- SUB-ABA 1: MÓDULOS -->
                 <div class="tab-pane fade show active" id="subtab-modulos" role="tabpanel">
+                    <div class="tut-hint-row d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <span class="tut-hint text-xs text-muted">
+                            <i class="bi bi-grip-vertical me-1"></i>Arraste pelo ícone <strong class="text-dark">⋮⋮</strong> ou pela linha para mudar a ordem.
+                        </span>
+                        <span id="tut_ordem_status" class="badge bg-success-subtle text-success border border-success-subtle" style="display: none;"></span>
+                    </div>
+
                     <div class="overflow-x-auto">
                         <table class="table table-hover align-middle mb-0 min-w-[680px] table-mobile tbl-tutoriais">
                             <thead class="table-light">
                                 <tr>
-                                    <th style="width: 75px;">Ordem</th>
+                                    <th style="width: 95px;">Ordem</th>
                                     <th>Módulo</th>
                                     <th>Categoria</th>
                                     <th>Estrutura</th>
@@ -770,19 +865,25 @@
                                     <th class="text-end text-nowrap">Ações</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="tbody_modulos_tutoriais"
+                                   data-url="{% url 'gerenciar_tutoriais_admin' %}"
+                                   data-csrf="{{ csrf_token }}">
                                 {% for item in tutoriais_admin %}
                                 {% with mod=item.obj %}
-                                <tr class="{% if not mod.ativo %}opacity-60{% endif %}">
+                                <tr class="tut-modulo-row {% if not mod.ativo %}opacity-60{% endif %}"
+                                    draggable="true"
+                                    data-modulo-id="{{ mod.pk }}"
+                                    data-ativo="{% if mod.ativo %}1{% else %}0{% endif %}">
                                     <td data-label="Ordem" class="fw-bold text-muted text-nowrap">
-                                        #{{ mod.numero|stringformat:"02d" }}
+                                        <span class="tut-drag-handle" title="Arraste para reordenar"><i class="bi bi-grip-vertical"></i></span>
+                                        <span class="tut-ordem-num">#{{ mod.numero|stringformat:"02d" }}</span>
                                     </td>
                                     <td>
-                                        <div class="d-flex align-items-center gap-2.5">
-                                            <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-blue-50 text-blue-900 flex-shrink-0" style="width: 36px; height: 36px;">
+                                        <div class="d-flex align-items-center gap-2.5" style="min-width: 0; width: 100%;">
+                                            <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-blue-50 text-blue-900 flex-shrink-0" style="width: 40px; height: 40px;">
                                                 <i class="bi {{ mod.icone }}"></i>
                                             </span>
-                                            <div style="min-width: 0;">
+                                            <div class="tut-modulo-info">
                                                 <div class="fw-bold text-dark text-sm">{{ mod.titulo }}</div>
                                                 <div class="text-muted text-xs text-truncate" style="max-width: 340px;">{{ mod.subtitulo }}</div>
                                             </div>
@@ -793,7 +894,7 @@
                                             <i class="bi {{ mod.categoria.icone }} me-1"></i>{{ mod.categoria.nome }}
                                         </span>
                                     </td>
-                                    <td data-label="Estrutura" class="text-xs text-muted text-nowrap">
+                                    <td data-label="Estrutura" class="tut-estrutura text-xs text-muted text-nowrap">
                                         <span class="me-2" title="Passos no Guia"><i class="bi bi-book text-primary"></i> {{ item.qtd_passos }} passos</span>
                                         <span title="Etapas no Simulador"><i class="bi bi-controller text-success"></i> {{ item.qtd_etapas }} etapas</span>
                                         <div class="mt-0.5"><i class="bi bi-clock"></i> {{ mod.tempo_estimado }}</div>
@@ -806,7 +907,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-end text-nowrap">
-                                        <div class="d-inline-flex align-items-center gap-1">
+                                        <div class="tut-acoes">
                                             <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="m-0">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="acao" value="subir">
@@ -865,7 +966,7 @@
 
                 <!-- SUB-ABA 2: CATEGORIAS -->
                 <div class="tab-pane fade" id="subtab-categorias-tut" role="tabpanel">
-                    <div class="admin-head flex items-center justify-between mb-2">
+                    <div class="admin-head admin-head-wrap tut-cat-head flex flex-wrap items-center justify-between gap-2 mb-2">
                         <h6 class="font-bold mb-0 text-sm">Categorias de Filtro dos Tutoriais</h6>
                         <button type="button" class="btn-primary-gte text-sm" onclick="novaCategoriaTutorial()">
                             <i class="bi bi-plus-lg"></i> Nova Categoria
@@ -1582,5 +1683,246 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             console.error('Erro ao copiar prompt: ', err);
         });
     }
+
+    // =========================================================================
+    // REORDENAÇÃO FLUIDA DE TUTORIAIS (DRAG & DROP + SETAS INSTANTÂNEAS)
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+        const tbody = document.getElementById('tbody_modulos_tutoriais');
+        const statusEl = document.getElementById('tut_ordem_status');
+        if (!tbody) return;
+
+        const actionUrl = tbody.dataset.url;
+        const csrfToken = tbody.dataset.csrf;
+        let timerSalvar = null;
+        let timerOcultarStatus = null;
+        let draggedRow = null;
+        let dropTargetRow = null;
+        let dropAfter = false;
+
+        function obterLinhas() {
+            return Array.from(tbody.querySelectorAll('tr.tut-modulo-row'));
+        }
+
+        function mostrarStatus(texto, salvando) {
+            if (!statusEl) return;
+            clearTimeout(timerOcultarStatus);
+            statusEl.textContent = texto;
+            statusEl.className = salvando
+                ? 'badge bg-light text-secondary border'
+                : 'badge bg-success-subtle text-success border border-success-subtle';
+            statusEl.style.display = 'inline-block';
+            if (!salvando) {
+                timerOcultarStatus = setTimeout(function () {
+                    statusEl.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        function manterAtivosAntesDeOcultos() {
+            const linhas = obterLinhas();
+            const ativas = linhas.filter(tr => tr.dataset.ativo === '1');
+            const ocultas = linhas.filter(tr => tr.dataset.ativo !== '1');
+            ativas.concat(ocultas).forEach(tr => tbody.appendChild(tr));
+        }
+
+        function atualizarVisualOrdem() {
+            manterAtivosAntesDeOcultos();
+            const linhas = obterLinhas();
+            linhas.forEach(function (tr, idx) {
+                const numEl = tr.querySelector('.tut-ordem-num');
+                if (numEl) {
+                    numEl.textContent = '#' + String(idx + 1).padStart(2, '0');
+                }
+                const btnSubir = tr.querySelector('input[name="acao"][value="subir"]')?.closest('form')?.querySelector('button');
+                const btnDescer = tr.querySelector('input[name="acao"][value="descer"]')?.closest('form')?.querySelector('button');
+                if (btnSubir) btnSubir.disabled = (idx === 0);
+                if (btnDescer) btnDescer.disabled = (idx === linhas.length - 1);
+            });
+        }
+
+        function enviarOrdemServidor() {
+            const ids = obterLinhas().map(tr => tr.dataset.moduloId);
+            const body = new URLSearchParams();
+            body.append('acao', 'reordenar');
+            body.append('ordem_ids', ids.join(','));
+
+            mostrarStatus('Salvando ordem...', true);
+
+            fetch(actionUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: body.toString(),
+            })
+            .then(function (resp) {
+                if (resp.ok) mostrarStatus('Ordem salva', false);
+            })
+            .catch(function (err) {
+                console.error('Erro ao salvar ordem dos tutoriais:', err);
+            });
+        }
+
+        function agendarSalvamento(imediato) {
+            clearTimeout(timerSalvar);
+            if (imediato) {
+                enviarOrdemServidor();
+            } else {
+                timerSalvar = setTimeout(enviarOrdemServidor, 400);
+            }
+        }
+
+        function limparIndicadoresDrop() {
+            obterLinhas().forEach(tr => tr.classList.remove('tut-drop-before', 'tut-drop-after'));
+            dropTargetRow = null;
+        }
+
+        // 1. Cliques nas setas (subir / descer) sem recarregar a página
+        tbody.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || !form.matches('form')) return;
+            const acao = form.querySelector('input[name="acao"]')?.value;
+            if (acao !== 'subir' && acao !== 'descer') return;
+
+            const tr = form.closest('tr.tut-modulo-row');
+            if (!tr) return;
+
+            e.preventDefault();
+            const linhas = obterLinhas();
+            const pos = linhas.indexOf(tr);
+            if (pos === -1) return;
+
+            if (acao === 'subir' && pos > 0) {
+                tbody.insertBefore(tr, linhas[pos - 1]);
+            } else if (acao === 'descer' && pos < linhas.length - 1) {
+                tbody.insertBefore(linhas[pos + 1], tr);
+            } else {
+                return;
+            }
+
+            atualizarVisualOrdem();
+            agendarSalvamento(false);
+        });
+
+        // 2. Drag & Drop no Desktop
+        tbody.addEventListener('dragstart', function (e) {
+            const tr = e.target.closest('tr.tut-modulo-row');
+            if (!tr) return;
+            draggedRow = tr;
+            tr.classList.add('tut-row-dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', tr.dataset.moduloId || '');
+            }
+        });
+
+        tbody.addEventListener('dragover', function (e) {
+            if (!draggedRow) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+            const alvo = e.target.closest('tr.tut-modulo-row');
+            if (!alvo || alvo === draggedRow) {
+                limparIndicadoresDrop();
+                return;
+            }
+
+            const rect = alvo.getBoundingClientRect();
+            const depois = e.clientY > (rect.top + rect.height / 2);
+
+            if (alvo !== dropTargetRow || depois !== dropAfter) {
+                limparIndicadoresDrop();
+                dropTargetRow = alvo;
+                dropAfter = depois;
+                alvo.classList.add(depois ? 'tut-drop-after' : 'tut-drop-before');
+            }
+        });
+
+        tbody.addEventListener('dragleave', function (e) {
+            if (!tbody.contains(e.relatedTarget)) {
+                limparIndicadoresDrop();
+            }
+        });
+
+        tbody.addEventListener('drop', function (e) {
+            if (!draggedRow) return;
+            e.preventDefault();
+
+            if (dropTargetRow && dropTargetRow !== draggedRow) {
+                if (dropAfter) {
+                    tbody.insertBefore(draggedRow, dropTargetRow.nextSibling);
+                } else {
+                    tbody.insertBefore(draggedRow, dropTargetRow);
+                }
+                atualizarVisualOrdem();
+                agendarSalvamento(true);
+            }
+
+            draggedRow.classList.remove('tut-row-dragging');
+            draggedRow = null;
+            limparIndicadoresDrop();
+        });
+
+        tbody.addEventListener('dragend', function () {
+            if (draggedRow) {
+                draggedRow.classList.remove('tut-row-dragging');
+                draggedRow = null;
+            }
+            limparIndicadoresDrop();
+        });
+
+        // 3. Touch Drag & Drop no Celular (pelo ícone ⋮⋮)
+        let touchRow = null;
+
+        tbody.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'touch') return;
+            const handle = e.target.closest('.tut-drag-handle');
+            if (!handle) return;
+
+            touchRow = handle.closest('tr.tut-modulo-row');
+            if (!touchRow) return;
+
+            touchRow.classList.add('tut-row-dragging');
+            handle.setPointerCapture(e.pointerId);
+        });
+
+        tbody.addEventListener('pointermove', function (e) {
+            if (!touchRow) return;
+            const linhas = obterLinhas().filter(tr => tr !== touchRow);
+            limparIndicadoresDrop();
+
+            for (const alvo of linhas) {
+                const rect = alvo.getBoundingClientRect();
+                if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                    dropTargetRow = alvo;
+                    dropAfter = e.clientY > (rect.top + rect.height / 2);
+                    alvo.classList.add(dropAfter ? 'tut-drop-after' : 'tut-drop-before');
+                    break;
+                }
+            }
+        });
+
+        function finalizarTouchDrag() {
+            if (!touchRow) return;
+            if (dropTargetRow && dropTargetRow !== touchRow) {
+                if (dropAfter) {
+                    tbody.insertBefore(touchRow, dropTargetRow.nextSibling);
+                } else {
+                    tbody.insertBefore(touchRow, dropTargetRow);
+                }
+                atualizarVisualOrdem();
+                agendarSalvamento(true);
+            }
+            touchRow.classList.remove('tut-row-dragging');
+            touchRow = null;
+            limparIndicadoresDrop();
+        }
+
+        tbody.addEventListener('pointerup', finalizarTouchDrag);
+        tbody.addEventListener('pointercancel', finalizarTouchDrag);
+    });
 </script>
 {% endblock %}

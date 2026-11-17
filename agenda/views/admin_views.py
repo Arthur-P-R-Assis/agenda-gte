@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch, Max
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
@@ -334,14 +334,22 @@ def painel_admin(request):
 # GESTÃO DE TUTORIAIS NO PAINEL ADMIN
 # ==============================================================================
 
-def _reordenar_tutoriais_ativos_primeiro():
+def _reordenar_tutoriais_ativos_primeiro(modulos_ordenados=None):
     """Mantém os módulos ativos numerados em sequência (1, 2, 3...) e os ocultos ao final."""
-    ativos = list(TutorialModulo.objects.filter(ativo=True).order_by("numero", "id"))
-    ocultos = list(TutorialModulo.objects.filter(ativo=False).order_by("numero", "id"))
+    if modulos_ordenados is None:
+        ativos = list(TutorialModulo.objects.filter(ativo=True).order_by("numero", "id"))
+        ocultos = list(TutorialModulo.objects.filter(ativo=False).order_by("numero", "id"))
+    else:
+        ativos = [m for m in modulos_ordenados if m.ativo]
+        ocultos = [m for m in modulos_ordenados if not m.ativo]
+
+    alterados = []
     for pos, m in enumerate(ativos + ocultos, start=1):
         if m.numero != pos:
             m.numero = pos
-            m.save(update_fields=["numero"])
+            alterados.append(m)
+    if alterados:
+        TutorialModulo.objects.bulk_update(alterados, ["numero"])
 
 
 def _gerar_slug_unico_tutorial(base_texto, instance_pk=None):
@@ -569,11 +577,36 @@ def tutorial_editar(request, pk):
 @require_POST
 @transaction.atomic
 def gerenciar_tutoriais_admin(request):
-    garantir_tutoriais_iniciais()
     acao = request.POST.get("acao")
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     url_destino = f"{reverse('painel_admin')}#tutoriais"
 
-    if acao in ("subir", "descer"):
+    if acao not in ("subir", "descer", "reordenar"):
+        garantir_tutoriais_iniciais()
+
+    if acao == "reordenar":
+        raw_ids = (request.POST.get("ordem_ids") or "").strip()
+        try:
+            ids = (
+                [int(x) for x in json.loads(raw_ids)]
+                if raw_ids.startswith("[")
+                else [int(x) for x in raw_ids.split(",") if x.strip().isdigit()]
+            )
+        except (ValueError, TypeError):
+            ids = []
+
+        if ids:
+            mapa = {m.pk: m for m in TutorialModulo.objects.all()}
+            ordenados = [mapa[pk] for pk in ids if pk in mapa]
+            vistos = set(ids)
+            restantes = [m for m in TutorialModulo.objects.order_by("numero", "id") if m.pk not in vistos]
+            _reordenar_tutoriais_ativos_primeiro(ordenados + restantes)
+
+        if is_ajax:
+            return JsonResponse({"ok": True})
+        messages.success(request, "Ordem dos módulos atualizada.")
+
+    elif acao in ("subir", "descer"):
         modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
         todos = list(TutorialModulo.objects.order_by("numero", "id"))
         idx = next((i for i, m in enumerate(todos) if m.pk == modulo.pk), None)
@@ -581,11 +614,11 @@ def gerenciar_tutoriais_admin(request):
             alvo_idx = idx - 1 if acao == "subir" else idx + 1
             if 0 <= alvo_idx < len(todos):
                 todos[idx], todos[alvo_idx] = todos[alvo_idx], todos[idx]
-                for pos, m in enumerate(todos, start=1):
-                    if m.numero != pos:
-                        m.numero = pos
-                        m.save(update_fields=["numero"])
-                messages.success(request, "Ordem dos módulos atualizada.")
+                _reordenar_tutoriais_ativos_primeiro(todos)
+                if not is_ajax:
+                    messages.success(request, "Ordem dos módulos atualizada.")
+        if is_ajax:
+            return JsonResponse({"ok": True})
 
     elif acao == "alternar":
         modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
