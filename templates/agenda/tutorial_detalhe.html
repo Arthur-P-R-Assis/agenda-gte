@@ -75,7 +75,8 @@
             {% if tutorial_anterior %}
             <a href="{% url 'tutorial_detalhe' tutorial_anterior.slug %}"
                class="inline-flex items-center justify-center gap-1.5 min-w-[42px] min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-white border border-solid border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 hover:text-blue-900 hover:border-blue-300 transition"
-               title="{{ tutorial_anterior.titulo }}" aria-label="Módulo anterior: {{ tutorial_anterior.titulo }}">
+               title="Módulo {{ tutorial_anterior.numero|stringformat:'02d' }}: {{ tutorial_anterior.titulo }}"
+               aria-label="Módulo anterior: {{ tutorial_anterior.titulo }}">
                 <i class="bi bi-chevron-left"></i>
                 <span class="hidden sm:inline">Anterior</span>
             </a>
@@ -83,7 +84,8 @@
             {% if tutorial_proximo %}
             <a href="{% url 'tutorial_detalhe' tutorial_proximo.slug %}"
                class="inline-flex items-center justify-center gap-1.5 min-w-[42px] min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-white border border-solid border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 hover:text-blue-900 hover:border-blue-300 transition"
-               title="{{ tutorial_proximo.titulo }}" aria-label="Próximo módulo: {{ tutorial_proximo.titulo }}">
+               title="Módulo {{ tutorial_proximo.numero|stringformat:'02d' }}: {{ tutorial_proximo.titulo }}"
+               aria-label="Próximo módulo: {{ tutorial_proximo.titulo }}">
                 <span class="hidden sm:inline">Próximo</span>
                 <i class="bi bi-chevron-right"></i>
             </a>
@@ -98,9 +100,16 @@
                 <i class="bi {{ tutorial.icone }}"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-[13px] font-medium text-gray-500 mb-1">
-                    Módulo {{ tutorial.numero|stringformat:"02d" }}
-                </p>
+                <div class="flex items-center gap-2 mb-1">
+                    <p class="text-xs sm:text-[13px] font-medium text-gray-500 m-0">
+                        Módulo {{ tutorial.numero|stringformat:"02d" }}
+                    </p>
+                    {% if tutorial_oculto %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-solid border-amber-200">
+                        <i class="bi bi-eye-slash"></i> Módulo oculto (pré-visualização)
+                    </span>
+                    {% endif %}
+                </div>
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-tight tp-balance">
                     {{ tutorial.titulo }}
                 </h1>

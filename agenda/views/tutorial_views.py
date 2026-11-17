@@ -35,8 +35,9 @@ def lista_tutoriais(request):
 
     tutoriais = []
     concluidos_count = 0
-    for mod in modulos_qs:
+    for idx, mod in enumerate(modulos_qs, start=1):
         tut = mod.to_dict()
+        tut["numero"] = idx
         prog = progresso_map.get(mod.slug)
         if prog:
             concluidos_count += 1
@@ -67,6 +68,7 @@ def detalhe_tutorial(request, slug):
 
     modulos = list(TutorialModulo.objects.select_related("categoria").filter(ativo=True))
     idx_atual = next((i for i, m in enumerate(modulos) if m.slug == slug), None)
+    tutorial_oculto = False
 
     if idx_atual is None:
         if e_administrador(request.user):
@@ -74,16 +76,26 @@ def detalhe_tutorial(request, slug):
                 TutorialModulo.objects.select_related("categoria"), slug=slug
             )
             tutorial = mod_oculto.to_dict()
+            tutorial_oculto = True
             tutorial_anterior = None
             tutorial_proximo = None
         else:
             raise Http404("Módulo de tutorial não encontrado.")
     else:
         tutorial = modulos[idx_atual].to_dict()
-        tutorial_anterior = modulos[idx_atual - 1].to_dict() if idx_atual > 0 else None
-        tutorial_proximo = (
-            modulos[idx_atual + 1].to_dict() if idx_atual + 1 < len(modulos) else None
-        )
+        tutorial["numero"] = idx_atual + 1
+
+        if idx_atual > 0:
+            tutorial_anterior = modulos[idx_atual - 1].to_dict()
+            tutorial_anterior["numero"] = idx_atual
+        else:
+            tutorial_anterior = None
+
+        if idx_atual + 1 < len(modulos):
+            tutorial_proximo = modulos[idx_atual + 1].to_dict()
+            tutorial_proximo["numero"] = idx_atual + 2
+        else:
+            tutorial_proximo = None
 
     progresso = ProgressoTutorial.objects.filter(
         usuario=request.user,
@@ -93,6 +105,7 @@ def detalhe_tutorial(request, slug):
     context = {
         "pagina_atual": "tutoriais",
         "tutorial": tutorial,
+        "tutorial_oculto": tutorial_oculto,
         "progresso": progresso,
         "tutorial_anterior": tutorial_anterior,
         "tutorial_proximo": tutorial_proximo,

@@ -334,6 +334,16 @@ def painel_admin(request):
 # GESTÃO DE TUTORIAIS NO PAINEL ADMIN
 # ==============================================================================
 
+def _reordenar_tutoriais_ativos_primeiro():
+    """Mantém os módulos ativos numerados em sequência (1, 2, 3...) e os ocultos ao final."""
+    ativos = list(TutorialModulo.objects.filter(ativo=True).order_by("numero", "id"))
+    ocultos = list(TutorialModulo.objects.filter(ativo=False).order_by("numero", "id"))
+    for pos, m in enumerate(ativos + ocultos, start=1):
+        if m.numero != pos:
+            m.numero = pos
+            m.save(update_fields=["numero"])
+
+
 def _gerar_slug_unico_tutorial(base_texto, instance_pk=None):
     base = slugify(base_texto) or "modulo"
     slug = base
@@ -446,6 +456,8 @@ def _processar_post_tutorial(request, modulo=None):
             f"Editou o módulo de tutorial '{modulo.titulo}'",
         )
 
+    _reordenar_tutoriais_ativos_primeiro()
+    modulo.refresh_from_db(fields=["numero"])
     return modulo
 
 
@@ -464,7 +476,7 @@ def tutorial_criar(request):
         )
         categorias = CategoriaTutorial.objects.all()
 
-    proximo_num = (TutorialModulo.objects.aggregate(Max("numero"))["numero__max"] or 0) + 1
+    proximo_num = TutorialModulo.objects.filter(ativo=True).count() + 1
 
     guia_inicial = {
         "objetivo": "",
@@ -579,6 +591,7 @@ def gerenciar_tutoriais_admin(request):
         modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
         modulo.ativo = not modulo.ativo
         modulo.save(update_fields=["ativo"])
+        _reordenar_tutoriais_ativos_primeiro()
         estado = "exibido" if modulo.ativo else "ocultado"
         messages.success(request, f'Módulo "{modulo.titulo}" {estado}.')
         registrar_log(
@@ -607,6 +620,7 @@ def gerenciar_tutoriais_admin(request):
             simulador=json.loads(json.dumps(orig.simulador or {})),
             ativo=False,
         )
+        _reordenar_tutoriais_ativos_primeiro()
         messages.success(request, f'Cópia criada como "{copia.titulo}" (oculta até você revisar).')
         registrar_log(
             request.user,
@@ -619,10 +633,7 @@ def gerenciar_tutoriais_admin(request):
         modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
         titulo = modulo.titulo
         modulo.delete()
-        for pos, m in enumerate(TutorialModulo.objects.order_by("numero", "id"), start=1):
-            if m.numero != pos:
-                m.numero = pos
-                m.save(update_fields=["numero"])
+        _reordenar_tutoriais_ativos_primeiro()
         messages.success(request, f'Módulo "{titulo}" excluído.')
         registrar_log(
             request.user,

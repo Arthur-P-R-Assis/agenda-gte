@@ -41,7 +41,7 @@ npm run build:css
 ### Enviar Github ### 
 
 git add .
-git commit -m "fix:bugs de responsividade"
+git commit -m "Editor de módulos"
 git push
 
 SECRET_KEY=l%=ml$zkeeo$ppj!*4el0ks@q2ev@y^7q9d#n=5q8(^-8+0w+g
