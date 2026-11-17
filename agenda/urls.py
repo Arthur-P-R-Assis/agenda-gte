@@ -17,6 +17,9 @@ from .views.admin_views import (
     gerenciar_atribuicoes,
     gerar_relatorio_excel,
     exportar_backup_json,
+    tutorial_criar,
+    tutorial_editar,
+    gerenciar_tutoriais_admin,
 )
 from .views.assessoramento_views import (
     assessoramento,
@@ -92,6 +95,9 @@ urlpatterns = [
     path("painel-admin/funcionario/adicionar/", adicionar_funcionario, name="adicionar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/editar/", editar_funcionario, name="editar_funcionario"),
     path("painel-admin/funcionario/<int:pk>/excluir/", excluir_funcionario, name="excluir_funcionario"),
+    path("painel-admin/tutoriais/novo/", tutorial_criar, name="tutorial_criar"),
+    path("painel-admin/tutoriais/<int:pk>/editar/", tutorial_editar, name="tutorial_editar"),
+    path("painel-admin/tutoriais/acao/", gerenciar_tutoriais_admin, name="gerenciar_tutoriais_admin"),
 
     # Tipos de Atividade
     path("painel-admin/tipo-atividade/adicionar/", adicionar_tipo_atividade, name="adicionar_tipo_atividade"),

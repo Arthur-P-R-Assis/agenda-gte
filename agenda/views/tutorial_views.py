@@ -3,22 +3,30 @@ import json
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
-from ..models import ProgressoTutorial
-from ..tutoriais_data import (
-    CATEGORIAS_TUTORIAIS,
-    get_navegacao_tutorial,
-    get_todos_tutoriais,
-    get_tutorial_por_slug,
+from ..models import (
+    CategoriaTutorial,
+    ProgressoTutorial,
+    TutorialModulo,
+    garantir_tutoriais_iniciais,
 )
+from ..utils import e_administrador
 
 
 @login_required(login_url="login")
 def lista_tutoriais(request):
     """Renderiza a central de tutoriais com o progresso salvo na conta do usuário."""
-    tutoriais_base = get_todos_tutoriais()
+    garantir_tutoriais_iniciais()
+
+    modulos_qs = TutorialModulo.objects.select_related("categoria").filter(ativo=True)
+    categorias_db = CategoriaTutorial.objects.all()
+
+    categorias = [{"slug": "todas", "nome": "Todas as Rotinas", "icone": "bi-grid"}]
+    for c in categorias_db:
+        categorias.append({"slug": c.nome, "nome": c.nome, "icone": c.icone})
+
     progressos_qs = ProgressoTutorial.objects.filter(
         usuario=request.user,
         concluido=True,
@@ -27,14 +35,15 @@ def lista_tutoriais(request):
 
     tutoriais = []
     concluidos_count = 0
-    for tut in tutoriais_base:
-        prog = progresso_map.get(tut["slug"])
+    for mod in modulos_qs:
+        tut = mod.to_dict()
+        prog = progresso_map.get(mod.slug)
         if prog:
             concluidos_count += 1
         tutoriais.append({**tut, "progresso": prog})
 
     total_tutoriais = len(tutoriais)
-    total_etapas = sum(len(t["simulador"]["etapas"]) for t in tutoriais)
+    total_etapas = sum(len(t["simulador"].get("etapas", [])) for t in tutoriais)
     percentual_geral = (
         round((concluidos_count / total_tutoriais) * 100) if total_tutoriais > 0 else 0
     )
@@ -42,7 +51,7 @@ def lista_tutoriais(request):
     context = {
         "pagina_atual": "tutoriais",
         "tutoriais": tutoriais,
-        "categorias": CATEGORIAS_TUTORIAIS,
+        "categorias": categorias,
         "total_tutoriais": total_tutoriais,
         "total_etapas": total_etapas,
         "concluidos_count": concluidos_count,
@@ -54,11 +63,28 @@ def lista_tutoriais(request):
 @login_required(login_url="login")
 def detalhe_tutorial(request, slug):
     """Renderiza o simulador interativo (Aba 1) e o guia passo a passo (Aba 2)."""
-    tutorial = get_tutorial_por_slug(slug)
-    if not tutorial:
-        raise Http404("Módulo de tutorial não encontrado.")
+    garantir_tutoriais_iniciais()
 
-    tutorial_anterior, tutorial_proximo = get_navegacao_tutorial(slug)
+    modulos = list(TutorialModulo.objects.select_related("categoria").filter(ativo=True))
+    idx_atual = next((i for i, m in enumerate(modulos) if m.slug == slug), None)
+
+    if idx_atual is None:
+        if e_administrador(request.user):
+            mod_oculto = get_object_or_404(
+                TutorialModulo.objects.select_related("categoria"), slug=slug
+            )
+            tutorial = mod_oculto.to_dict()
+            tutorial_anterior = None
+            tutorial_proximo = None
+        else:
+            raise Http404("Módulo de tutorial não encontrado.")
+    else:
+        tutorial = modulos[idx_atual].to_dict()
+        tutorial_anterior = modulos[idx_atual - 1].to_dict() if idx_atual > 0 else None
+        tutorial_proximo = (
+            modulos[idx_atual + 1].to_dict() if idx_atual + 1 < len(modulos) else None
+        )
+
     progresso = ProgressoTutorial.objects.filter(
         usuario=request.user,
         tutorial_slug=slug,
@@ -70,8 +96,8 @@ def detalhe_tutorial(request, slug):
         "progresso": progresso,
         "tutorial_anterior": tutorial_anterior,
         "tutorial_proximo": tutorial_proximo,
-        "total_etapas_simulador": len(tutorial["simulador"]["etapas"]),
-        "total_passos_guia": len(tutorial["guia"]["passos"]),
+        "total_etapas_simulador": len(tutorial["simulador"].get("etapas", [])),
+        "total_passos_guia": len(tutorial["guia"].get("passos", [])),
     }
     return render(request, "agenda/tutorial_detalhe.html", context)
 
@@ -80,8 +106,10 @@ def detalhe_tutorial(request, slug):
 @require_POST
 def salvar_progresso_tutorial(request, slug):
     """Salva ou atualiza no banco de dados a conclusão do simulador pelo usuário."""
-    tutorial = get_tutorial_por_slug(slug)
-    if not tutorial:
+    garantir_tutoriais_iniciais()
+
+    modulo = TutorialModulo.objects.filter(slug=slug).first()
+    if not modulo:
         return JsonResponse({"ok": False, "erro": "Tutorial não encontrado."}, status=404)
 
     try:
@@ -89,7 +117,7 @@ def salvar_progresso_tutorial(request, slug):
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({"ok": False, "erro": "JSON inválido."}, status=400)
 
-    total_etapas = len(tutorial["simulador"]["etapas"])
+    total_etapas = len((modulo.simulador or {}).get("etapas", []))
     try:
         acertos = int(payload.get("acertos", 0))
     except (TypeError, ValueError):

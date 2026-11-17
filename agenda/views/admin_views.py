@@ -1,3 +1,4 @@
+import json
 import logging
 import unicodedata
 from io import StringIO
@@ -6,15 +7,27 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch
+from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch, Max
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.text import slugify
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from agenda.assessoramento import garantir_opcoes_padrao
 from agenda.forms import TipoAtividadeForm
-from agenda.models import Atividade, TipoAtividade, LogSistema, OpcaoAssessoramento, RespostaAssessoramento
+from agenda.models import (
+    Atividade,
+    TipoAtividade,
+    LogSistema,
+    OpcaoAssessoramento,
+    RespostaAssessoramento,
+    CategoriaTutorial,
+    TutorialModulo,
+    ProgressoTutorial,
+    garantir_tutoriais_iniciais,
+)
 from agenda.relatorios import dias_uteis, gerar_xlsx
 from agenda.utils import registrar_log, e_administrador, limites_mes, parse_mes
 from funcionarios.models import Funcionario, Atribuicao
@@ -173,7 +186,6 @@ def editar_atribuicao(request, pk):
             "Atribuições de Funcionário",
             f"Atualizou as atribuições/cargo de {funcionario.nome}"
         )
-        # Volta para o mapa já com a pessoa editada selecionada
         return redirect(f"{reverse('atribuicoes_equipe')}#pessoa-{funcionario.pk}")
 
     todas_atribuicoes = Atribuicao.objects.values_list("nome", flat=True).order_by("nome")
@@ -282,6 +294,17 @@ def painel_admin(request):
         .order_by("-data", "-criado_em")
     )
 
+    garantir_tutoriais_iniciais()
+    tutoriais_admin = [
+        {
+            "obj": mod,
+            "qtd_passos": len((mod.guia or {}).get("passos", [])),
+            "qtd_etapas": len((mod.simulador or {}).get("etapas", [])),
+        }
+        for mod in TutorialModulo.objects.select_related("categoria").order_by("numero", "id")
+    ]
+    categorias_tutoriais = list(CategoriaTutorial.objects.order_by("ordem", "id"))
+
     mensagens_assessoramento = [
         m for m in messages.get_messages(request)
         if "assessoramento" in (m.extra_tags or "").split()
@@ -300,9 +323,372 @@ def painel_admin(request):
         "respostas_assessoramento_mes": respostas_assessoramento_mes,
         "total_respostas_assessoramento": len(respostas_assessoramento_mes),
         "mensagens_assessoramento": mensagens_assessoramento,
+        "tutoriais_admin": tutoriais_admin,
+        "categorias_tutoriais": categorias_tutoriais,
         "pagina_atual": "painel_admin",
     }
     return render(request, "agenda/painel/painel_admin.html", contexto)
+
+
+# ==============================================================================
+# GESTÃO DE TUTORIAIS NO PAINEL ADMIN
+# ==============================================================================
+
+def _gerar_slug_unico_tutorial(base_texto, instance_pk=None):
+    base = slugify(base_texto) or "modulo"
+    slug = base
+    contador = 2
+    qs = TutorialModulo.objects.all()
+    if instance_pk:
+        qs = qs.exclude(pk=instance_pk)
+    while qs.filter(slug=slug).exists():
+        slug = f"{base}-{contador}"
+        contador += 1
+    return slug
+
+
+def _processar_post_tutorial(request, modulo=None):
+    titulo = (request.POST.get("titulo") or "").strip()
+    if not titulo:
+        raise ValueError("O título do módulo é obrigatório.")
+
+    slug_informado = (request.POST.get("slug") or "").strip()
+    slug = _gerar_slug_unico_tutorial(
+        slug_informado or titulo,
+        instance_pk=modulo.pk if modulo else None,
+    )
+
+    try:
+        numero = max(1, int(request.POST.get("numero") or 1))
+    except ValueError:
+        numero = 1
+
+    categoria_id = request.POST.get("categoria")
+    categoria = get_object_or_404(CategoriaTutorial, pk=categoria_id)
+
+    subtitulo = (request.POST.get("subtitulo") or "").strip()
+    resumo = (request.POST.get("resumo") or "").strip()
+    icone = (request.POST.get("icone") or "bi-journal-bookmark").strip()
+    nivel = (request.POST.get("nivel") or "Nível 1 • Triagem e Rotina").strip()
+    tempo_estimado = (request.POST.get("tempo_estimado") or "20 min").strip()
+    ativo = request.POST.get("ativo") == "on"
+
+    tags_raw = request.POST.get("tags") or ""
+    tags = [t.strip().lower() for t in tags_raw.split(",") if t.strip()]
+
+    try:
+        guia = json.loads(request.POST.get("guia_json") or "{}")
+        simulador = json.loads(request.POST.get("simulador_json") or "{}")
+    except json.JSONDecodeError:
+        raise ValueError("Erro ao interpretar a estrutura do Guia ou do Simulador.")
+
+    passos = guia.get("passos") or []
+    for idx, passo in enumerate(passos, start=1):
+        passo["numero"] = idx
+
+    etapas = simulador.get("etapas") or []
+    for idx, etapa in enumerate(etapas, start=1):
+        etapa["id"] = idx
+
+    guia = {
+        "objetivo": (guia.get("objetivo") or "").strip(),
+        "passos": passos,
+    }
+    simulador["etapas"] = etapas
+
+    slug_anterior = modulo.slug if modulo else None
+
+    if modulo is None:
+        modulo = TutorialModulo.objects.create(
+            numero=numero,
+            slug=slug,
+            titulo=titulo,
+            subtitulo=subtitulo,
+            resumo=resumo,
+            categoria=categoria,
+            icone=icone,
+            nivel=nivel,
+            tempo_estimado=tempo_estimado,
+            tags=tags,
+            guia=guia,
+            simulador=simulador,
+            ativo=ativo,
+        )
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_CRIACAO,
+            "Tutorial",
+            f"Criou o módulo de tutorial '{modulo.titulo}'",
+        )
+    else:
+        modulo.numero = numero
+        modulo.slug = slug
+        modulo.titulo = titulo
+        modulo.subtitulo = subtitulo
+        modulo.resumo = resumo
+        modulo.categoria = categoria
+        modulo.icone = icone
+        modulo.nivel = nivel
+        modulo.tempo_estimado = tempo_estimado
+        modulo.tags = tags
+        modulo.guia = guia
+        modulo.simulador = simulador
+        modulo.ativo = ativo
+        modulo.save()
+
+        if slug_anterior and slug_anterior != slug:
+            ProgressoTutorial.objects.filter(tutorial_slug=slug_anterior).update(tutorial_slug=slug)
+
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_EDICAO,
+            "Tutorial",
+            f"Editou o módulo de tutorial '{modulo.titulo}'",
+        )
+
+    return modulo
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def tutorial_criar(request):
+    garantir_tutoriais_iniciais()
+    categorias = CategoriaTutorial.objects.all()
+
+    if not categorias.exists():
+        CategoriaTutorial.objects.create(
+            nome="Sistemas & Chamados",
+            slug="sistemas-chamados",
+            icone="bi-headset",
+            ordem=1,
+        )
+        categorias = CategoriaTutorial.objects.all()
+
+    proximo_num = (TutorialModulo.objects.aggregate(Max("numero"))["numero__max"] or 0) + 1
+
+    guia_inicial = {
+        "objetivo": "",
+        "passos": [
+            {
+                "numero": 1,
+                "titulo": "",
+                "descricao": "",
+                "itens": [],
+            }
+        ],
+    }
+    simulador_inicial = {
+        "cliente_nome": "",
+        "cliente_cargo": "",
+        "cliente_unidade": "",
+        "cliente_avatar_iniciais": "",
+        "canal": "WhatsApp GTE",
+        "canal_icone": "bi-whatsapp",
+        "tipo_interlocutor": "externo",
+        "momento": "",
+        "mensagem_inicial": "",
+        "mensagem_tipo": "fala",
+        "contexto_extra": "",
+        "etapas": [
+            {
+                "id": 1,
+                "titulo": "",
+                "situacao": "",
+                "opcoes": [
+                    {"texto": "", "correta": True, "feedback": "", "reacao_cliente": ""},
+                    {"texto": "", "correta": False, "feedback": ""},
+                ],
+            }
+        ],
+    }
+
+    if request.method == "POST":
+        try:
+            modulo = _processar_post_tutorial(request)
+            messages.success(request, f'Módulo "{modulo.titulo}" criado com sucesso!')
+            if request.POST.get("continuar_editando"):
+                return redirect("tutorial_editar", pk=modulo.pk)
+            return redirect(f"{reverse('painel_admin')}#tutoriais")
+        except ValueError as e:
+            messages.error(request, str(e))
+
+    return render(request, "agenda/painel/tutorial_form.html", {
+        "modo": "criar",
+        "modulo": None,
+        "categorias": categorias,
+        "proximo_num": proximo_num,
+        "tags_texto": "",
+        "guia_inicial": guia_inicial,
+        "simulador_inicial": simulador_inicial,
+        "pagina_atual": "painel_admin",
+    })
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def tutorial_editar(request, pk):
+    garantir_tutoriais_iniciais()
+    modulo = get_object_or_404(TutorialModulo, pk=pk)
+    categorias = CategoriaTutorial.objects.all()
+
+    if request.method == "POST":
+        try:
+            modulo = _processar_post_tutorial(request, modulo=modulo)
+            messages.success(request, f'Módulo "{modulo.titulo}" atualizado com sucesso!')
+            if request.POST.get("continuar_editando"):
+                return redirect("tutorial_editar", pk=modulo.pk)
+            return redirect(f"{reverse('painel_admin')}#tutoriais")
+        except ValueError as e:
+            messages.error(request, str(e))
+
+    return render(request, "agenda/painel/tutorial_form.html", {
+        "modo": "editar",
+        "modulo": modulo,
+        "categorias": categorias,
+        "proximo_num": modulo.numero,
+        "tags_texto": ", ".join(modulo.tags or []),
+        "guia_inicial": modulo.guia or {"objetivo": "", "passos": []},
+        "simulador_inicial": modulo.simulador or {"etapas": []},
+        "pagina_atual": "painel_admin",
+    })
+
+
+@user_passes_test(e_administrador, login_url="login")
+@require_POST
+@transaction.atomic
+def gerenciar_tutoriais_admin(request):
+    garantir_tutoriais_iniciais()
+    acao = request.POST.get("acao")
+    url_destino = f"{reverse('painel_admin')}#tutoriais"
+
+    if acao in ("subir", "descer"):
+        modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
+        todos = list(TutorialModulo.objects.order_by("numero", "id"))
+        idx = next((i for i, m in enumerate(todos) if m.pk == modulo.pk), None)
+        if idx is not None:
+            alvo_idx = idx - 1 if acao == "subir" else idx + 1
+            if 0 <= alvo_idx < len(todos):
+                todos[idx], todos[alvo_idx] = todos[alvo_idx], todos[idx]
+                for pos, m in enumerate(todos, start=1):
+                    if m.numero != pos:
+                        m.numero = pos
+                        m.save(update_fields=["numero"])
+                messages.success(request, "Ordem dos módulos atualizada.")
+
+    elif acao == "alternar":
+        modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
+        modulo.ativo = not modulo.ativo
+        modulo.save(update_fields=["ativo"])
+        estado = "exibido" if modulo.ativo else "ocultado"
+        messages.success(request, f'Módulo "{modulo.titulo}" {estado}.')
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_EDICAO,
+            "Tutorial",
+            f"{estado.capitalize()} o módulo '{modulo.titulo}'",
+        )
+
+    elif acao == "duplicar":
+        orig = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
+        proximo_num = (TutorialModulo.objects.aggregate(Max("numero"))["numero__max"] or 0) + 1
+        novo_titulo = f"{orig.titulo} (Cópia)"
+        copia = TutorialModulo.objects.create(
+            numero=proximo_num,
+            slug=_gerar_slug_unico_tutorial(f"{orig.slug}-copia"),
+            titulo=novo_titulo,
+            subtitulo=orig.subtitulo,
+            resumo=orig.resumo,
+            categoria=orig.categoria,
+            icone=orig.icone,
+            nivel=orig.nivel,
+            tempo_estimado=orig.tempo_estimado,
+            tags=list(orig.tags or []),
+            guia=json.loads(json.dumps(orig.guia or {})),
+            simulador=json.loads(json.dumps(orig.simulador or {})),
+            ativo=False,
+        )
+        messages.success(request, f'Cópia criada como "{copia.titulo}" (oculta até você revisar).')
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_CRIACAO,
+            "Tutorial",
+            f"Duplicou o módulo '{orig.titulo}'",
+        )
+
+    elif acao == "excluir":
+        modulo = get_object_or_404(TutorialModulo, pk=request.POST.get("modulo_id"))
+        titulo = modulo.titulo
+        modulo.delete()
+        for pos, m in enumerate(TutorialModulo.objects.order_by("numero", "id"), start=1):
+            if m.numero != pos:
+                m.numero = pos
+                m.save(update_fields=["numero"])
+        messages.success(request, f'Módulo "{titulo}" excluído.')
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_EXCLUSAO,
+            "Tutorial",
+            f"Excluiu o módulo '{titulo}'",
+        )
+
+    elif acao == "criar_categoria":
+        nome = (request.POST.get("nome") or "").strip()
+        icone = (request.POST.get("icone") or "bi-folder").strip()
+        if not nome:
+            messages.error(request, "Informe o nome da categoria.")
+        elif CategoriaTutorial.objects.filter(nome__iexact=nome).exists():
+            messages.error(request, "Já existe uma categoria com esse nome.")
+        else:
+            ordem = (CategoriaTutorial.objects.aggregate(Max("ordem"))["ordem__max"] or 0) + 1
+            CategoriaTutorial.objects.create(nome=nome, slug=slugify(nome), icone=icone, ordem=ordem)
+            messages.success(request, f'Categoria "{nome}" criada.')
+            registrar_log(
+                request.user,
+                LogSistema.ACTION_CRIACAO,
+                "Categoria de Tutorial",
+                f"Criou a categoria '{nome}'",
+            )
+
+    elif acao == "editar_categoria":
+        cat = get_object_or_404(CategoriaTutorial, pk=request.POST.get("categoria_id"))
+        nome = (request.POST.get("nome") or "").strip()
+        icone = (request.POST.get("icone") or "bi-folder").strip()
+        if not nome:
+            messages.error(request, "Informe o nome da categoria.")
+        elif CategoriaTutorial.objects.exclude(pk=cat.pk).filter(nome__iexact=nome).exists():
+            messages.error(request, "Já existe outra categoria com esse nome.")
+        else:
+            cat.nome = nome
+            cat.slug = slugify(nome)
+            cat.icone = icone
+            cat.save()
+            messages.success(request, f'Categoria "{nome}" atualizada.')
+            registrar_log(
+                request.user,
+                LogSistema.ACTION_EDICAO,
+                "Categoria de Tutorial",
+                f"Editou a categoria '{nome}'",
+            )
+
+    elif acao == "excluir_categoria":
+        cat = get_object_or_404(CategoriaTutorial, pk=request.POST.get("categoria_id"))
+        if cat.tutoriais.exists():
+            messages.error(
+                request,
+                f'Não é possível excluir "{cat.nome}" porque existem módulos vinculados a ela.',
+            )
+        else:
+            nome = cat.nome
+            cat.delete()
+            messages.success(request, f'Categoria "{nome}" excluída.')
+            registrar_log(
+                request.user,
+                LogSistema.ACTION_EXCLUSAO,
+                "Categoria de Tutorial",
+                f"Excluiu a categoria '{nome}'",
+            )
+
+    return redirect(url_destino)
 
 
 ESCOPOS_RELATORIO = {

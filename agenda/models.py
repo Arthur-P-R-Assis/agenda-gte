@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.text import slugify
 from funcionarios.models import Funcionario
 
 
@@ -264,6 +265,75 @@ class RespostaAssessoramento(models.Model):
         return "\n\n".join(blocos)
 
 
+class CategoriaTutorial(models.Model):
+    nome = models.CharField("Nome da categoria", max_length=100, unique=True)
+    slug = models.SlugField("Identificador (slug)", max_length=120, unique=True)
+    icone = models.CharField("Ícone Bootstrap", max_length=60, default="bi-folder")
+    ordem = models.PositiveIntegerField("Ordem", default=0)
+
+    class Meta:
+        ordering = ["ordem", "id"]
+        verbose_name = "Categoria de Tutorial"
+        verbose_name_plural = "Categorias de Tutoriais"
+
+    def __str__(self):
+        return self.nome
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.nome)
+        super().save(*args, **kwargs)
+
+
+class TutorialModulo(models.Model):
+    numero = models.PositiveIntegerField("Número do módulo", default=1)
+    slug = models.SlugField("Identificador (slug)", max_length=140, unique=True)
+    titulo = models.CharField("Título", max_length=200)
+    subtitulo = models.TextField("Subtítulo", blank=True)
+    resumo = models.TextField("Resumo do card", blank=True)
+    categoria = models.ForeignKey(
+        CategoriaTutorial,
+        on_delete=models.PROTECT,
+        related_name="tutoriais",
+        verbose_name="Categoria",
+    )
+    icone = models.CharField("Ícone Bootstrap", max_length=60, default="bi-journal-bookmark")
+    nivel = models.CharField("Nível", max_length=100, default="Nível 1 • Triagem e Rotina")
+    tempo_estimado = models.CharField("Tempo estimado", max_length=30, default="20 min")
+    tags = models.JSONField("Tags de busca", default=list, blank=True)
+    guia = models.JSONField("Conteúdo do Guia Passo a Passo", default=dict, blank=True)
+    simulador = models.JSONField("Configuração e Etapas do Simulador", default=dict, blank=True)
+    ativo = models.BooleanField("Visível para os usuários", default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["numero", "id"]
+        verbose_name = "Módulo de Tutorial"
+        verbose_name_plural = "Módulos de Tutoriais"
+
+    def __str__(self):
+        return f"Módulo {self.numero:02d} - {self.titulo}"
+
+    def to_dict(self):
+        return {
+            "id": self.pk,
+            "slug": self.slug,
+            "numero": self.numero,
+            "titulo": self.titulo,
+            "subtitulo": self.subtitulo,
+            "resumo": self.resumo,
+            "categoria": self.categoria.nome,
+            "icone": self.icone,
+            "nivel": self.nivel,
+            "tempo_estimado": self.tempo_estimado,
+            "tags": self.tags or [],
+            "guia": self.guia or {"objetivo": "", "passos": []},
+            "simulador": self.simulador or {"etapas": []},
+            "ativo": self.ativo,
+        }
+
+
 class ProgressoTutorial(models.Model):
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -298,3 +368,56 @@ class ProgressoTutorial(models.Model):
 
     def __str__(self):
         return f"{self.usuario} - {self.tutorial_slug} ({self.melhor_percentual}%)"
+
+
+def garantir_tutoriais_iniciais():
+    """
+    Importa automaticamente os módulos e categorias de agenda/tutoriais_data.py
+    na primeira execução, caso a tabela TutorialModulo ainda esteja vazia.
+    """
+    if TutorialModulo.objects.exists():
+        return
+
+    from agenda.tutoriais_data import CATEGORIAS_TUTORIAIS, TUTORIAIS
+
+    mapa_categorias = {}
+    for idx, cat in enumerate(CATEGORIAS_TUTORIAIS):
+        if cat["slug"] == "todas":
+            continue
+        obj, _ = CategoriaTutorial.objects.get_or_create(
+            nome=cat["nome"],
+            defaults={
+                "slug": slugify(cat["nome"]),
+                "icone": cat.get("icone", "bi-folder"),
+                "ordem": idx,
+            },
+        )
+        mapa_categorias[cat["nome"]] = obj
+
+    for item in TUTORIAIS:
+        cat_nome = item.get("categoria", "Geral")
+        cat_obj = mapa_categorias.get(cat_nome)
+        if not cat_obj:
+            cat_obj, _ = CategoriaTutorial.objects.get_or_create(
+                nome=cat_nome,
+                defaults={"slug": slugify(cat_nome), "icone": "bi-folder", "ordem": 99},
+            )
+            mapa_categorias[cat_nome] = cat_obj
+
+        TutorialModulo.objects.get_or_create(
+            slug=item["slug"],
+            defaults={
+                "numero": item.get("numero", 1),
+                "titulo": item["titulo"],
+                "subtitulo": item.get("subtitulo", ""),
+                "resumo": item.get("resumo", ""),
+                "categoria": cat_obj,
+                "icone": item.get("icone", "bi-journal-bookmark"),
+                "nivel": item.get("nivel", "Nível 1 • Triagem e Rotina"),
+                "tempo_estimado": item.get("tempo_estimado", "20 min"),
+                "tags": item.get("tags", []),
+                "guia": item.get("guia", {"objetivo": "", "passos": []}),
+                "simulador": item.get("simulador", {"etapas": []}),
+                "ativo": True,
+            },
+        )

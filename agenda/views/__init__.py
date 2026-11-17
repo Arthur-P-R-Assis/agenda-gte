@@ -20,4 +20,7 @@ from .admin_views import (
     gerenciar_atribuicoes,
     gerar_relatorio_excel,
     exportar_backup_json,
+    tutorial_criar,
+    tutorial_editar,
+    gerenciar_tutoriais_admin,
 )

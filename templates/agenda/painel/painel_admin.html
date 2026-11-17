@@ -207,6 +207,16 @@
         .tbl-tipos > tbody > tr > td:nth-child(3) { grid-column: 2; margin-top: 0; padding-top: 7px; border-top: 0; }
         .tbl-tipos > tbody > tr.empty-row { display: block; }
 
+        .tbl-tutoriais > tbody > tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+        .tbl-tutoriais > tbody > tr > td { grid-column: 1 / -1; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(2),
+        .tbl-tutoriais > tbody > tr > td:nth-child(5) {
+            grid-row: 1; align-items: center; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb;
+        }
+        .tbl-tutoriais > tbody > tr > td:nth-child(2) { grid-column: 1; justify-content: flex-start; text-align: left; }
+        .tbl-tutoriais > tbody > tr > td:nth-child(5) { grid-column: 2; justify-content: flex-end; }
+        .tbl-tutoriais > tbody > tr.empty-row { display: block; }
+
         #texto-prompt { word-break: break-word !important; max-height: 240px; overflow-y: auto; }
         .modal-footer { flex-wrap: wrap; }
         .modal-footer > .btn { flex: 1 1 auto; }
@@ -227,7 +237,7 @@
     .rel-link { background: none; border: 0; padding: 0; font-size: .75rem; font-weight: 600; color: #1e3a8a; }
     .rel-link:hover { text-decoration: underline; }
 
-    /* Aba Assessoramento */
+    /* Aba Assessoramento / Categorias de Tutoriais */
     .ass-lista { list-style: none; margin: 0; padding: 0; }
     .ass-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
     .ass-item:last-child { border-bottom: 0; }
@@ -308,6 +318,11 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link font-semibold text-dark" id="assessoramento-tab" data-bs-toggle="tab" data-bs-target="#assessoramento" type="button" role="tab">
                 <i class="bi bi-clipboard2-check me-1"></i> Assessoramento
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link font-semibold text-dark" id="tutoriais-tab" data-bs-toggle="tab" data-bs-target="#tutoriais" type="button" role="tab">
+                <i class="bi bi-journal-bookmark me-1"></i> Tutoriais ({{ tutoriais_admin|length }})
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -707,7 +722,184 @@
         </div>
     </div>
 
-    <!-- ABA 6: CALENDÁRIO ESCOLAR -->
+    <!-- ABA 6: TUTORIAIS -->
+    <div class="tab-pane fade" id="tutoriais" role="tabpanel">
+        <div class="admin-card mb-3">
+            <div class="admin-head flex items-center justify-between mb-2">
+                <div>
+                    <h5 class="font-bold mb-1 text-base">
+                        <i class="bi bi-journal-bookmark text-primary me-2"></i>Gestão de Tutoriais e Simulador
+                    </h5>
+                    <p class="text-gray-500 text-xs mb-0">
+                        Crie, edite, reordene ou oculte módulos do Guia Prático e seus cenários interativos sem mexer em código.
+                    </p>
+                </div>
+                <a href="{% url 'tutorial_criar' %}" class="btn-primary-gte text-sm">
+                    <i class="bi bi-plus-lg"></i> Novo Módulo
+                </a>
+            </div>
+
+            <!-- Sub-abas de Tutoriais -->
+            <div class="admin-tabs-scroll overflow-x-auto overflow-y-hidden mb-3 mt-3 border-b">
+                <ul class="nav nav-tabs flex-nowrap border-0 mb-0" id="subtabsTutoriais" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active font-semibold text-dark" id="subtab-modulos-tab" data-bs-toggle="tab" data-bs-target="#subtab-modulos" type="button" role="tab">
+                            <i class="bi bi-collection me-1"></i> Módulos ({{ tutoriais_admin|length }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link font-semibold text-dark" id="subtab-categorias-tut-tab" data-bs-toggle="tab" data-bs-target="#subtab-categorias-tut" type="button" role="tab">
+                            <i class="bi bi-tags me-1"></i> Categorias ({{ categorias_tutoriais|length }})
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="tab-content" id="subtabsTutoriaisContent">
+                <!-- SUB-ABA 1: MÓDULOS -->
+                <div class="tab-pane fade show active" id="subtab-modulos" role="tabpanel">
+                    <div class="overflow-x-auto">
+                        <table class="table table-hover align-middle mb-0 min-w-[680px] table-mobile tbl-tutoriais">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 75px;">Ordem</th>
+                                    <th>Módulo</th>
+                                    <th>Categoria</th>
+                                    <th>Estrutura</th>
+                                    <th>Status</th>
+                                    <th class="text-end text-nowrap">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in tutoriais_admin %}
+                                {% with mod=item.obj %}
+                                <tr class="{% if not mod.ativo %}opacity-60{% endif %}">
+                                    <td data-label="Ordem" class="fw-bold text-muted text-nowrap">
+                                        #{{ mod.numero|stringformat:"02d" }}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2.5">
+                                            <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-blue-50 text-blue-900 flex-shrink-0" style="width: 36px; height: 36px;">
+                                                <i class="bi {{ mod.icone }}"></i>
+                                            </span>
+                                            <div style="min-width: 0;">
+                                                <div class="fw-bold text-dark text-sm">{{ mod.titulo }}</div>
+                                                <div class="text-muted text-xs text-truncate" style="max-width: 340px;">{{ mod.subtitulo }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td data-label="Categoria">
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="bi {{ mod.categoria.icone }} me-1"></i>{{ mod.categoria.nome }}
+                                        </span>
+                                    </td>
+                                    <td data-label="Estrutura" class="text-xs text-muted text-nowrap">
+                                        <span class="me-2" title="Passos no Guia"><i class="bi bi-book text-primary"></i> {{ item.qtd_passos }} passos</span>
+                                        <span title="Etapas no Simulador"><i class="bi bi-controller text-success"></i> {{ item.qtd_etapas }} etapas</span>
+                                        <div class="mt-0.5"><i class="bi bi-clock"></i> {{ mod.tempo_estimado }}</div>
+                                    </td>
+                                    <td>
+                                        {% if mod.ativo %}
+                                            <span class="badge bg-success-subtle text-success">Visível</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Oculto</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="m-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="acao" value="subir">
+                                                <input type="hidden" name="modulo_id" value="{{ mod.pk }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon-sq" title="Subir ordem" {% if forloop.first %}disabled{% endif %}>
+                                                    <i class="bi bi-arrow-up"></i>
+                                                </button>
+                                            </form>
+                                            <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="m-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="acao" value="descer">
+                                                <input type="hidden" name="modulo_id" value="{{ mod.pk }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon-sq" title="Descer ordem" {% if forloop.last %}disabled{% endif %}>
+                                                    <i class="bi bi-arrow-down"></i>
+                                                </button>
+                                            </form>
+                                            <a href="{% url 'tutorial_detalhe' mod.slug %}" target="_blank" class="btn btn-sm btn-outline-primary btn-icon-sq" title="Visualizar módulo">
+                                                <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                            <a href="{% url 'tutorial_editar' mod.pk %}" class="btn btn-sm btn-outline-secondary btn-icon-sq" title="Editar módulo">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="m-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="acao" value="alternar">
+                                                <input type="hidden" name="modulo_id" value="{{ mod.pk }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon-sq" title="{% if mod.ativo %}Ocultar módulo{% else %}Exibir módulo{% endif %}">
+                                                    <i class="bi {% if mod.ativo %}bi-eye{% else %}bi-eye-slash{% endif %}"></i>
+                                                </button>
+                                            </form>
+                                            <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="m-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="acao" value="duplicar">
+                                                <input type="hidden" name="modulo_id" value="{{ mod.pk }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon-sq" title="Duplicar módulo">
+                                                    <i class="bi bi-copy"></i>
+                                                </button>
+                                            </form>
+                                            <button type="button" class="btn btn-sm btn-outline-danger btn-icon-sq" title="Excluir módulo"
+                                                    onclick="prepararExclusaoTutorial('{{ mod.pk }}', '{{ mod.titulo|escapejs }}')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% empty %}
+                                <tr class="empty-row">
+                                    <td colspan="6" class="text-center py-4 text-muted">Nenhum módulo de tutorial cadastrado.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA 2: CATEGORIAS -->
+                <div class="tab-pane fade" id="subtab-categorias-tut" role="tabpanel">
+                    <div class="admin-head flex items-center justify-between mb-2">
+                        <h6 class="font-bold mb-0 text-sm">Categorias de Filtro dos Tutoriais</h6>
+                        <button type="button" class="btn-primary-gte text-sm" onclick="novaCategoriaTutorial()">
+                            <i class="bi bi-plus-lg"></i> Nova Categoria
+                        </button>
+                    </div>
+                    <ul class="ass-lista">
+                        {% for cat in categorias_tutoriais %}
+                        <li class="ass-item">
+                            <div class="ass-nome d-flex align-items-center gap-2">
+                                <span class="badge bg-light text-primary border"><i class="bi {{ cat.icone }}"></i></span>
+                                <span>{{ cat.nome }}</span>
+                                <span class="text-muted text-xs">({{ cat.tutoriais.count }} módulo(s))</span>
+                            </div>
+                            <div class="ass-acoes">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                        onclick="editarCategoriaTutorial('{{ cat.pk }}', '{{ cat.nome|escapejs }}', '{{ cat.icone|escapejs }}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir"
+                                        onclick="prepararExclusaoCategoriaTutorial('{{ cat.pk }}', '{{ cat.nome|escapejs }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="text-center py-4 text-muted text-sm">Nenhuma categoria cadastrada.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 7: CALENDÁRIO ESCOLAR -->
     <div class="tab-pane fade" id="calendario" role="tabpanel">
         <div class="admin-card">
             <div class="flex items-center justify-between mb-2">
@@ -943,6 +1135,81 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
             <p class="text-sm text-gray-500 mb-2">Você está prestes a excluir:</p>
             <p class="text-sm font-semibold text-gray-900 mb-4" id="ass_excluir_nome" style="word-break: break-word;"></p>
             <p class="text-xs text-gray-500 mb-5">As respostas já enviadas continuam guardadas. Para apenas tirar do formulário, use "Ocultar".</p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">Sim, excluir</button>
+                <button type="button" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition text-center" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modais: Tutoriais -->
+<div class="modal fade" id="modalExcluirTutorial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="excluir">
+            <input type="hidden" name="modulo_id" id="excluir_tutorial_id">
+            <div class="mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
+                <i class="bi bi-trash3-fill text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Excluir Módulo?</h3>
+            <p class="text-sm text-gray-500 mb-5">
+                Tem certeza que deseja excluir o módulo <strong id="excluir_tutorial_nome" class="text-gray-900"></strong>? Esta ação não pode ser desfeita.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">Sim, excluir</button>
+                <button type="button" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition text-center" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCategoriaTutorial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="acao" id="cat_tut_acao" value="criar_categoria">
+            <input type="hidden" name="categoria_id" id="cat_tut_id">
+            <div class="modal-header">
+                <h5 class="modal-title font-bold text-base" id="cat_tut_titulo">Nova Categoria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body space-y-3">
+                <div>
+                    <label class="form-label font-semibold text-xs" for="cat_tut_nome">Nome da Categoria</label>
+                    <input type="text" name="nome" id="cat_tut_nome" class="form-control" placeholder="Ex: Sistemas & Chamados" required>
+                </div>
+                <div>
+                    <label class="form-label font-semibold text-xs" for="cat_tut_icone">Ícone Bootstrap (bi-...)</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i id="cat_tut_icon_preview" class="bi bi-folder"></i></span>
+                        <input type="text" name="icone" id="cat_tut_icone" class="form-control" value="bi-folder"
+                               oninput="document.getElementById('cat_tut_icon_preview').className = 'bi ' + (this.value || 'bi-folder')">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn-primary-gte text-sm">Salvar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalExcluirCategoriaTutorial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <form action="{% url 'gerenciar_tutoriais_admin' %}" method="POST" class="modal-content border-0 shadow-lg rounded-2xl overflow-hidden p-6 text-center">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="excluir_categoria">
+            <input type="hidden" name="categoria_id" id="excluir_cat_tut_id">
+            <div class="mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-600 mb-4">
+                <i class="bi bi-trash3-fill text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Excluir Categoria?</h3>
+            <p class="text-sm text-gray-500 mb-5">
+                Tem certeza que deseja excluir a categoria <strong id="excluir_cat_tut_nome" class="text-gray-900"></strong>?
+            </p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition">Sim, excluir</button>
                 <button type="button" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition text-center" data-bs-dismiss="modal">Cancelar</button>
@@ -1276,6 +1543,35 @@ Não inclua explicações adicionais, apenas a listagem pronta para importação
         document.getElementById('ass_excluir_id').value = btn.dataset.id;
         document.getElementById('ass_excluir_nome').innerText = btn.dataset.nome;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalExcluirOpcaoAssessoramento')).show();
+    }
+
+    function prepararExclusaoTutorial(id, titulo) {
+        document.getElementById('excluir_tutorial_id').value = id;
+        document.getElementById('excluir_tutorial_nome').innerText = '"' + titulo + '"';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalExcluirTutorial')).show();
+    }
+    function novaCategoriaTutorial() {
+        document.getElementById('cat_tut_acao').value = 'criar_categoria';
+        document.getElementById('cat_tut_id').value = '';
+        document.getElementById('cat_tut_nome').value = '';
+        document.getElementById('cat_tut_icone').value = 'bi-folder';
+        document.getElementById('cat_tut_icon_preview').className = 'bi bi-folder';
+        document.getElementById('cat_tut_titulo').innerText = 'Nova Categoria de Tutorial';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCategoriaTutorial')).show();
+    }
+    function editarCategoriaTutorial(id, nome, icone) {
+        document.getElementById('cat_tut_acao').value = 'editar_categoria';
+        document.getElementById('cat_tut_id').value = id;
+        document.getElementById('cat_tut_nome').value = nome;
+        document.getElementById('cat_tut_icone').value = icone || 'bi-folder';
+        document.getElementById('cat_tut_icon_preview').className = 'bi ' + (icone || 'bi-folder');
+        document.getElementById('cat_tut_titulo').innerText = 'Editar Categoria';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCategoriaTutorial')).show();
+    }
+    function prepararExclusaoCategoriaTutorial(id, nome) {
+        document.getElementById('excluir_cat_tut_id').value = id;
+        document.getElementById('excluir_cat_tut_nome').innerText = '"' + nome + '"';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalExcluirCategoriaTutorial')).show();
     }
 
     function copiarPrompt() {
