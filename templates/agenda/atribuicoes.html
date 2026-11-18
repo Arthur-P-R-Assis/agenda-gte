@@ -14,9 +14,9 @@
     #mapa button, .mp-dialog button { font-family: inherit; }
 
     /* Cores por turno (nenhum tom de violeta: a tarde usa azul-céu) */
-    .t-matutino, .mp-card[data-turno="matutino"] { --t: #f59e0b; --t-bg: #fef3c7; --t-ink: #92400e; }
-    .t-vespertino, .mp-card[data-turno="vespertino"] { --t: #0ea5e9; --t-bg: #e0f2fe; --t-ink: #075985; }
-    .t-integral, .mp-card[data-turno="integral"] { --t: #16a34a; --t-bg: #dcfce7; --t-ink: #166534; }
+    .t-matutino, .mp-card[data-turno="matutino"] { --t: #f59e0b; --t-bg: #fef3c7; --t-ink: #92400e; --t-avatar: #b45309; }
+    .t-vespertino, .mp-card[data-turno="vespertino"] { --t: #0ea5e9; --t-bg: #e0f2fe; --t-ink: #075985; --t-avatar: var(--brand); }
+    .t-integral, .mp-card[data-turno="integral"] { --t: #16a34a; --t-bg: #dcfce7; --t-ink: #166534; --t-avatar: #15803d; }
 
     .mp-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--t, #94a3b8); }
     .mp-dot-matutino { --t: #f59e0b; }
@@ -129,7 +129,7 @@
     }
     .mp-avatar {
         width: 48px; height: 48px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-        border-radius: 50%; background: var(--brand); color: #fff; border: 0;
+        border-radius: 50%; background: var(--t-avatar, var(--brand)); color: #fff; border: 0;
         font-size: .95rem; font-weight: 700; letter-spacing: .02em;
     }
     .mp-card.is-vazio .mp-top { background: #f8fafc; border-bottom-color: var(--line-soft); }
@@ -619,7 +619,9 @@
     function abrirDialog(card) {
         dCard = card;
         const d = card.dataset;
-        $('mp-d-avatar').textContent = d.iniciais;
+        const av = $('mp-d-avatar');
+        av.textContent = d.iniciais;
+        av.className = `mp-avatar t-${d.turno}`;
         $('mp-d-nome').textContent = d.nome;
         const pc = $('mp-d-cargo');
         pc.textContent = d.cargo;
