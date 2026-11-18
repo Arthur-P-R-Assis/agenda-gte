@@ -376,7 +376,7 @@
     .tut-btn-perigo { color: #b91c1c; border-color: #fecaca; }
     .tut-btn-perigo:hover { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 
-    /* ---- Desktop (>= 1200px): tabela fixa sem estouro lateral ---- */
+/* ---- Desktop (>= 1200px): tabela fixa sem estouro lateral ---- */
     @media (min-width: 1200px) {
         .tbl-tutoriais {
             width: 100% !important;
@@ -389,6 +389,11 @@
         .tbl-tutoriais > thead > tr > th:nth-child(4) { width: 112px; }
         .tbl-tutoriais > thead > tr > th:nth-child(5) { width: 80px; }
         .tbl-tutoriais > thead > tr > th:nth-child(6) { width: 226px; }
+
+        .tbl-tutoriais .tut-chips {
+            flex-direction: column;
+            align-items: flex-start;
+        }
 
         .tbl-tutoriais .tut-titulo-txt,
         .tbl-tutoriais .tut-modulo-info .text-truncate {
@@ -413,10 +418,6 @@
         .tbl-tutoriais .tut-acoes-main { gap: 6px; }
         .tbl-tutoriais .tut-btn-editar { width: auto; padding: 0 12px; }
         .tbl-tutoriais .tut-btn-txt { display: inline; }
-    }
-
-    @media (min-width: 1620px) {
-        .tbl-tutoriais > thead > tr > th:nth-child(4) { width: 250px; }
     }
 
     /* ---- Mobile, Tablet e Telas Médias (< 1200px): card por módulo ---- */

@@ -145,7 +145,7 @@ Sempre que alterar arquivos CSS (`src/tw.css`), lembre-se de recompilar antes de
 ```bash
 npm run build:css
 git add .
-git commit -m "Drag and hold assessoramento"
+git commit -m "Responsividade tutoriais adm"
 git push
 ```
 
