@@ -1,19 +1,90 @@
-# =============================================================================
-# admin_views.py — SOMENTE o que mudou. Substitua cada função pelo mesmo nome.
-# Funções NÃO listadas aqui ficam como estão.
-#
-# 1) Imports: acrescente no topo
-#       import copy
-#       from collections import defaultdict
-#    (todos os outros imports continuam; nenhum deixou de ser usado)
-#
-# 2) Helpers NOVOS (cole acima de atribuicoes_equipe): _resolver_atribuicoes,
-#    _sincronizar_admin, _int_ou_none, _tutoriais_leves, _ids_da_ordem
-#
-# 3) tutorial_criar: troque `if not categorias.exists():` por
-#    `if not categorias:`  (avalia o queryset uma vez e reaproveita o cache
-#    na renderização — 1 query a menos; o tipo do contexto não muda)
-# =============================================================================
+import copy
+import json
+import logging
+import unicodedata
+from collections import defaultdict
+from io import StringIO
+from datetime import date, datetime, timedelta
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.management import call_command
+from django.db import transaction
+from django.db.models import Q, Case, When, Value, IntegerField, Count, Prefetch, Max
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.text import slugify
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from agenda.assessoramento import garantir_opcoes_padrao
+from agenda.forms import TipoAtividadeForm
+from agenda.models import (
+    Atividade,
+    TipoAtividade,
+    LogSistema,
+    OpcaoAssessoramento,
+    RespostaAssessoramento,
+    CategoriaTutorial,
+    TutorialModulo,
+    ProgressoTutorial,
+    garantir_tutoriais_iniciais,
+)
+from agenda.relatorios import dias_uteis, gerar_xlsx
+from agenda.utils import registrar_log, e_administrador, limites_mes, parse_mes
+from funcionarios.models import Funcionario, Atribuicao
+
+logger = logging.getLogger(__name__)
+
+
+@user_passes_test(e_administrador, login_url="login")
+def exportar_backup_json(request):
+    """Gera um arquivo JSON contendo o backup completo de todas as tabelas do sistema."""
+    out = StringIO()
+    
+    call_command(
+        'dumpdata',
+        exclude=[
+            'contenttypes',
+            'auth.permission',
+            'sessions.session',
+            'admin.logentry',
+        ],
+        stdout=out,
+        use_natural_foreign_keys=True,
+        use_natural_primary_keys=True
+    )
+
+    data_formatada = timezone.localtime().strftime("%Y_%m_%d_%H%M")
+    nome_arquivo = f"backup_completo_gte_{data_formatada}.json"
+
+    resposta = HttpResponse(out.getvalue(), content_type="application/json; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+
+    registrar_log(
+        request.user,
+        LogSistema.ACTION_CRIACAO,
+        "Backup",
+        "Efetuou o download do backup completo do banco de dados em JSON"
+    )
+    return resposta
+
+
+def _iniciais_mapa(nome):
+    """Primeira letra do primeiro nome + primeira letra do último sobrenome."""
+    partes = [p for p in (nome or "").split() if p]
+    if not partes:
+        return "GT"
+    if len(partes) == 1:
+        return partes[0][:2].upper()
+    return f"{partes[0][0]}{partes[-1][0]}".upper()
+
+
+def _normalizar_busca(*textos):
+    """Junta os textos, remove acentos e põe em minúsculas (busca no navegador)."""
+    bruto = " ".join(t for t in textos if t)
+    sem_acento = unicodedata.normalize("NFD", bruto)
+    return "".join(c for c in sem_acento if unicodedata.category(c) != "Mn").lower()
 
 
 # ---------------------------------------------------------------- helpers ---
@@ -315,7 +386,9 @@ def painel_admin(request):
     return render(request, "agenda/painel/painel_admin.html", contexto)
 
 
-# ------------------------------------------------------------- tutoriais ---
+# ==============================================================================
+# GESTÃO DE TUTORIAIS NO PAINEL ADMIN
+# ==============================================================================
 
 def _reordenar_tutoriais_ativos_primeiro(modulos_ordenados=None):
     """Mantém os módulos ativos numerados em sequência (1, 2, 3...) e os ocultos ao final.
@@ -347,6 +420,214 @@ def _gerar_slug_unico_tutorial(base_texto, instance_pk=None):
         slug = f"{base}-{contador}"
         contador += 1
     return slug
+
+
+def _processar_post_tutorial(request, modulo=None):
+    titulo = (request.POST.get("titulo") or "").strip()
+    if not titulo:
+        raise ValueError("O título do módulo é obrigatório.")
+
+    slug_informado = (request.POST.get("slug") or "").strip()
+    slug = _gerar_slug_unico_tutorial(
+        slug_informado or titulo,
+        instance_pk=modulo.pk if modulo else None,
+    )
+
+    try:
+        numero = max(1, int(request.POST.get("numero") or 1))
+    except ValueError:
+        numero = 1
+
+    categoria_id = request.POST.get("categoria")
+    categoria = get_object_or_404(CategoriaTutorial, pk=categoria_id)
+
+    subtitulo = (request.POST.get("subtitulo") or "").strip()
+    resumo = (request.POST.get("resumo") or "").strip()
+    icone = (request.POST.get("icone") or "bi-journal-bookmark").strip()
+    nivel = (request.POST.get("nivel") or "Nível 1 • Triagem e Rotina").strip()
+    tempo_estimado = (request.POST.get("tempo_estimado") or "20 min").strip()
+    ativo = request.POST.get("ativo") == "on"
+
+    tags_raw = request.POST.get("tags") or ""
+    tags = [t.strip().lower() for t in tags_raw.split(",") if t.strip()]
+
+    try:
+        guia = json.loads(request.POST.get("guia_json") or "{}")
+        simulador = json.loads(request.POST.get("simulador_json") or "{}")
+    except json.JSONDecodeError:
+        raise ValueError("Erro ao interpretar a estrutura do Guia ou do Simulador.")
+
+    passos = guia.get("passos") or []
+    for idx, passo in enumerate(passos, start=1):
+        passo["numero"] = idx
+
+    etapas = simulador.get("etapas") or []
+    for idx, etapa in enumerate(etapas, start=1):
+        etapa["id"] = idx
+
+    guia = {
+        "objetivo": (guia.get("objetivo") or "").strip(),
+        "passos": passos,
+    }
+    simulador["etapas"] = etapas
+
+    slug_anterior = modulo.slug if modulo else None
+
+    if modulo is None:
+        modulo = TutorialModulo.objects.create(
+            numero=numero,
+            slug=slug,
+            titulo=titulo,
+            subtitulo=subtitulo,
+            resumo=resumo,
+            categoria=categoria,
+            icone=icone,
+            nivel=nivel,
+            tempo_estimado=tempo_estimado,
+            tags=tags,
+            guia=guia,
+            simulador=simulador,
+            ativo=ativo,
+        )
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_CRIACAO,
+            "Tutorial",
+            f"Criou o módulo de tutorial '{modulo.titulo}'",
+        )
+    else:
+        modulo.numero = numero
+        modulo.slug = slug
+        modulo.titulo = titulo
+        modulo.subtitulo = subtitulo
+        modulo.resumo = resumo
+        modulo.categoria = categoria
+        modulo.icone = icone
+        modulo.nivel = nivel
+        modulo.tempo_estimado = tempo_estimado
+        modulo.tags = tags
+        modulo.guia = guia
+        modulo.simulador = simulador
+        modulo.ativo = ativo
+        modulo.save()
+
+        if slug_anterior and slug_anterior != slug:
+            ProgressoTutorial.objects.filter(tutorial_slug=slug_anterior).update(tutorial_slug=slug)
+
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_EDICAO,
+            "Tutorial",
+            f"Editou o módulo de tutorial '{modulo.titulo}'",
+        )
+
+    _reordenar_tutoriais_ativos_primeiro()
+    modulo.refresh_from_db(fields=["numero"])
+    return modulo
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def tutorial_criar(request):
+    garantir_tutoriais_iniciais()
+    categorias = CategoriaTutorial.objects.all()
+
+    if not categorias:
+        CategoriaTutorial.objects.create(
+            nome="Sistemas & Chamados",
+            slug="sistemas-chamados",
+            icone="bi-headset",
+            ordem=1,
+        )
+        categorias = CategoriaTutorial.objects.all()
+
+    proximo_num = TutorialModulo.objects.filter(ativo=True).count() + 1
+
+    guia_inicial = {
+        "objetivo": "",
+        "passos": [
+            {
+                "numero": 1,
+                "titulo": "",
+                "descricao": "",
+                "itens": [],
+            }
+        ],
+    }
+    simulador_inicial = {
+        "cliente_nome": "",
+        "cliente_cargo": "",
+        "cliente_unidade": "",
+        "cliente_avatar_iniciais": "",
+        "canal": "WhatsApp GTE",
+        "canal_icone": "bi-whatsapp",
+        "tipo_interlocutor": "externo",
+        "momento": "",
+        "mensagem_inicial": "",
+        "mensagem_tipo": "fala",
+        "contexto_extra": "",
+        "etapas": [
+            {
+                "id": 1,
+                "titulo": "",
+                "situacao": "",
+                "opcoes": [
+                    {"texto": "", "correta": True, "feedback": "", "reacao_cliente": ""},
+                    {"texto": "", "correta": False, "feedback": ""},
+                ],
+            }
+        ],
+    }
+
+    if request.method == "POST":
+        try:
+            modulo = _processar_post_tutorial(request)
+            messages.success(request, f'Módulo "{modulo.titulo}" criado com sucesso!')
+            if request.POST.get("continuar_editando"):
+                return redirect("tutorial_editar", pk=modulo.pk)
+            return redirect(f"{reverse('painel_admin')}#tutoriais")
+        except ValueError as e:
+            messages.error(request, str(e))
+
+    return render(request, "agenda/painel/tutorial_form.html", {
+        "modo": "criar",
+        "modulo": None,
+        "categorias": categorias,
+        "proximo_num": proximo_num,
+        "tags_texto": "",
+        "guia_inicial": guia_inicial,
+        "simulador_inicial": simulador_inicial,
+        "pagina_atual": "painel_admin",
+    })
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def tutorial_editar(request, pk):
+    garantir_tutoriais_iniciais()
+    modulo = get_object_or_404(TutorialModulo, pk=pk)
+    categorias = CategoriaTutorial.objects.all()
+
+    if request.method == "POST":
+        try:
+            modulo = _processar_post_tutorial(request, modulo=modulo)
+            messages.success(request, f'Módulo "{modulo.titulo}" atualizado com sucesso!')
+            if request.POST.get("continuar_editando"):
+                return redirect("tutorial_editar", pk=modulo.pk)
+            return redirect(f"{reverse('painel_admin')}#tutoriais")
+        except ValueError as e:
+            messages.error(request, str(e))
+
+    return render(request, "agenda/painel/tutorial_form.html", {
+        "modo": "editar",
+        "modulo": modulo,
+        "categorias": categorias,
+        "proximo_num": modulo.numero,
+        "tags_texto": ", ".join(modulo.tags or []),
+        "guia_inicial": modulo.guia or {"objetivo": "", "passos": []},
+        "simulador_inicial": modulo.simulador or {"etapas": []},
+        "pagina_atual": "painel_admin",
+    })
 
 
 @user_passes_test(e_administrador, login_url="login")
@@ -502,6 +783,114 @@ def gerenciar_tutoriais_admin(request):
     return redirect(url_destino)
 
 
+ESCOPOS_RELATORIO = {
+    "todos": "Servidores e eventos globais (feriados, recessos etc.)",
+    "servidores": "Somente atividades dos servidores",
+    "globais": "Somente eventos globais (feriados, recessos etc.)",
+}
+
+
+def _parse_data_iso(valor):
+    try:
+        return datetime.strptime(valor, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _ids(request, campo):
+    return [int(v) for v in request.GET.getlist(campo) if v.isdigit()]
+
+
+@user_passes_test(e_administrador, login_url="login")
+def gerar_relatorio_excel(request):
+    """Gera um relatório .xlsx filtrado por período, tipo(s), servidor(es) e abrangência."""
+    hoje = timezone.localdate()
+    inicio = _parse_data_iso(request.GET.get("data_inicio")) or hoje.replace(day=1)
+    fim = _parse_data_iso(request.GET.get("data_fim"))
+    if not fim:
+        prox = date(inicio.year + 1, 1, 1) if inicio.month == 12 else date(inicio.year, inicio.month + 1, 1)
+        fim = prox - timedelta(days=1)
+
+    if fim < inicio:
+        messages.error(request, "A data final não pode ser anterior à data inicial.")
+        return redirect("painel_admin")
+    if (fim - inicio).days > 1830:
+        messages.error(request, "O período máximo do relatório é de 5 anos.")
+        return redirect("painel_admin")
+
+    escopo = request.GET.get("escopo", "todos")
+    if escopo not in ESCOPOS_RELATORIO:
+        escopo = "todos"
+    tipo_ids = _ids(request, "tipos")
+    func_ids = _ids(request, "funcionarios")
+
+    qs = (
+        Atividade.objects.filter(
+            Q(data_fim__isnull=True, data_inicio__range=(inicio, fim))
+            | Q(data_fim__isnull=False, data_inicio__lte=fim, data_fim__gte=inicio)
+        )
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "tipo__nome", "funcionario__nome")
+    )
+
+    if tipo_ids and len(set(tipo_ids)) >= TipoAtividade.objects.count():
+        tipo_ids = []
+    if func_ids and len(set(func_ids)) >= Funcionario.objects.count():
+        func_ids = []
+
+    if tipo_ids:
+        qs = qs.filter(tipo_id__in=tipo_ids)
+    if escopo == "servidores":
+        qs = qs.filter(funcionario__isnull=False)
+    elif escopo == "globais":
+        qs = qs.filter(funcionario__isnull=True)
+    if func_ids and escopo != "globais":
+        filtro = Q(funcionario_id__in=func_ids)
+        if escopo == "todos":
+            filtro |= Q(funcionario__isnull=True)
+        qs = qs.filter(filtro)
+
+    linhas = []
+    for a in qs:
+        ini_ef = max(a.data_inicio, inicio)
+        fim_ef = min(a.data_fim or a.data_inicio, fim)
+        linhas.append({
+            "ini": a.data_inicio,
+            "fim": a.data_fim or a.data_inicio,
+            "dias": (fim_ef - ini_ef).days + 1,
+            "uteis": dias_uteis(ini_ef, fim_ef),
+            "servidor": a.funcionario.nome if a.funcionario else None,
+            "cargo": a.funcionario.cargo if a.funcionario else "",
+            "tipo": a.tipo.nome,
+            "cor": getattr(a.tipo, "cor", ""),
+            "cor_texto": getattr(a.tipo, "cor_texto", ""),
+            "local": a.local or "",
+            "descricao": a.descricao or "",
+        })
+
+    nomes_tipos = list(TipoAtividade.objects.filter(pk__in=tipo_ids).order_by("nome").values_list("nome", flat=True))
+    nomes_func = list(Funcionario.objects.filter(pk__in=func_ids).order_by("nome").values_list("nome", flat=True))
+    usuario = request.user
+    ctx = {
+        "inicio": inicio,
+        "fim": fim,
+        "tipos_txt": ", ".join(nomes_tipos) if tipo_ids else "Todos",
+        "servidores_txt": ", ".join(nomes_func) if func_ids else "Todos",
+        "escopo_txt": ESCOPOS_RELATORIO[escopo],
+        "gerado_em": timezone.localtime(),
+        "gerado_por": usuario.get_full_name() or usuario.get_username(),
+    }
+
+    conteudo = gerar_xlsx(linhas, ctx)
+    nome_arquivo = f"relatorio_agenda_gte_{inicio:%Y-%m-%d}_a_{fim:%Y-%m-%d}.xlsx"
+    resposta = HttpResponse(
+        conteudo,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resposta["Content-Disposition"] = f'attachment; filename="{nome_arquivo}"'
+    return resposta
+
+
 # ----------------------------------------------------------- funcionários ---
 
 @user_passes_test(e_administrador, login_url="login")
@@ -564,6 +953,82 @@ def editar_funcionario(request, pk):
         return redirect(f"{reverse('painel_admin')}#funcionarios")
 
     return render(request, "agenda/painel/funcionario_form.html", {"funcionario": funcionario, "titulo": "Editar Funcionário"})
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def excluir_funcionario(request, pk):
+    funcionario = get_object_or_404(Funcionario, pk=pk)
+    if request.method == "POST":
+        nome = funcionario.nome
+        funcionario.delete()
+        registrar_log(
+            request.user,
+            LogSistema.ACTION_EXCLUSAO,
+            "Funcionário",
+            f"Excluiu o funcionário '{nome}' do sistema"
+        )
+        messages.success(request, f"Funcionário '{nome}' excluído com sucesso!")
+        return redirect(f"{reverse('painel_admin')}#funcionarios")
+
+    return render(request, "agenda/painel/funcionario_confirmar_exclusao.html", {"funcionario": funcionario})
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def adicionar_tipo_atividade(request):
+    if request.method == "POST":
+        form = TipoAtividadeForm(request.POST)
+        if form.is_valid():
+            tipo = form.save()
+            registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Tipo de Atividade", f"Criou o tipo '{tipo.nome}'")
+            messages.success(request, "Tipo de atividade adicionado com sucesso!")
+            return redirect(f"{reverse('painel_admin')}#tipos")
+    else:
+        form = TipoAtividadeForm()
+    
+    context = {
+        "form": form,
+        "titulo": "Novo Tipo de Atividade"
+    }
+    return render(request, "agenda/painel/form_tipo_atividade.html", context)
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def editar_tipo_atividade(request, pk):
+    tipo = get_object_or_404(TipoAtividade, pk=pk)
+    
+    if request.method == "POST":
+        form = TipoAtividadeForm(request.POST, instance=tipo)
+        if form.is_valid():
+            form.save()
+            registrar_log(request.user, LogSistema.ACTION_EDICAO, "Tipo de Atividade", f"Atualizou o tipo '{tipo.nome}'")
+            messages.success(request, "Tipo de atividade atualizado com sucesso!")
+            return redirect(f"{reverse('painel_admin')}#tipos")
+    else:
+        form = TipoAtividadeForm(instance=tipo)
+        
+    context = {
+        "form": form,
+        "titulo": "Editar Tipo de Atividade"
+    }
+    return render(request, "agenda/painel/form_tipo_atividade.html", context)
+
+
+@user_passes_test(e_administrador, login_url="login")
+@transaction.atomic
+def excluir_tipo_atividade(request, pk):
+    tipo = get_object_or_404(TipoAtividade, pk=pk)
+    
+    if request.method == "POST":
+        nome = tipo.nome
+        tipo.delete()
+        registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Tipo de Atividade", f"Excluiu o tipo '{nome}'")
+        messages.success(request, "Tipo de atividade excluído com sucesso!")
+        return redirect(f"{reverse('painel_admin')}#tipos")
+        
+    return render(request, "agenda/painel/confirmar_exclusao.html", {"item": tipo.nome})
 
 
 # --------------------------------------------------------------- calendário ---
