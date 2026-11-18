@@ -5,231 +5,283 @@
 
 {% block extra_css %}
 <style>
-    #mapa {
-        --blue: #1e3a8a; --blue-2: #2563eb; --soft: #eff6ff; --soft-2: #dbeafe;
-        --line: #e5e7eb; --ink: #0f172a; --muted: #64748b; --panel: #f8fafc;
-        --t-matutino: #f59e0b; --t-vespertino: #8b5cf6; --t-integral: #16a34a;
-        color: var(--ink); min-width: 0; max-width: 100%;
+    #mapa, .mp-dialog {
+        --t: #94a3b8; --t-bg: #f1f5f9; --t-ink: #334155;
     }
-    #mapa *, #mapa *::before, #mapa *::after { box-sizing: border-box; }
+    #mapa { color: var(--ink); min-width: 0; max-width: 100%; }
+    #mapa *, #mapa *::before, #mapa *::after, .mp-dialog *, .mp-dialog *::before, .mp-dialog *::after { box-sizing: border-box; }
     #mapa [hidden], .mp-dialog [hidden] { display: none !important; }
     #mapa button, .mp-dialog button { font-family: inherit; }
 
+    /* Cores por turno (nenhum tom de violeta: a tarde usa azul-céu) */
+    .t-matutino, .mp-card[data-turno="matutino"] { --t: #f59e0b; --t-bg: #fef3c7; --t-ink: #92400e; }
+    .t-vespertino, .mp-card[data-turno="vespertino"] { --t: #0ea5e9; --t-bg: #e0f2fe; --t-ink: #075985; }
+    .t-integral, .mp-card[data-turno="integral"] { --t: #16a34a; --t-bg: #dcfce7; --t-ink: #166534; }
+
+    .mp-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--t, #94a3b8); }
+    .mp-dot-matutino { --t: #f59e0b; }
+    .mp-dot-vespertino { --t: #0ea5e9; }
+    .mp-dot-integral { --t: #16a34a; }
+
     /* ---------- Cabeçalho ---------- */
-    .mp-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
-    .mp-eyebrow { margin: 0 0 4px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-    .mp-title { margin: 0 0 4px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
-    .mp-sub { margin: 0; color: var(--muted); font-size: .95rem; }
-    .mp-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mp-head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+    .mp-eyebrow { margin: 0 0 6px; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .mp-title { margin: 0 0 6px; font-size: 1.75rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; color: var(--ink); text-wrap: balance; }
+    .mp-sub { margin: 0; max-width: 52ch; color: var(--muted); font-size: .95rem; line-height: 1.5; text-wrap: pretty; }
+    .mp-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     .mp-stat {
-        display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+        display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
         background: #fff; border: 1px solid var(--line); border-radius: 999px;
         font-size: .85rem; color: var(--muted);
     }
-    .mp-stat strong { color: var(--ink); font-size: 1rem; }
-    .mp-stat i { color: var(--blue-2); }
+    .mp-stat strong { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .mp-stat i { color: var(--brand-2); }
 
-    /* ---------- Barra de busca / filtros ---------- */
-    .mp-toolbar {
-        position: sticky; top: 0; z-index: 5; margin: 0 -8px 16px; padding: 12px 8px 10px;
-        background: linear-gradient(#f8fafc 85%, rgba(248, 250, 252, 0));
-        display: flex; flex-direction: column; gap: 10px;
-    }
+    /* ---------- Busca e filtros ---------- */
+    .mp-toolbar { position: relative; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
     .mp-search {
-        display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px 0 18px;
-        background: #fff; border: 1px solid var(--line); border-radius: 16px;
+        display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px 0 16px;
+        background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg);
         box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -18px rgba(15, 23, 42, .3);
-        transition: border-color .15s, box-shadow .15s;
+        transition: border-color .15s ease, box-shadow .15s ease;
     }
-    .mp-search:focus-within { border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
+    .mp-search:hover { border-color: #cbd5e1; }
+    .mp-search:focus-within { border-color: var(--brand-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .14); }
     .mp-search > i { color: var(--muted); font-size: 1.05rem; }
     .mp-search input {
-        flex: 1; min-width: 0; height: 50px; border: 0 !important; outline: 0 !important; box-shadow: none !important;
-        background: transparent; font-size: 1rem; color: var(--ink); padding: 0;
+        flex: 1; min-width: 0; height: 50px; padding: 0; background: transparent;
+        border: 0 !important; outline: 0 !important; box-shadow: none !important;
+        font-size: 1rem; color: var(--ink);
     }
     .mp-search input::placeholder { color: #94a3b8; }
     .mp-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
     .mp-kbd {
-        flex-shrink: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
-        color: var(--muted); font-size: .75rem; font-weight: 600; display: none;
+        display: none; flex-shrink: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+        background: #f8fafc; color: var(--muted); font-size: .75rem; font-weight: 600;
     }
     .mp-clear {
-        width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; color: var(--muted);
-        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+        width: 40px; height: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+        border: 0; border-radius: 50%; background: #f1f5f9; color: var(--muted); cursor: pointer;
+        transition: background-color .15s ease, color .15s ease, transform .12s ease;
     }
     .mp-clear:hover { background: #e2e8f0; color: var(--ink); }
+    .mp-clear:active { transform: scale(.94); }
+    .mp-clear:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
-    .mp-filters { display: flex; align-items: center; gap: 10px; }
-    .mp-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; flex: 1; min-width: 0; }
+    .mp-filters { display: flex; flex-direction: column; gap: 8px; }
+    .mp-chips { display: flex; gap: 8px; min-width: 0; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
     .mp-chips::-webkit-scrollbar { display: none; }
     .mp-chip {
-        flex-shrink: 0; min-height: 38px; padding: 0 14px; border-radius: 999px;
-        display: inline-flex; align-items: center; gap: 7px;
-        background: #fff; border: 1px solid var(--line); color: var(--ink);
-        font-size: .84rem; font-weight: 600; cursor: pointer; transition: all .15s;
+        flex-shrink: 0; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px;
+        background: #fff; border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
+        font-size: .85rem; font-weight: 600; cursor: pointer;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
     }
-    .mp-chip:hover { border-color: #93c5fd; }
-    .mp-chip.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .mp-chip .n { opacity: .65; font-weight: 500; font-size: .78rem; }
-    .mp-result { flex-shrink: 0; font-size: .82rem; color: var(--muted); display: none; }
+    .mp-chip:hover { border-color: #93c5fd; background: var(--brand-soft); }
+    .mp-chip:active { transform: scale(.97); }
+    .mp-chip:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+    .mp-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .mp-chip[aria-pressed="true"]:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .mp-chip .n { font-size: .78rem; font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
+    .mp-result { flex-shrink: 0; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .mp-result strong { color: var(--ink); }
 
-    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
-    .dot-matutino { background: var(--t-matutino); }
-    .dot-vespertino { background: var(--t-vespertino); }
-    .dot-integral { background: var(--t-integral); }
-
-    /* ---------- Grid de cards ---------- */
+    /* ---------- Grade de cartões (colunas pela largura do próprio bloco) ---------- */
+    .mp-grid-wrap { container-type: inline-size; }
     .mp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @container (min-width: 520px) { .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+    @container (min-width: 820px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @container (min-width: 1120px) { .mp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @supports not (container-type: inline-size) {
+        @media (min-width: 640px) { .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1280px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    }
 
     .mp-card {
         position: relative; min-width: 0; display: flex; flex-direction: column;
-        background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 18px 14px; cursor: pointer;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
-        transition: transform .18s ease, border-color .15s, box-shadow .2s;
-        outline: 0;
+        padding: 18px 16px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        transition: transform .18s var(--ease), border-color .15s ease, box-shadow .2s var(--ease);
     }
     .mp-card::before {
-        content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 4px 4px;
-        background: var(--accent, #cbd5e1); opacity: .9;
+        content: ""; position: absolute; left: 16px; right: 16px; top: -1px; height: 3px;
+        border-radius: 0 0 4px 4px; background: var(--t, #cbd5e1);
     }
-    .mp-card[data-turno="matutino"] { --accent: var(--t-matutino); }
-    .mp-card[data-turno="vespertino"] { --accent: var(--t-vespertino); }
-    .mp-card[data-turno="integral"] { --accent: var(--t-integral); }
-    .mp-card:hover { transform: translateY(-2px); border-color: #bfdbfe; box-shadow: 0 14px 30px -18px rgba(30, 58, 138, .4); }
-    .mp-card:focus-visible { border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
+    .mp-card:hover { transform: translateY(-2px); border-color: var(--brand-line); box-shadow: 0 16px 32px -20px rgba(30, 64, 175, .45); }
+    .mp-card:active { transform: translateY(0); }
     .mp-card.is-flash { border-color: #93c5fd; box-shadow: 0 0 0 4px rgba(37, 99, 235, .15); }
+    .mp-card.is-vazio { background: #fcfdff; }
 
-    .mp-top { display: flex; align-items: center; gap: 13px; }
+    .mp-top { display: flex; align-items: flex-start; gap: 12px; }
     .mp-avatar {
-        width: 50px; height: 50px; border-radius: 16px; flex-shrink: 0;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, var(--blue), var(--blue-2)); color: #fff;
-        font-size: 1rem; font-weight: 700; letter-spacing: .02em;
+        width: 48px; height: 48px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+        border-radius: var(--r-md); background: var(--brand); color: #fff;
+        font-size: .95rem; font-weight: 700; letter-spacing: .02em;
     }
+    .mp-card.is-vazio .mp-avatar { background: #e2e8f0; color: #64748b; }
     .mp-id { flex: 1; min-width: 0; }
-    .mp-name { margin: 0 0 4px; font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-    .mp-meta { display: flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--muted); min-width: 0; }
-    .mp-meta .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mp-edit {
-        flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
-        display: inline-flex; align-items: center; justify-content: center;
-        color: var(--muted); text-decoration: none; transition: all .15s;
-    }
-    .mp-edit:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
+    .mp-name { margin: 0 0 6px; font-size: 1rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
 
-    .mp-body { flex: 1; margin-top: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 126px; }
-    .mp-line {
-        display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 11px; border-radius: 10px;
-        background: var(--panel); font-size: .85rem; font-weight: 500; min-width: 0;
+    /* Botão "esticado": o cartão inteiro abre os detalhes, mas o foco e o leitor de tela veem um botão de verdade */
+    .mp-stretch {
+        appearance: none; margin: 0; padding: 0; background: none; border: 0; cursor: pointer;
+        font: inherit; letter-spacing: inherit; color: inherit; text-align: left;
     }
-    .mp-line i { color: var(--blue-2); flex-shrink: 0; }
-    .mp-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .mp-line.is-hit { background: var(--soft); box-shadow: 0 0 0 1px #bfdbfe inset; }
+    .mp-stretch::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-lg); }
+    .mp-stretch:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 3px; border-radius: 4px; }
+    @supports selector(:has(*)) {
+        .mp-stretch:focus-visible { outline: 0; }
+        .mp-card:has(.mp-stretch:focus-visible) { border-color: var(--brand-2); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
+    }
+
+    .mp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+    .mp-cargo {
+        max-width: 100%; font-size: .8rem; line-height: 1.3; color: var(--muted);
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    }
+    .mp-shift {
+        display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px;
+        background: var(--t-bg); color: var(--t-ink); font-size: .72rem; font-weight: 600; white-space: nowrap;
+    }
+    .mp-shift .mp-dot { width: 6px; height: 6px; background: var(--t); }
+
+    .mp-edit {
+        position: relative; z-index: 2; width: 40px; height: 40px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--muted); text-decoration: none;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
+    }
+    .mp-edit:hover { background: var(--brand-soft); border-color: #93c5fd; color: var(--brand); }
+    .mp-edit:active { transform: scale(.94); }
+    .mp-edit:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+
+    .mp-body { flex: 1; display: flex; flex-direction: column; min-height: 120px; margin-top: 14px; }
+    .mp-line {
+        display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 9px 2px;
+        color: var(--ink-2); font-size: .86rem; font-weight: 500; line-height: 1.35;
+    }
+    .mp-line + .mp-line { border-top: 1px solid var(--line-soft); }
+    .mp-line i { flex-shrink: 0; margin-top: 1px; color: var(--brand-2); font-size: .95rem; }
+    .mp-line span {
+        min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    }
+    #mapa mark, .mp-dialog mark { padding: 0 2px; border-radius: 3px; background: #bfdbfe; color: var(--ink); }
     .mp-empty-card {
-        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-        border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--muted); font-size: .84rem;
+        flex: 1; min-height: 96px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        border: 1px dashed #cbd5e1; border-radius: var(--r-md); color: var(--muted); font-size: .84rem; text-align: center;
     }
     .mp-empty-card i { font-size: 1.2rem; opacity: .7; }
 
     .mp-foot {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: .8rem; color: var(--muted);
+        margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: .8rem; color: var(--muted);
     }
-    .mp-total { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #334155; }
+    .mp-total { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); }
     .mp-total b {
-        min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--soft-2); color: var(--blue);
-        display: inline-flex; align-items: center; justify-content: center; font-size: .78rem;
+        min-width: 26px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 999px; background: #dbeafe; color: var(--brand); font-size: .78rem; font-variant-numeric: tabular-nums;
     }
-    .mp-open { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--blue); }
+    .mp-open { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--brand); }
+    .mp-open [data-open-text] {
+        background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+        transition: background-size .2s var(--ease);
+    }
+    .mp-card:hover .mp-open [data-open-text] { background-size: 100% 1px; }
+    .mp-open i { transition: transform .15s ease; }
     .mp-card:hover .mp-open i { transform: translateX(3px); }
-    .mp-open i { transition: transform .15s; }
-    .mp-card.is-vazio { background: #fcfdff; }
-    .mp-card.is-vazio .mp-avatar { background: #cbd5e1; }
 
-    /* ---------- Estado vazio ---------- */
-    .mp-empty { text-align: center; padding: 56px 16px; background: #fff; border: 1px solid var(--line); border-radius: 20px; color: var(--muted); }
-    .mp-empty i { display: block; font-size: 2.2rem; margin-bottom: 10px; color: #94a3b8; }
-    .mp-empty strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 1.05rem; }
-    .mp-empty button {
-        margin-top: 16px; min-height: 44px; padding: 0 22px; background: #fff; border: 1px solid #cbd5e1;
-        border-radius: 999px; font-weight: 600; cursor: pointer;
-    }
-    .mp-empty button:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
+    /* ---------- Nenhum resultado ---------- */
+    .mp-empty { padding: 56px 16px; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--muted); }
+    .mp-empty i { display: block; margin-bottom: 10px; font-size: 2.2rem; color: #94a3b8; }
+    .mp-empty strong { display: block; margin-bottom: 4px; font-size: 1.05rem; color: var(--ink); }
+    .mp-empty .btn-secondary-gte { margin-top: 16px; }
 
     /* ---------- Janela de detalhes ---------- */
     .mp-dialog {
-        --blue: #1e3a8a; --blue-2: #2563eb; --soft: #eff6ff; --soft-2: #dbeafe;
-        --line: #e5e7eb; --ink: #0f172a; --muted: #64748b; --panel: #f8fafc;
-        width: min(680px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 0; border-radius: 24px;
-        color: var(--ink); background: #fff; overflow: hidden;
+        width: min(680px, calc(100% - 24px)); max-height: min(86dvh, 760px); padding: 0; overflow: hidden;
+        border: 0; border-radius: 24px; background: #fff; color: var(--ink);
         box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .5);
     }
-    .mp-dialog[open] { display: flex; flex-direction: column; animation: mp-pop .2s ease; }
+    .mp-dialog[open] { display: flex; flex-direction: column; animation: mp-pop .2s var(--ease); }
     .mp-dialog::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: blur(3px); }
-    .mp-dialog *, .mp-dialog *::before, .mp-dialog *::after { box-sizing: border-box; }
     @keyframes mp-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    .mp-grab { display: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: #cbd5e1; flex-shrink: 0; }
 
     .mp-d-head { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; border-bottom: 1px solid var(--line); }
-    .mp-d-head .mp-avatar { width: 58px; height: 58px; border-radius: 18px; font-size: 1.15rem; }
+    .mp-d-head .mp-avatar { width: 56px; height: 56px; border-radius: var(--r-lg); font-size: 1.1rem; }
     .mp-d-id { flex: 1; min-width: 0; }
-    .mp-d-name { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
+    .mp-d-name { margin: 0 0 8px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
     .mp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: #f1f5f9; color: #334155; }
-    .mp-pill.t-matutino { background: #fef3c7; color: #b45309; }
-    .mp-pill.t-vespertino { background: #ede9fe; color: #6d28d9; }
-    .mp-pill.t-integral { background: #dcfce7; color: #15803d; }
-    .mp-d-actions { display: flex; gap: 8px; align-self: flex-start; }
+    .mp-pill { display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; background: #f1f5f9; color: var(--ink-2); font-size: .78rem; font-weight: 600; }
+    .mp-pill.t-matutino, .mp-pill.t-vespertino, .mp-pill.t-integral { background: var(--t-bg); color: var(--t-ink); }
+    .mp-d-actions { display: flex; align-self: flex-start; gap: 8px; }
     .mp-icon-btn {
-        width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink);
-        display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; transition: all .15s;
+        width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+        background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); text-decoration: none; cursor: pointer;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
     }
-    .mp-icon-btn:hover { background: var(--soft); border-color: #93c5fd; color: var(--blue); }
+    .mp-icon-btn:hover { background: var(--brand-soft); border-color: #93c5fd; color: var(--brand); }
+    .mp-icon-btn:active { transform: scale(.94); }
+    .mp-icon-btn:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
     .mp-d-tools { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
-    .mp-d-tools h3 { margin: 0; font-size: .92rem; font-weight: 700; flex: 1; display: flex; align-items: center; gap: 8px; }
-    .mp-d-tools h3 b { background: var(--soft-2); color: var(--blue); border-radius: 999px; padding: 1px 9px; font-size: .78rem; }
+    .mp-d-tools h3 { display: flex; flex: 1; align-items: center; gap: 8px; margin: 0; font-size: .92rem; font-weight: 700; }
+    .mp-d-tools h3 b { padding: 1px 9px; border-radius: 999px; background: #dbeafe; color: var(--brand); font-size: .78rem; font-variant-numeric: tabular-nums; }
     .mp-d-find {
-        display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; flex: 1; max-width: 260px;
-        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        display: flex; flex: 1; align-items: center; gap: 8px; max-width: 260px; min-height: 40px; padding: 0 12px;
+        background: #f8fafc; border: 1px solid var(--line); border-radius: var(--r-md);
     }
-    .mp-d-find:focus-within { border-color: var(--blue-2); background: #fff; }
+    .mp-d-find:focus-within { border-color: var(--brand-2); background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
     .mp-d-find i { color: var(--muted); font-size: .9rem; }
-    .mp-d-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: .9rem; padding: 0; height: 38px; }
+    .mp-d-find input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; outline: 0; background: transparent; font-size: 1rem; }
 
-    .mp-d-list { list-style: none; margin: 0; padding: 6px 20px 20px; overflow-y: auto; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
-    .mp-d-item {
-        display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; border-radius: 12px;
-        background: var(--panel); border: 1px solid #eef2f7; font-size: .9rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
+    .mp-d-list {
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 6px 20px 20px;
+        list-style: none; overflow-y: auto; overscroll-behavior: contain;
     }
-    .mp-d-item i { color: var(--blue-2); margin-top: 2px; flex-shrink: 0; }
-    .mp-d-item.is-hit { background: var(--soft); border-color: #bfdbfe; }
-    .mp-d-none { grid-column: 1 / -1; text-align: center; padding: 28px 12px; border: 1px dashed #cbd5e1; border-radius: 14px; color: var(--muted); font-size: .9rem; }
+    .mp-d-item {
+        display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px;
+        background: #f8fafc; border: 1px solid var(--line-soft); border-radius: var(--r-md);
+        font-size: .9rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
+    }
+    .mp-d-item i { flex-shrink: 0; margin-top: 2px; color: var(--brand-2); }
+    .mp-d-item.is-hit { background: var(--brand-soft); border-color: var(--brand-line); }
+    .mp-d-none { grid-column: 1 / -1; padding: 28px 12px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 14px; color: var(--muted); font-size: .9rem; }
 
     /* ---------- Responsivo ---------- */
     @media (max-width: 639px) {
+        .mp-chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
         .mp-dialog { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; }
-        .mp-dialog[open] { animation: mp-sheet .25s ease; }
+        .mp-dialog[open] { animation: mp-sheet .25s var(--ease); }
         @keyframes mp-sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-        .mp-d-tools { flex-wrap: wrap; }
-        .mp-d-find { max-width: none; flex-basis: 100%; }
-        .mp-d-head { padding: 16px; }
-        .mp-d-list { padding: 6px 16px 24px; }
-        .mp-d-tools { padding: 12px 16px 6px; }
+        .mp-grab { display: block; }
+        .mp-d-head { padding: 12px 16px 16px; }
+        .mp-d-tools { flex-wrap: wrap; padding: 12px 16px 6px; }
+        .mp-d-find { flex-basis: 100%; max-width: none; }
+        .mp-d-list { padding: 6px 16px max(24px, env(safe-area-inset-bottom, 0px)); }
     }
     @media (min-width: 640px) {
         .mp-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
-        .mp-title { font-size: 1.9rem; }
-        .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-        .mp-result { display: block; }
+        .mp-title { font-size: 2rem; }
         .mp-kbd { display: inline-block; }
+        .mp-filters { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+        .mp-chips { margin: -4px; }
     }
-    @media (min-width: 1100px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 1500px) { .mp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    @media (min-width: 860px) { .mp-d-list { grid-template-columns: repeat(1, minmax(0, 1fr)); } }
+    @media (min-width: 768px) {
+        .mp-toolbar {
+            position: sticky; top: var(--topbar-h); z-index: 5; margin: 0 -8px 16px; padding: 12px 8px 10px;
+            background: linear-gradient(var(--page) 82%, rgba(246, 247, 249, 0));
+        }
+    }
+    @media (pointer: coarse) {
+        .mp-chip { min-height: 44px; }
+        .mp-clear, .mp-edit { width: 44px; height: 44px; }
+        .mp-d-find { min-height: 44px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-        .mp-card, .mp-open i, .mp-dialog[open] { transition: none; animation: none; }
-        .mp-card:hover { transform: none; }
+        .mp-card:hover, .mp-card:active, .mp-open i, .mp-chip:active { transform: none; }
+        .mp-dialog[open] { animation: none; }
     }
 </style>
 {% endblock %}
@@ -243,83 +295,87 @@
             <h1 class="mp-title">Mapa de atribuições</h1>
             <p class="mp-sub">Saiba quem cuida de cada tarefa e fale com a pessoa certa.</p>
         </div>
-        <div class="mp-stats">
-            <span class="mp-stat"><i class="bi bi-people"></i><strong>{{ total_membros }}</strong> membros</span>
-            <span class="mp-stat"><i class="bi bi-clipboard-check"></i><strong>{{ total_atribuicoes }}</strong> atribuições</span>
-        </div>
+        <ul class="mp-stats">
+            <li class="mp-stat"><i class="bi bi-people" aria-hidden="true"></i><strong>{{ total_membros }}</strong> membros</li>
+            <li class="mp-stat"><i class="bi bi-clipboard-check" aria-hidden="true"></i><strong>{{ total_atribuicoes }}</strong> atribuições</li>
+        </ul>
     </header>
 
     <div class="mp-toolbar">
-        <div class="mp-search">
-            <i class="bi bi-search"></i>
-            <input type="search" id="mp-busca" value="{{ query }}" autocomplete="off" enterkeyhint="search"
-                   placeholder="Buscar por nome, cargo, turno ou atribuição..."
+        <div class="mp-search" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="mp-busca" name="q" value="{{ query }}" autocomplete="off" spellcheck="false"
+                   enterkeyhint="search" aria-keyshortcuts="/"
+                   placeholder="Buscar por nome, cargo, turno ou atribuição…"
                    aria-label="Buscar por nome, cargo, turno ou atribuição">
             <kbd class="mp-kbd" id="mp-kbd" title="Atalho para buscar">/</kbd>
             <button type="button" class="mp-clear" id="mp-clear" aria-label="Limpar busca" hidden>
-                <i class="bi bi-x-lg"></i>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </div>
         <div class="mp-filters">
             <div class="mp-chips" id="mp-turnos" role="group" aria-label="Filtrar por turno">
-                <button type="button" class="mp-chip is-active" data-turno="todos">Todos</button>
-                <button type="button" class="mp-chip" data-turno="matutino"><span class="dot dot-matutino"></span> Matutino</button>
-                <button type="button" class="mp-chip" data-turno="vespertino"><span class="dot dot-vespertino"></span> Vespertino</button>
-                <button type="button" class="mp-chip" data-turno="integral"><span class="dot dot-integral"></span> Dia todo</button>
+                <button type="button" class="mp-chip" data-turno="todos" aria-pressed="true">Todos</button>
+                <button type="button" class="mp-chip" data-turno="matutino" aria-pressed="false"><span class="mp-dot mp-dot-matutino" aria-hidden="true"></span> Matutino</button>
+                <button type="button" class="mp-chip" data-turno="vespertino" aria-pressed="false"><span class="mp-dot mp-dot-vespertino" aria-hidden="true"></span> Vespertino</button>
+                <button type="button" class="mp-chip" data-turno="integral" aria-pressed="false"><span class="mp-dot mp-dot-integral" aria-hidden="true"></span> Dia todo</button>
             </div>
-            <span class="mp-result" id="mp-result" aria-live="polite"></span>
+            <span class="mp-result" id="mp-result" role="status" aria-live="polite"></span>
         </div>
     </div>
 
-    <section class="mp-grid" id="mp-grid" aria-label="Membros da equipe">
-        {% for p in pessoas %}
-        <article class="mp-card{% if not p.qtd %} is-vazio{% endif %}" id="pessoa-{{ p.pk }}"
-                 role="button" tabindex="0" aria-haspopup="dialog"
-                 aria-label="Ver atribuições de {{ p.nome }}"
-                 data-pk="{{ p.pk }}" data-nome="{{ p.nome }}" data-cargo="{{ p.cargo }}" data-iniciais="{{ p.iniciais }}"
-                 data-turno="{{ p.turno }}" data-turno-label="{{ p.turno_label }}" data-total="{{ p.qtd }}"
-                 {% if e_admin %}data-edit-url="{% url 'editar_atribuicao' p.pk %}"{% endif %}>
-            <div class="mp-top">
-                <span class="mp-avatar">{{ p.iniciais }}</span>
-                <div class="mp-id">
-                    <h2 class="mp-name">{{ p.nome }}</h2>
-                    <div class="mp-meta">
-                        <span class="dot dot-{{ p.turno }}"></span>
-                        <span class="txt">{{ p.cargo }} · {{ p.turno_label }}</span>
+    <div class="mp-grid-wrap">
+        <section class="mp-grid" id="mp-grid" aria-label="Membros da equipe">
+            {% for p in pessoas %}
+            <article class="mp-card{% if not p.qtd %} is-vazio{% endif %}" id="pessoa-{{ p.pk }}"
+                     data-pk="{{ p.pk }}" data-nome="{{ p.nome }}" data-cargo="{{ p.cargo }}" data-iniciais="{{ p.iniciais }}"
+                     data-turno="{{ p.turno }}" data-turno-label="{{ p.turno_label }}" data-total="{{ p.qtd }}"
+                     {% if e_admin %}data-edit-url="{% url 'editar_atribuicao' p.pk %}"{% endif %}>
+                <div class="mp-top">
+                    <span class="mp-avatar" aria-hidden="true">{{ p.iniciais }}</span>
+                    <div class="mp-id">
+                        <h2 class="mp-name">
+                            <button type="button" class="mp-stretch" aria-haspopup="dialog">{{ p.nome }}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">, ver atribuições</span></button>
+                        </h2>
+                        <div class="mp-meta">
+                            {% if p.cargo %}<span class="mp-cargo" title="{{ p.cargo }}">{{ p.cargo }}</span>{% endif %}
+                            <span class="mp-shift"><span class="mp-dot mp-dot-{{ p.turno }}" aria-hidden="true"></span>{{ p.turno_label }}</span>
+                        </div>
                     </div>
+                    {% if e_admin %}
+                    <a href="{% url 'editar_atribuicao' p.pk %}" class="mp-edit" title="Editar atribuições" aria-label="Editar atribuições de {{ p.nome }}">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </a>
+                    {% endif %}
                 </div>
-                {% if e_admin %}
-                <a href="{% url 'editar_atribuicao' p.pk %}" class="mp-edit" title="Editar atribuições" aria-label="Editar {{ p.nome }}">
-                    <i class="bi bi-pencil"></i>
-                </a>
-                {% endif %}
-            </div>
 
-            <div class="mp-body" data-preview></div>
+                <div class="mp-body" data-preview></div>
 
-            <div class="mp-foot">
-                <span class="mp-total" data-total-label></span>
-                <span class="mp-open" data-open-label>Ver detalhes <i class="bi bi-arrow-right"></i></span>
-            </div>
+                <div class="mp-foot">
+                    <span class="mp-total" data-total-label></span>
+                    <span class="mp-open" data-open-label aria-hidden="true"><span data-open-text>Ver detalhes</span> <i class="bi bi-arrow-right"></i></span>
+                </div>
 
-            <ul hidden data-full>
-                {% for nome in p.atribuicoes %}<li>{{ nome }}</li>{% endfor %}
-            </ul>
-        </article>
-        {% endfor %}
-    </section>
+                <ul hidden data-full>
+                    {% for nome in p.atribuicoes %}<li>{{ nome }}</li>{% endfor %}
+                </ul>
+            </article>
+            {% endfor %}
+        </section>
+    </div>
 
     <div class="mp-empty" id="mp-vazio" hidden>
-        <i class="bi bi-search"></i>
+        <i class="bi bi-search" aria-hidden="true"></i>
         <strong>Nenhum resultado encontrado</strong>
         <span>Tente outro termo ou mude o filtro de turno.</span><br>
-        <button type="button" id="mp-vazio-limpar">Limpar filtros</button>
+        <button type="button" id="mp-vazio-limpar" class="btn-secondary-gte">Limpar filtros</button>
     </div>
 
     <!-- Janela de detalhes -->
     <dialog class="mp-dialog" id="mp-dialog" aria-labelledby="mp-d-nome">
+        <span class="mp-grab" aria-hidden="true"></span>
         <div class="mp-d-head">
-            <span class="mp-avatar" id="mp-d-avatar"></span>
+            <span class="mp-avatar" id="mp-d-avatar" aria-hidden="true"></span>
             <div class="mp-d-id">
                 <h2 class="mp-d-name" id="mp-d-nome"></h2>
                 <div class="mp-pills">
@@ -328,15 +384,15 @@
                 </div>
             </div>
             <div class="mp-d-actions">
-                <a href="#" class="mp-icon-btn" id="mp-d-edit" title="Editar atribuições" aria-label="Editar atribuições" hidden><i class="bi bi-pencil"></i></a>
-                <button type="button" class="mp-icon-btn" id="mp-d-fechar" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+                <a href="#" class="mp-icon-btn" id="mp-d-edit" title="Editar atribuições" aria-label="Editar atribuições" hidden><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                <button type="button" class="mp-icon-btn" id="mp-d-fechar" aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
         </div>
         <div class="mp-d-tools">
             <h3>Responsável por <b id="mp-d-qtd">0</b></h3>
             <label class="mp-d-find" id="mp-d-find">
-                <i class="bi bi-search"></i>
-                <input type="search" id="mp-d-busca" placeholder="Filtrar atribuições..." autocomplete="off" aria-label="Filtrar atribuições desta pessoa">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="mp-d-busca" placeholder="Filtrar atribuições…" autocomplete="off" spellcheck="false" aria-label="Filtrar atribuições desta pessoa">
             </label>
         </div>
         <ul class="mp-d-list" id="mp-d-list"></ul>
@@ -347,21 +403,34 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+(function () {
     const $ = (id) => document.getElementById(id);
     const input = $('mp-busca'), btnClear = $('mp-clear'), resultado = $('mp-result'), kbd = $('mp-kbd');
-    const grid = $('mp-grid'), vazio = $('mp-vazio');
+    const grid = $('mp-grid'), vazio = $('mp-vazio'), dlg = $('mp-dialog');
+    if (!input || !grid || !dlg) return;
     const chips = Array.from(document.querySelectorAll('#mp-turnos .mp-chip'));
     const cards = Array.from(grid.querySelectorAll('.mp-card'));
-    const dlg = $('mp-dialog');
     const PREVIEW = 3;
-
     let turno = 'todos';
 
-    const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase().replace(/\s+/g, ' ').trim();
+    const strip = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const norm = (t) => strip(t).replace(/\s+/g, ' ').trim();
     const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(Boolean);
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const icone = () => { const i = el('i', 'bi bi-check2-circle'); i.setAttribute('aria-hidden', 'true'); return i; };
+
+    // Escreve o texto no nó, destacando o trecho que casou com a busca (sem innerHTML)
+    function marcar(node, texto, termo) {
+        node.replaceChildren();
+        const t = norm(termo), plano = strip(texto);
+        const i = t && plano.length === texto.length ? plano.indexOf(t) : -1;
+        if (i < 0) { node.textContent = texto; return; }
+        node.append(
+            document.createTextNode(texto.slice(0, i)),
+            el('mark', null, texto.slice(i, i + t.length)),
+            document.createTextNode(texto.slice(i + t.length))
+        );
+    }
 
     // Pré-processa os dados de cada card (lidos do HTML renderizado pelo Django)
     cards.forEach(c => {
@@ -369,19 +438,21 @@ document.addEventListener('DOMContentLoaded', () => {
         c._perfil = palavras(`${c.dataset.cargo} ${c.dataset.turnoLabel}`);
         c._tasks = Array.from(c.querySelectorAll('[data-full] li')).map(li => ({ txt: li.textContent.trim(), n: norm(li.textContent) }));
         c._hits = null; // atribuições que casaram com a busca (quando o perfil não casou)
+        c._open = c.querySelector('.mp-stretch');
     });
 
     // Contadores dos chips de turno
     chips.forEach(ch => {
         const t = ch.dataset.turno;
         const n = t === 'todos' ? cards.length : cards.filter(c => c.dataset.turno === t).length;
-        ch.insertAdjacentHTML('beforeend', ` <span class="n">${n}</span>`);
+        ch.append(' ', el('span', 'n', String(n)));
     });
 
-    function linha(texto, hit) {
-        const d = el('div', 'mp-line' + (hit ? ' is-hit' : ''));
-        d.appendChild(el('i', 'bi bi-check2-circle'));
-        d.appendChild(el('span', null, texto));
+    function linha(texto, termo) {
+        const d = el('div', 'mp-line');
+        const s = el('span');
+        marcar(s, texto, termo);
+        d.append(icone(), s);
         d.title = texto;
         return d;
     }
@@ -392,28 +463,38 @@ document.addEventListener('DOMContentLoaded', () => {
         const open = card.querySelector('[data-open-label]');
         const total = card._tasks.length;
         const lista = card._hits || card._tasks;
+        const termo = card._hits ? input.value : '';
         body.replaceChildren();
 
         if (total === 0) {
             const v = el('div', 'mp-empty-card');
-            v.appendChild(el('i', 'bi bi-inbox'));
-            v.appendChild(el('span', null, 'Nenhuma atribuição cadastrada'));
+            const i = el('i', 'bi bi-inbox'); i.setAttribute('aria-hidden', 'true');
+            v.append(i, el('span', null, 'Nenhuma atribuição cadastrada'));
             body.appendChild(v);
             label.replaceChildren(el('b', null, '0'), document.createTextNode(' atribuições'));
             open.hidden = true;
             return;
         }
 
-        lista.slice(0, PREVIEW).forEach(t => body.appendChild(linha(t.txt, Boolean(card._hits))));
-        const b = el('b', null, card._hits ? String(lista.length) : String(total));
-        label.replaceChildren(b, document.createTextNode(
+        lista.slice(0, PREVIEW).forEach(t => body.appendChild(linha(t.txt, termo)));
+        label.replaceChildren(el('b', null, String(card._hits ? lista.length : total)), document.createTextNode(
             card._hits
                 ? (lista.length === 1 ? ' correspondência' : ' correspondências')
                 : (total === 1 ? ' atribuição' : ' atribuições')
         ));
         const restante = lista.length - PREVIEW;
         open.hidden = false;
-        open.firstChild.textContent = restante > 0 ? `+${restante} · Ver tudo ` : 'Ver detalhes ';
+        open.querySelector('[data-open-text]').textContent = restante > 0 ? `+${restante} · Ver tudo` : 'Ver detalhes';
+    }
+
+    // A URL guarda busca e turno (compartilhável); o hash #pessoa-ID é preservado
+    function sincronizarUrl() {
+        const p = new URLSearchParams(location.search);
+        const q = input.value.trim();
+        if (q) p.set('q', q); else p.delete('q');
+        if (turno !== 'todos') p.set('turno', turno); else p.delete('turno');
+        const qs = p.toString();
+        history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
     }
 
     function aplicar() {
@@ -435,15 +516,20 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCard(card);
         });
 
-        resultado.innerHTML = `<strong>${visiveis}</strong> de ${cards.length} ${visiveis === 1 ? 'membro' : 'membros'}`;
+        resultado.replaceChildren(el('strong', null, String(visiveis)), document.createTextNode(` de ${cards.length} ${cards.length === 1 ? 'membro' : 'membros'}`));
         vazio.hidden = visiveis > 0;
         grid.hidden = visiveis === 0;
+        sincronizarUrl();
+    }
+
+    function definirTurno(t) {
+        turno = t;
+        chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.turno === t)));
     }
 
     function limparTudo() {
         input.value = '';
-        turno = 'todos';
-        chips.forEach(c => c.classList.toggle('is-active', c.dataset.turno === 'todos'));
+        definirTurno('todos');
         aplicar();
         input.focus();
     }
@@ -453,11 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('blur', () => { kbd.hidden = Boolean(input.value); });
     btnClear.addEventListener('click', () => { input.value = ''; aplicar(); input.focus(); });
     $('mp-vazio-limpar').addEventListener('click', limparTudo);
-    chips.forEach(c => c.addEventListener('click', () => {
-        turno = c.dataset.turno;
-        chips.forEach(x => x.classList.toggle('is-active', x === c));
-        aplicar();
-    }));
+    chips.forEach(c => c.addEventListener('click', () => { definirTurno(c.dataset.turno); aplicar(); }));
 
     // Atalhos: "/" foca a busca, Esc limpa a busca quando ela está em foco
     document.addEventListener('keydown', (e) => {
@@ -486,11 +568,11 @@ document.addEventListener('DOMContentLoaded', () => {
             dList.appendChild(el('li', 'mp-d-none', 'Nenhuma atribuição corresponde ao filtro.'));
             return;
         }
-        const hitSet = new Set((dCard._hits || []).map(h => h.txt));
         itens.forEach(t => {
-            const li = el('li', 'mp-d-item' + (hitSet.has(t.txt) ? ' is-hit' : ''));
-            li.appendChild(el('i', 'bi bi-check2-circle'));
-            li.appendChild(el('span', null, t.txt));
+            const li = el('li', 'mp-d-item' + (q ? ' is-hit' : ''));
+            const s = el('span');
+            marcar(s, t.txt, dBusca.value);
+            li.append(icone(), s);
             dList.appendChild(li);
         });
     }
@@ -500,7 +582,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = card.dataset;
         $('mp-d-avatar').textContent = d.iniciais;
         $('mp-d-nome').textContent = d.nome;
-        $('mp-d-cargo').textContent = d.cargo;
+        const pc = $('mp-d-cargo');
+        pc.textContent = d.cargo;
+        pc.hidden = !d.cargo;
         const pt = $('mp-d-turno');
         pt.className = `mp-pill t-${d.turno}`;
         pt.textContent = d.turnoLabel;
@@ -514,7 +598,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderDialogLista();
         if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
         dList.scrollTop = 0;
-        history.replaceState(null, '', `#pessoa-${d.pk}`);
+        history.replaceState(null, '', `${location.pathname}${location.search}#pessoa-${d.pk}`);
     }
 
     function fecharDialog() {
@@ -523,22 +607,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     dlg.addEventListener('close', () => {
         if (location.hash.startsWith('#pessoa-')) history.replaceState(null, '', location.pathname + location.search);
-        if (dCard) dCard.focus({ preventScroll: true });
+        if (dCard && dCard._open) dCard._open.focus({ preventScroll: true });
     });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) fecharDialog(); });
     $('mp-d-fechar').addEventListener('click', fecharDialog);
     dBusca.addEventListener('input', renderDialogLista);
 
-    cards.forEach(card => {
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('a')) return; // botão de editar navega normalmente
-            abrirDialog(card);
-        });
-        card.addEventListener('keydown', (e) => {
-            if (e.target !== card) return;
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirDialog(card); }
-        });
-    });
+    cards.forEach(card => card._open.addEventListener('click', () => abrirDialog(card)));
 
     // Retorno de editar_atribuicao (#pessoa-ID): rola até o card, destaca e abre os detalhes
     function irParaHash() {
@@ -554,8 +629,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.addEventListener('hashchange', irParaHash);
 
+    // Estado inicial: ?q= e ?turno= da URL (o servidor já preenche {{ query }} quando existir)
+    const params = new URLSearchParams(location.search);
+    if (!input.value && params.get('q')) input.value = params.get('q');
+    const tInicial = params.get('turno');
+    if (tInicial && chips.some(c => c.dataset.turno === tInicial)) definirTurno(tInicial);
+
     aplicar();
     irParaHash();
-});
+})();
 </script>
 {% endblock %}
