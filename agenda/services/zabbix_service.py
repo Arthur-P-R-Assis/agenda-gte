@@ -5,13 +5,17 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from requests.adapters import HTTPAdapter
 
 logger = logging.getLogger(__name__)
 
 _http_session = requests.Session()
+_adapter = HTTPAdapter(pool_connections=10, pool_maxsize=10)
+_http_session.mount("https://", _adapter)
+_http_session.mount("http://", _adapter)
 
-# (conexão, leitura) em segundos. Se houver falso timeout em mapas muito grandes, aumente a leitura.
-_TIMEOUT_PADRAO = (3, 5)
+# (conexão, leitura) em segundos — comporta latência externa e download dos ícones em Base64
+_TIMEOUT_PADRAO = (10, 25)
 
 
 class ZabbixAPIError(Exception):
@@ -386,7 +390,7 @@ def testar_ping_host(hostid: str) -> dict:
                     "scriptid": script_ping["scriptid"],
                     "hostid": str(hostid),
                 },
-                timeout=(3, 25),
+                timeout=(10, 25),
             )
             if isinstance(execucao, dict) and execucao.get("response") == "success":
                 saida_ping = (execucao.get("value") or "").strip()
