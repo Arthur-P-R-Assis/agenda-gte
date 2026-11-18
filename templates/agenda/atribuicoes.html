@@ -105,6 +105,7 @@
     /* ---------- Grade de cartões (colunas pela largura do próprio bloco) ---------- */
     .mp-grid-wrap { container-type: inline-size; }
     .mp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .mp-grid.is-searching { align-items: start; }
     @container (min-width: 520px) { .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
     @container (min-width: 820px) { .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @container (min-width: 1120px) { .mp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -172,7 +173,7 @@
     .mp-edit:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
     .mp-body { flex: 1; display: flex; flex-direction: column; min-height: 120px; padding: 8px 16px 0; }
-    .mp-card.is-searching .mp-body { min-height: 0; padding-bottom: 12px; }
+    .mp-card.is-searching .mp-body { flex: 0 0 auto; min-height: 0; padding-bottom: 12px; }
     .mp-line {
         display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 9px 2px;
         color: var(--ink-2); font-size: .86rem; font-weight: 500; line-height: 1.35;
@@ -470,6 +471,7 @@
         c._perfil = palavras(`${c.dataset.cargo} ${c.dataset.turnoLabel}`);
         c._tasks = Array.from(c.querySelectorAll('[data-full] li')).map(li => ({ txt: li.textContent.trim(), n: norm(li.textContent) }));
         c._hits = null;
+        c._matchCount = c._tasks.length;
         c._open = c.querySelector('.mp-stretch');
         c._body = c.querySelector('[data-preview]');
         c._foot = c.querySelector('.mp-foot');
@@ -555,11 +557,32 @@
         const emBusca = Boolean(termo);
         btnClear.hidden = !emBusca;
         kbd.hidden = emBusca || document.activeElement === input;
+        grid.classList.toggle('is-searching', emBusca);
 
-        // Durante a busca: ordena de quem tem menos atribuições para quem tem mais (empate preserva ordem original)
+        let visiveis = 0;
+
+        cards.forEach(card => {
+            const turnoOk = turno === 'todos' || card.dataset.turno === turno;
+            // Regra de busca: o nome precisa COMEÇAR com o termo; cargo/turno casam pelo início da palavra
+            const perfilBateu = !emBusca || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
+            const acertos = emBusca && !perfilBateu ? card._tasks.filter(t => t.n.includes(termo)) : [];
+
+            if (!turnoOk || (!perfilBateu && acertos.length === 0)) {
+                card.hidden = true;
+                card._matchCount = Infinity;
+                return;
+            }
+            card.hidden = false;
+            visiveis++;
+            card._hits = acertos.length ? acertos : null;
+            card._matchCount = card._hits ? card._hits.length : card._tasks.length;
+            renderCard(card, emBusca);
+        });
+
+        // Ordena pelo número de atribuições correspondentes ao filtro (menor -> maior)
         const ordenados = [...cards].sort((a, b) =>
             emBusca
-                ? (a._tasks.length - b._tasks.length) || (a._idx - b._idx)
+                ? (a._matchCount - b._matchCount) || (a._idx - b._idx)
                 : (a._idx - b._idx)
         );
 
@@ -572,21 +595,6 @@
             ordenados.forEach(c => frag.appendChild(c));
             grid.appendChild(frag);
         }
-
-        let visiveis = 0;
-
-        ordenados.forEach(card => {
-            const turnoOk = turno === 'todos' || card.dataset.turno === turno;
-            // Regra de busca: o nome precisa COMEÇAR com o termo; cargo/turno casam pelo início da palavra
-            const perfilBateu = !emBusca || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
-            const acertos = emBusca && !perfilBateu ? card._tasks.filter(t => t.n.includes(termo)) : [];
-
-            if (!turnoOk || (!perfilBateu && acertos.length === 0)) { card.hidden = true; return; }
-            card.hidden = false;
-            visiveis++;
-            card._hits = acertos.length ? acertos : null;
-            renderCard(card, emBusca);
-        });
 
         resultado.replaceChildren(el('strong', null, String(visiveis)), document.createTextNode(` de ${cards.length} ${cards.length === 1 ? 'membro' : 'membros'}`));
         vazio.hidden = visiveis > 0;
