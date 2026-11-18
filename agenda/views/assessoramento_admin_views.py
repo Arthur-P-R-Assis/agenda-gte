@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -31,6 +31,24 @@ def _nome_duplicado(categoria, nome, ignorar_pk=None):
     return qs.exists()
 
 
+def _reordenar_opcoes_ativas_primeiro(categoria, opcoes_ordenadas=None):
+    """Mantém as opções ativas numeradas em sequência (1, 2, 3...) e as ocultas ao final."""
+    if opcoes_ordenadas is None:
+        opcoes_ordenadas = list(
+            OpcaoAssessoramento.objects.filter(categoria=categoria).order_by("ordem", "nome", "id")
+        )
+    ativos = [o for o in opcoes_ordenadas if o.ativo]
+    ocultos = [o for o in opcoes_ordenadas if not o.ativo]
+
+    alterados = []
+    for pos, o in enumerate(ativos + ocultos, start=1):
+        if o.ordem != pos:
+            o.ordem = pos
+            alterados.append(o)
+    if alterados:
+        OpcaoAssessoramento.objects.bulk_update(alterados, ["ordem"])
+
+
 @user_passes_test(e_administrador, login_url="login")
 @require_POST
 @transaction.atomic
@@ -54,9 +72,28 @@ def gerenciar_opcoes_assessoramento(request):
                 .order_by("-ordem").values_list("ordem", flat=True).first() or 0
             )
             OpcaoAssessoramento.objects.create(categoria=categoria, nome=nome, ordem=ultima + 1)
+            _reordenar_opcoes_ativas_primeiro(categoria)
             registrar_log(request.user, LogSistema.ACTION_CRIACAO, "Opção de Assessoramento",
                           f"Criou a opção '{nome}'")
             _msg(request, messages.SUCCESS, f"Opção '{nome}' adicionada ao formulário.")
+        return _voltar()
+
+    elif acao == "reordenar":
+        raw_ids = (request.POST.get("ordem_ids") or "").strip()
+        ids = [int(x) for x in raw_ids.split(",") if x.strip().isdigit()]
+
+        if ids and categoria in CATEGORIAS_VALIDAS:
+            todos = list(
+                OpcaoAssessoramento.objects.filter(categoria=categoria).order_by("ordem", "nome", "id")
+            )
+            mapa = {o.pk: o for o in todos}
+            vistos = set(ids)
+            ordenados = [mapa[pk] for pk in dict.fromkeys(ids) if pk in mapa]
+            restantes = [o for o in todos if o.pk not in vistos]
+            _reordenar_opcoes_ativas_primeiro(categoria, ordenados + restantes)
+
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"ok": True})
         return _voltar()
 
     opcao = get_object_or_404(OpcaoAssessoramento, pk=request.POST.get("opcao_id") or 0)
@@ -77,22 +114,25 @@ def gerenciar_opcoes_assessoramento(request):
     elif acao == "alternar":
         opcao.ativo = not opcao.ativo
         opcao.save(update_fields=["ativo"])
+        _reordenar_opcoes_ativas_primeiro(opcao.categoria)
         registrar_log(request.user, LogSistema.ACTION_EDICAO, "Opção de Assessoramento",
                       f"{'Exibiu' if opcao.ativo else 'Ocultou'} a opção '{opcao.nome}'")
 
     elif acao in ("subir", "descer"):
-        itens = list(OpcaoAssessoramento.objects.filter(categoria=opcao.categoria).order_by("ordem", "nome"))
+        itens = list(
+            OpcaoAssessoramento.objects.filter(categoria=opcao.categoria).order_by("ordem", "nome", "id")
+        )
         i = next(idx for idx, o in enumerate(itens) if o.pk == opcao.pk)
         j = i - 1 if acao == "subir" else i + 1
         if 0 <= j < len(itens):
             itens[i], itens[j] = itens[j], itens[i]
-        for pos, o in enumerate(itens, start=1):
-            o.ordem = pos
-        OpcaoAssessoramento.objects.bulk_update(itens, ["ordem"])
+        _reordenar_opcoes_ativas_primeiro(opcao.categoria, itens)
 
     elif acao == "excluir":
         nome = opcao.nome
+        cat_opcao = opcao.categoria
         opcao.delete()
+        _reordenar_opcoes_ativas_primeiro(cat_opcao)
         registrar_log(request.user, LogSistema.ACTION_EXCLUSAO, "Opção de Assessoramento",
                       f"Excluiu a opção '{nome}'")
         _msg(request, messages.SUCCESS, f"Opção '{nome}' excluída. As respostas já enviadas foram mantidas.")
