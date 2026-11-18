@@ -329,7 +329,7 @@
     .atrib-func-check { margin-left: auto; font-size: 1.2rem; color: #cbd5e1; flex-shrink: 0; }
     .atrib-func-item.is-checked .atrib-func-check { color: #1d4ed8; }
 
-    /* ===== TUTORIAIS v2 (Responsivo em todas as larguras) ===== */
+/* ===== TUTORIAIS v2 (Cards até 1600px · Tabela completa acima de 1600px) ===== */
     .tut-modulo-info { flex: 1 1 0; min-width: 0; }
     .tut-estrutura { line-height: 1.4; }
 
@@ -346,27 +346,27 @@
     .tut-chip-tempo { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
 
     /* Ações: [mover ↑↓] [editar] [duplicar · ocultar · excluir] */
-    .tut-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .tut-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
     .tut-acoes form { margin: 0; display: flex; }
     .tut-acoes-mover {
         display: inline-flex; align-items: center; gap: 2px;
         padding: 2px; border-radius: 10px; background: #f1f5f9;
     }
-    .tut-acoes-main { display: inline-flex; align-items: center; gap: 5px; }
+    .tut-acoes-main { display: inline-flex; align-items: center; gap: 6px; }
 
     .tut-btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-        flex-shrink: 0; width: 33px; height: 33px; padding: 0;
+        flex-shrink: 0; width: 34px; height: 34px; padding: 0;
         border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; color: #475569;
         font-size: .9rem; line-height: 1; text-decoration: none; cursor: pointer;
         transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
     }
-    .tut-btn i { font-size: .9rem; line-height: 1; }
+    .tut-btn i { font-size: .92rem; line-height: 1; }
     .tut-btn:hover { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
     .tut-btn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
     .tut-btn:disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
-    .tut-btn-mover { width: 29px; height: 29px; border-color: transparent; background: transparent; color: #64748b; border-radius: 8px; }
+    .tut-btn-mover { width: 30px; height: 30px; border-color: transparent; background: transparent; color: #64748b; border-radius: 8px; }
     .tut-btn-mover:hover { background: #fff; border-color: transparent; box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
 
     .tut-btn-editar { background: #1e3a8a; border-color: #1e3a8a; color: #fff; font-weight: 600; font-size: .82rem; }
@@ -376,24 +376,27 @@
     .tut-btn-perigo { color: #b91c1c; border-color: #fecaca; }
     .tut-btn-perigo:hover { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 
-/* ---- Desktop (>= 1200px): tabela fixa sem estouro lateral ---- */
-    @media (min-width: 1200px) {
+    /* ---- Telas Grandes (> 1600px): tabela completa ---- */
+    @media (min-width: 1601px) {
         .tbl-tutoriais {
             width: 100% !important;
             min-width: 0 !important;
             table-layout: fixed;
         }
-        .tbl-tutoriais > thead > tr > th:nth-child(1) { width: 78px; }
+        .tbl-tutoriais > thead > tr > th:nth-child(1) { width: 82px; }
         .tbl-tutoriais > thead > tr > th:nth-child(2) { width: auto; }
-        .tbl-tutoriais > thead > tr > th:nth-child(3) { width: 175px; }
-        .tbl-tutoriais > thead > tr > th:nth-child(4) { width: 112px; }
-        .tbl-tutoriais > thead > tr > th:nth-child(5) { width: 80px; }
-        .tbl-tutoriais > thead > tr > th:nth-child(6) { width: 226px; }
+        .tbl-tutoriais > thead > tr > th:nth-child(3) { width: 205px; }
+        .tbl-tutoriais > thead > tr > th:nth-child(4) { width: 118px; }
+        .tbl-tutoriais > thead > tr > th:nth-child(5) { width: 85px; }
+        .tbl-tutoriais > thead > tr > th:nth-child(6) { width: 282px; }
 
         .tbl-tutoriais .tut-chips {
             flex-direction: column;
             align-items: flex-start;
         }
+
+        .tbl-tutoriais .tut-btn-editar { width: auto; padding: 0 12px; }
+        .tbl-tutoriais .tut-btn-txt { display: inline; }
 
         .tbl-tutoriais .tut-titulo-txt,
         .tbl-tutoriais .tut-modulo-info .text-truncate {
@@ -411,17 +414,8 @@
         }
     }
 
-    @media (min-width: 1440px) {
-        .tbl-tutoriais > thead > tr > th:nth-child(3) { width: 195px; }
-        .tbl-tutoriais > thead > tr > th:nth-child(6) { width: 282px; }
-        .tbl-tutoriais .tut-acoes { gap: 14px; }
-        .tbl-tutoriais .tut-acoes-main { gap: 6px; }
-        .tbl-tutoriais .tut-btn-editar { width: auto; padding: 0 12px; }
-        .tbl-tutoriais .tut-btn-txt { display: inline; }
-    }
-
-    /* ---- Mobile, Tablet e Telas Médias (< 1200px): card por módulo ---- */
-    @media (max-width: 1199.98px) {
+    /* ---- Mobile, Tablet e Notebooks (<= 1600px): card por módulo ---- */
+    @media (max-width: 1600px) {
         .tbl-tutoriais { min-width: 0 !important; display: block; width: 100%; }
         .tbl-tutoriais > thead { display: none; }
         .tbl-tutoriais > tbody { display: block; }
@@ -486,12 +480,12 @@
         .tbl-tutoriais > tbody > tr.empty-row > td { justify-content: center; text-align: center; }
     }
 
-    @media (min-width: 640px) and (max-width: 1199.98px) {
+    @media (min-width: 641px) and (max-width: 1600px) {
         .tbl-tutoriais .tut-btn-editar { width: auto; padding: 0 14px; }
         .tbl-tutoriais .tut-btn-txt { display: inline; }
     }
 
-    @media (max-width: 639.98px) {
+    @media (max-width: 640px) {
         .tbl-tutoriais .tut-modulo-info .text-truncate {
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
@@ -499,7 +493,7 @@
         .tbl-tutoriais .tut-btn-mover { width: 38px; height: 38px; }
     }
 
-    @media (max-width: 469.98px) {
+    @media (max-width: 500px) {
         .tbl-tutoriais > tbody > tr > td:nth-child(4) {
             flex-direction: column;
             align-items: flex-start;
@@ -515,7 +509,7 @@
         }
     }
 
-    @media (max-width: 359.98px) {
+    @media (max-width: 360px) {
         .tbl-tutoriais .tut-btn { width: 36px; height: 36px; }
         .tbl-tutoriais .tut-btn-mover { width: 34px; height: 34px; }
         .tbl-tutoriais .tut-acoes-main { gap: 4px; }
