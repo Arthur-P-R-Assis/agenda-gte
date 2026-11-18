@@ -172,7 +172,7 @@ def dashboard(request):
     hoje = timezone.localdate()
     hora_atual = timezone.localtime().hour
 
-    atividades_hoje_todas = (
+    atividades_hoje_todas = list(
         Atividade.objects.filter(
             Q(data_inicio=hoje, data_fim__isnull=True) |
             Q(data_inicio__lte=hoje, data_fim__gte=hoje)
@@ -191,28 +191,34 @@ def dashboard(request):
         if a.funcionario_id is not None and not e_evento_especial(a.tipo)
     )
 
-    # Próximas atividades futuras (apenas tarefas atreladas a um funcionário específico)
-    proximas_todas = (
-        Atividade.objects.filter(
-            data_inicio__gt=hoje,
-            data_inicio__lte=hoje + timedelta(days=JANELA_PROXIMAS_DIAS),
-            funcionario__isnull=False
-        )
-        .select_related("funcionario", "tipo")
-        .order_by("data_inicio", "funcionario__nome")
+    # Agrupa uma vez por funcionário: evita varrer a lista inteira a cada iteração.
+    atividades_por_funcionario = {}
+    for a in atividades_hoje_todas:
+        atividades_por_funcionario.setdefault(a.funcionario_id, []).append(a)
+
+    # Próximas atividades futuras (apenas tarefas atreladas a um funcionário específico).
+    # A separação tarefa/afastamento é feita no banco: só o necessário é trazido.
+    proximas_base = Atividade.objects.filter(
+        data_inicio__gt=hoje,
+        data_inicio__lte=hoje + timedelta(days=JANELA_PROXIMAS_DIAS),
+        funcionario__isnull=False
     )
 
-    proximas_atividades_lista = []
-    lembretes = []
+    proximas_trabalho = proximas_base.exclude(
+        tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO
+    )
+    proximas_atividades_count = proximas_trabalho.count()
+    proximas_atividades_exibicao = list(
+        proximas_trabalho
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "funcionario__nome")[:5]
+    )
 
-    for a in proximas_todas:
-        if e_evento_especial(a.tipo):
-            lembretes.append(a)
-        else:
-            proximas_atividades_lista.append(a)
-
-    proximas_atividades_count = len(proximas_atividades_lista)
-    proximas_atividades_exibicao = proximas_atividades_lista[:5]
+    lembretes = list(
+        proximas_base.filter(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
+        .select_related("funcionario", "tipo")
+        .order_by("data_inicio", "funcionario__nome")[:LIMITE_LEMBRETES]
+    )
 
     observacao = ObservacaoGeral.objects.filter(data=hoje).first()
 
@@ -226,7 +232,7 @@ def dashboard(request):
     situacao_funcionarios = []
 
     for funcionario in funcionarios_gte:
-        atividades_func = [a for a in atividades_hoje_todas if a.funcionario_id == funcionario.id]
+        atividades_func = atividades_por_funcionario.get(funcionario.id, [])
 
         ausencia = next(
             (a for a in atividades_func if e_evento_especial(a.tipo)),
@@ -279,7 +285,7 @@ def dashboard(request):
         "atividades_hoje_count": atividades_hoje_count,
         "proximas_atividades": proximas_atividades_exibicao,
         "proximas_atividades_count": proximas_atividades_count,
-        "lembretes": lembretes[:LIMITE_LEMBRETES],
+        "lembretes": lembretes,
         "observacao": observacao,
         "situacao_funcionarios": situacao_funcionarios,
         "total_funcionarios": len(situacao_funcionarios),
@@ -306,6 +312,10 @@ def gerar_relatorio_mes(request):
         )
         .exclude(tipo__categoria=TipoAtividade.CATEGORIA_AFASTAMENTO)
         .select_related("funcionario", "tipo")
+        .only(
+            "data_inicio", "data_fim", "local", "descricao",
+            "funcionario__nome", "tipo__nome",
+        )
         .order_by("data_inicio", "funcionario__nome")
     )
 

@@ -1,19 +1,28 @@
 # agenda/services/zabbix_service.py
+import logging
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from django.conf import settings
 from django.core.cache import cache
 
+logger = logging.getLogger(__name__)
+
 _http_session = requests.Session()
+
+# (conexão, leitura) em segundos. Se houver falso timeout em mapas muito grandes, aumente a leitura.
+_TIMEOUT_PADRAO = (3, 5)
 
 
 class ZabbixAPIError(Exception):
     pass
 
 
-def _zabbix_rpc(method: str, params: dict, timeout: int = 15):
+def _zabbix_rpc(method: str, params: dict, timeout: float | tuple = _TIMEOUT_PADRAO):
     """Executa uma chamada JSON-RPC autenticada na API do Zabbix reaproveitando a conexão."""
+    if not getattr(settings, "ZABBIX_API_TOKEN", ""):
+        raise ZabbixAPIError("Integração com o Zabbix não configurada.")
+
     headers = {
         "Content-Type": "application/json-rpc",
         "Authorization": f"Bearer {settings.ZABBIX_API_TOKEN}",
@@ -34,8 +43,16 @@ def _zabbix_rpc(method: str, params: dict, timeout: int = 15):
         )
         response.raise_for_status()
         data = response.json()
+    except requests.Timeout as exc:
+        logger.warning("Timeout no Zabbix (%s): %s", method, exc)
+        raise ZabbixAPIError(
+            "O Zabbix demorou a responder. Tente novamente em instantes."
+        ) from exc
     except requests.RequestException as exc:
-        raise ZabbixAPIError(f"Falha de comunicação com o Zabbix: {exc}") from exc
+        logger.warning("Falha de comunicação com o Zabbix (%s): %s", method, exc)
+        raise ZabbixAPIError(
+            "Não foi possível comunicar com o Zabbix no momento. Tente novamente em instantes."
+        ) from exc
 
     if "error" in data:
         err = data["error"]
@@ -111,7 +128,7 @@ def _obter_icones_base64(icon_ids: set[str]) -> dict[str, str]:
 
     mapa_icones = {
         img["imageid"]: f"data:image/png;base64,{img['image']}"
-        for img in imagens
+        for img in imagens or []
         if img.get("image")
     }
     cache.set(cache_key, mapa_icones, timeout=86400)
@@ -155,8 +172,12 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
     """Retorna toda a topologia, ícones e status em tempo real do mapa."""
     map_id = str(sysmapid or settings.ZABBIX_MAP_ID)
     cache_key = f"zabbix_mapa_dados_{map_id}"
+    refresh_key = f"{cache_key}_refresh"
 
-    if not forcar_atualizacao:
+    # Atualização forçada limitada a 1 a cada 5s: impede burlar o cache em massa.
+    forcar = forcar_atualizacao and not cache.get(refresh_key)
+
+    if not forcar:
         cached = cache.get(cache_key)
         if cached is not None:
             return cached
@@ -203,9 +224,9 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
         fut_triggers = executor.submit(_buscar_triggers, host_ids)
         fut_icones = executor.submit(_obter_icones_base64, icon_ids)
 
-        hosts = fut_hosts.result()
-        triggers = fut_triggers.result()
-        icones = fut_icones.result()
+        hosts = fut_hosts.result() or []
+        triggers = fut_triggers.result() or []
+        icones = fut_icones.result() or {}
 
     # 4. Organiza detalhes dos hosts (nome visível, IP e manutenção)
     hosts_info = {}
@@ -330,7 +351,9 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
         "links": links_formatados,
     }
 
-    cache.set(cache_key, resultado, timeout=25)
+    cache.set(cache_key, resultado, timeout=45)
+    if forcar:
+        cache.set(refresh_key, 1, timeout=5)
     return resultado
 
 
@@ -363,9 +386,9 @@ def testar_ping_host(hostid: str) -> dict:
                     "scriptid": script_ping["scriptid"],
                     "hostid": str(hostid),
                 },
-                timeout=25,
+                timeout=(3, 25),
             )
-            if execucao.get("response") == "success":
+            if isinstance(execucao, dict) and execucao.get("response") == "success":
                 saida_ping = (execucao.get("value") or "").strip()
     except ZabbixAPIError as exc:
         aviso_script = str(exc)
@@ -382,7 +405,7 @@ def testar_ping_host(hostid: str) -> dict:
     )
 
     metricas = {}
-    for item in itens:
+    for item in itens or []:
         chave = (item.get("key_") or "").strip().lower()
         valor = item.get("lastvalue")
         if valor is None:

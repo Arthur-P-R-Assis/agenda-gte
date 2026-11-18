@@ -73,7 +73,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    # Terceiros
+    # "ZABBIX_API_TOKEN"
     'rest_framework',  # remova se não for usado (e tire do requirements.txt)
     'django_htmx',
     'django_python3_ldap',  # Autenticação Active Directory
@@ -84,10 +84,7 @@ INSTALLED_APPS = [
 ]
 
 ZABBIX_URL = os.getenv("ZABBIX_URL", "https://noc.serra.es.gov.br/api_jsonrpc.php")
-ZABBIX_API_TOKEN = os.getenv(
-    "ZABBIX_API_TOKEN",
-    "e4dd7e15e44f7f23a9c04bb6f5aff4e040433f6b685520e9eee707e60fb1d587",
-)
+ZABBIX_API_TOKEN = os.getenv("ZABBIX_API_TOKEN", "")
 ZABBIX_MAP_ID = os.getenv("ZABBIX_MAP_ID", "7")
 
 MIDDLEWARE = [
@@ -161,7 +158,7 @@ else:
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'agenda_gte'),
             'USER': os.getenv('DB_USER', 'agenda_gte_user'),
-            'PASSWORD': os.getenv('DB_PASSWORD', 'gte@123456'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': os.getenv('DB_HOST', 'localhost'),
             'PORT': os.getenv('DB_PORT', '5432'),
         }
