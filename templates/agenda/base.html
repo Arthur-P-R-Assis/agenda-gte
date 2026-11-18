@@ -183,17 +183,7 @@
         .app-logout:active { transform: scale(.94); }
         .app-logout:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
-        /* ---------- Barra superior ---------- */
-        .app-topbar {
-            position: sticky; top: 0; z-index: 30; height: var(--topbar-h);
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
-            background: #fff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
-        }
-        @media (min-width: 640px) {
-            .app-topbar { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); }
-        }
-
+        /* ---------- Botão do menu (gaveta) ---------- */
         .app-icon-btn {
             width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
             border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; color: var(--ink-2); cursor: pointer;
@@ -203,13 +193,6 @@
         .app-icon-btn:active { transform: scale(.95); }
         .app-icon-btn:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
         @media (min-width: 1024px) { .app-menu-btn, .app-close-row { display: none; } }
-
-        .app-crumbs { min-width: 0; font-size: .75rem; color: #6b7280; }
-        .app-crumbs ol { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
-        .app-crumbs li { white-space: nowrap; }
-        .app-crumbs li + li::before { content: "\203A"; margin-right: 4px; }
-        .app-crumbs [aria-current="page"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #111827; font-weight: 500; }
-        @media (min-width: 640px) { .app-crumbs { font-size: .875rem; } }
 
         /* ---------- Área principal ---------- */
         .app-main { scroll-padding-top: calc(var(--topbar-h) + 16px); }
@@ -342,25 +325,24 @@
 
     <!-- Área principal -->
     <main id="appMain" class="app-main flex-1 flex flex-col h-full overflow-y-auto min-w-0 bg-gray-50">
-        <header class="app-topbar">
-            <div class="flex items-center gap-3 min-w-0">
-                <button type="button" id="sidebarToggle" class="app-icon-btn app-menu-btn"
+        <!-- Topbar Responsiva -->
+        <header class="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 sm:px-8 py-3 flex items-center justify-between shadow-2xs">
+            <div class="flex items-center gap-3">
+                <button type="button" id="sidebarToggle"
+                        class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg bg-white border border-gray-200 text-gray-700 hover:text-blue-700 hover:bg-blue-50 hover:border-blue-200 shadow-2xs active:scale-95 transition-all duration-200 focus:outline-hidden"
                         aria-label="Abrir menu" aria-controls="sidebarNav" aria-expanded="false">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false">
                         <path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
                     </svg>
                 </button>
-                <nav class="app-crumbs" aria-label="Trilha de navegação">
-                    <ol>
-                        <li>Workspace</li>
-                        <li aria-current="page">{% block breadcrumb %}Calendário{% endblock %}</li>
-                    </ol>
+                <nav class="text-xs sm:text-sm text-gray-500 truncate" aria-label="Trilha de navegação">
+                    Workspace &rsaquo; <span class="text-gray-900 font-medium" aria-current="page">{% block breadcrumb %}Calendário{% endblock %}</span>
                 </nav>
             </div>
-            <time class="hidden sm:flex items-center gap-2 shrink-0 text-sm text-gray-600" datetime="{% now 'Y-m-d' %}">
+            <div class="text-xs sm:text-sm text-gray-600 hidden sm:flex items-center gap-2">
                 <i class="bi bi-calendar4" aria-hidden="true"></i>
-                {% now "l, d \d\e F \d\e Y" %}
-            </time>
+                <time datetime="{% now 'Y-m-d' %}">{% now "l, d \d\e F \d\e Y" %}</time>
+            </div>
         </header>
 
         <!-- Conteúdo interno -->

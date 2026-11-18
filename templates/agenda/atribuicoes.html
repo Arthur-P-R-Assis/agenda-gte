@@ -129,11 +129,11 @@
     }
     .mp-avatar {
         width: 48px; height: 48px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-        border-radius: 50%; background: #fff; color: var(--t-ink); border: 2px solid var(--t);
+        border-radius: 50%; background: var(--brand); color: #fff; border: 0;
         font-size: .95rem; font-weight: 700; letter-spacing: .02em;
     }
     .mp-card.is-vazio .mp-top { background: #f8fafc; border-bottom-color: var(--line-soft); }
-    .mp-card.is-vazio .mp-avatar { border-color: #cbd5e1; color: #64748b; }
+    .mp-card.is-vazio .mp-avatar { background: #cbd5e1; color: #475569; }
     .mp-id { flex: 1; min-width: 0; }
     .mp-name { margin: 0 0 6px; font-size: 1rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
 
@@ -193,9 +193,6 @@
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
         margin-top: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line-soft); font-size: .8rem; color: var(--muted);
     }
-    .mp-load { flex: 1 0 100%; height: 6px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
-    .mp-load i { display: block; height: 100%; width: calc(var(--load, 0) * 100%); min-width: 4px; border-radius: 999px; background: var(--t); }
-    .mp-card.is-vazio .mp-load i { min-width: 0; }
     .mp-total { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); }
     .mp-total b {
         min-width: 26px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
@@ -227,12 +224,12 @@
     @keyframes mp-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
     .mp-grab { display: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: #cbd5e1; flex-shrink: 0; }
 
-    .mp-d-head { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; border-bottom: 1px solid var(--line); }
-    .mp-d-head .mp-avatar { width: 56px; height: 56px; border-radius: var(--r-lg); font-size: 1.1rem; }
+    .mp-d-head { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; background: var(--brand-soft); border-bottom: 1px solid var(--brand-line); }
+    .mp-d-head .mp-avatar { width: 60px; height: 60px; font-size: 1.15rem; box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--brand-line); }
     .mp-d-id { flex: 1; min-width: 0; }
-    .mp-d-name { margin: 0 0 8px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
+    .mp-d-name { color: var(--brand-hover); margin: 0 0 8px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
     .mp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mp-pill { display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; background: #f1f5f9; color: var(--ink-2); font-size: .78rem; font-weight: 600; }
+    .mp-pill { display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; background: #dbeafe; color: var(--brand); font-size: .78rem; font-weight: 600; }
     .mp-pill.t-matutino, .mp-pill.t-vespertino, .mp-pill.t-integral { background: var(--t-bg); color: var(--t-ink); }
     .mp-d-actions { display: flex; align-self: flex-start; gap: 8px; }
     .mp-icon-btn {
@@ -246,7 +243,7 @@
 
     .mp-d-tools { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
     .mp-d-tools h3 { display: flex; flex: 1; align-items: center; gap: 8px; margin: 0; font-size: .92rem; font-weight: 700; }
-    .mp-d-tools h3 b { padding: 1px 9px; border-radius: 999px; background: #dbeafe; color: var(--brand); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .mp-d-tools h3 b { padding: 1px 9px; border-radius: 999px; background: var(--brand); color: #fff; font-size: .78rem; font-variant-numeric: tabular-nums; }
     .mp-d-find {
         display: flex; flex: 1; align-items: center; gap: 8px; max-width: 260px; min-height: 40px; padding: 0 12px;
         background: #f8fafc; border: 1px solid var(--line); border-radius: var(--r-md);
@@ -261,11 +258,11 @@
     }
     .mp-d-item {
         display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px;
-        background: #f8fafc; border: 1px solid var(--line-soft); border-radius: var(--r-md);
+        background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: var(--r-md);
         font-size: .9rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
     }
     .mp-d-item i { flex-shrink: 0; margin-top: 2px; color: var(--brand-2); }
-    .mp-d-item.is-hit { background: var(--brand-soft); border-color: var(--brand-line); }
+    .mp-d-item.is-hit { background: #dbeafe; border-color: #93c5fd; }
     .mp-d-none { grid-column: 1 / -1; padding: 28px 12px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 14px; color: var(--muted); font-size: .9rem; }
 
     /* ---------- Responsivo ---------- */
@@ -384,7 +381,6 @@
                 <div class="mp-body" data-preview></div>
 
                 <div class="mp-foot">
-                    <span class="mp-load" aria-hidden="true" title="Carga em relação a quem tem mais atribuições"><i></i></span>
                     <span class="mp-total" data-total-label></span>
                     <span class="mp-open" data-open-label aria-hidden="true"><span data-open-text>Ver detalhes</span> <i class="bi bi-arrow-right"></i></span>
                 </div>
@@ -474,9 +470,7 @@
         c._open = c.querySelector('.mp-stretch');
     });
 
-    // Carga de cada pessoa (proporcional a quem tem mais atribuições) e distribuição da equipe por turno
-    const maxT = Math.max(1, ...cards.map(c => c._tasks.length));
-    cards.forEach(c => c.style.setProperty('--load', (c._tasks.length / maxT).toFixed(3)));
+    // Distribuição da equipe por turno
     const bar = $('mp-bar'), legend = $('mp-legend');
     [['matutino', 'Matutino'], ['vespertino', 'Vespertino'], ['integral', 'Dia todo']].forEach(([k, nome]) => {
         const n = cards.filter(c => c.dataset.turno === k).length;
