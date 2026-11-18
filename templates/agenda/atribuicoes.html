@@ -172,6 +172,7 @@
     .mp-edit:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
     .mp-body { flex: 1; display: flex; flex-direction: column; min-height: 120px; padding: 8px 16px 0; }
+    .mp-card.is-searching .mp-body { min-height: 0; padding-bottom: 12px; }
     .mp-line {
         display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 9px 2px;
         color: var(--ink-2); font-size: .86rem; font-weight: 500; line-height: 1.35;
@@ -182,6 +183,7 @@
         min-width: 0; overflow: hidden; overflow-wrap: anywhere;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
     }
+    .mp-card.is-searching .mp-line span { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
     #mapa mark, .mp-dialog mark { padding: 0 2px; border-radius: 3px; background: #bfdbfe; color: var(--ink); }
     .mp-empty-card {
         flex: 1; min-height: 96px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -461,13 +463,19 @@
         );
     }
 
-    // Pré-processa os dados de cada card (lidos do HTML renderizado pelo Django)
-    cards.forEach(c => {
+    // Pré-processa os dados e cacheia referências DOM de cada card
+    cards.forEach((c, idx) => {
+        c._idx = idx;
         c._nome = norm(c.dataset.nome);
         c._perfil = palavras(`${c.dataset.cargo} ${c.dataset.turnoLabel}`);
         c._tasks = Array.from(c.querySelectorAll('[data-full] li')).map(li => ({ txt: li.textContent.trim(), n: norm(li.textContent) }));
-        c._hits = null; // atribuições que casaram com a busca (quando o perfil não casou)
+        c._hits = null;
         c._open = c.querySelector('.mp-stretch');
+        c._body = c.querySelector('[data-preview]');
+        c._foot = c.querySelector('.mp-foot');
+        c._label = c.querySelector('[data-total-label]');
+        c._openLabel = c.querySelector('[data-open-label]');
+        c._openText = c.querySelector('[data-open-text]');
     });
 
     // Distribuição da equipe por turno
@@ -496,13 +504,14 @@
         return d;
     }
 
-    function renderCard(card) {
-        const body = card.querySelector('[data-preview]');
-        const label = card.querySelector('[data-total-label]');
-        const open = card.querySelector('[data-open-label]');
+    function renderCard(card, emBusca) {
+        const body = card._body;
         const total = card._tasks.length;
         const lista = card._hits || card._tasks;
         const termo = card._hits ? input.value : '';
+
+        card.classList.toggle('is-searching', emBusca);
+        card._foot.hidden = emBusca;
         body.replaceChildren();
 
         if (total === 0) {
@@ -510,20 +519,25 @@
             const i = el('i', 'bi bi-inbox'); i.setAttribute('aria-hidden', 'true');
             v.append(i, el('span', null, 'Nenhuma atribuição cadastrada'));
             body.appendChild(v);
-            label.replaceChildren(el('b', null, '0'), document.createTextNode(' atribuições'));
-            open.hidden = true;
+            if (!emBusca) {
+                card._label.replaceChildren(el('b', null, '0'), document.createTextNode(' atribuições'));
+                card._openLabel.hidden = true;
+            }
             return;
         }
 
-        lista.slice(0, PREVIEW).forEach(t => body.appendChild(linha(t.txt, termo)));
-        label.replaceChildren(el('b', null, String(card._hits ? lista.length : total)), document.createTextNode(
-            card._hits
-                ? (lista.length === 1 ? ' correspondência' : ' correspondências')
-                : (total === 1 ? ' atribuição' : ' atribuições')
-        ));
-        const restante = lista.length - PREVIEW;
-        open.hidden = false;
-        open.querySelector('[data-open-text]').textContent = restante > 0 ? `+${restante} · Ver tudo` : 'Ver detalhes';
+        const exibidos = emBusca ? lista : lista.slice(0, PREVIEW);
+        exibidos.forEach(t => body.appendChild(linha(t.txt, termo)));
+
+        if (!emBusca) {
+            card._label.replaceChildren(
+                el('b', null, String(total)),
+                document.createTextNode(total === 1 ? ' atribuição' : ' atribuições')
+            );
+            const restante = lista.length - PREVIEW;
+            card._openLabel.hidden = false;
+            card._openText.textContent = restante > 0 ? `+${restante} · Ver tudo` : 'Ver detalhes';
+        }
     }
 
     // A URL guarda busca e turno (compartilhável); o hash #pessoa-ID é preservado
@@ -538,21 +552,40 @@
 
     function aplicar() {
         const termo = norm(input.value);
-        btnClear.hidden = !termo;
-        kbd.hidden = Boolean(termo) || document.activeElement === input;
+        const emBusca = Boolean(termo);
+        btnClear.hidden = !emBusca;
+        kbd.hidden = emBusca || document.activeElement === input;
+
+        // Durante a busca: ordena de quem tem menos atribuições para quem tem mais (empate preserva ordem original)
+        const ordenados = [...cards].sort((a, b) =>
+            emBusca
+                ? (a._tasks.length - b._tasks.length) || (a._idx - b._idx)
+                : (a._idx - b._idx)
+        );
+
+        let mudouOrdem = false;
+        for (let i = 0; i < ordenados.length; i++) {
+            if (ordenados[i] !== grid.children[i]) { mudouOrdem = true; break; }
+        }
+        if (mudouOrdem) {
+            const frag = document.createDocumentFragment();
+            ordenados.forEach(c => frag.appendChild(c));
+            grid.appendChild(frag);
+        }
+
         let visiveis = 0;
 
-        cards.forEach(card => {
+        ordenados.forEach(card => {
             const turnoOk = turno === 'todos' || card.dataset.turno === turno;
             // Regra de busca: o nome precisa COMEÇAR com o termo; cargo/turno casam pelo início da palavra
-            const perfilBateu = !termo || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
-            const acertos = termo && !perfilBateu ? card._tasks.filter(t => t.n.includes(termo)) : [];
+            const perfilBateu = !emBusca || card._nome.startsWith(termo) || card._perfil.some(p => p.startsWith(termo));
+            const acertos = emBusca && !perfilBateu ? card._tasks.filter(t => t.n.includes(termo)) : [];
 
             if (!turnoOk || (!perfilBateu && acertos.length === 0)) { card.hidden = true; return; }
             card.hidden = false;
             visiveis++;
             card._hits = acertos.length ? acertos : null;
-            renderCard(card);
+            renderCard(card, emBusca);
         });
 
         resultado.replaceChildren(el('strong', null, String(visiveis)), document.createTextNode(` de ${cards.length} ${cards.length === 1 ? 'membro' : 'membros'}`));
