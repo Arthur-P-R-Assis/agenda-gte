@@ -42,7 +42,9 @@ from .views.zabbix_views import (
     mapa_rede,
     mapa_rede_dados,
     mapa_rede_ping,
+    diagnostico_zabbix,
 )
+from agenda.views import zabbix_views
 
 urlpatterns = [
     # Autenticação
@@ -72,7 +74,7 @@ urlpatterns = [
     path("mapa-rede/", mapa_rede, name="mapa_rede"),
     path("api/mapa-rede/", mapa_rede_dados, name="mapa_rede_dados"),
     path("api/mapa-rede/ping/", mapa_rede_ping, name="mapa_rede_ping"),
-    path("diagnostico-zabbix/", zabbix_views.diagnostico_zabbix),
+    path("diagnostico_zabbix/", zabbix_views.diagnostico_zabbix),
 
     # Assessoramento
     path("assessoramento/", assessoramento, name="assessoramento"),
