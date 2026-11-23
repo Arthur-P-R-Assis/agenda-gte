@@ -68,3 +68,42 @@ def mapa_rede_ping(request):
             {"ok": False, "erro": "Erro interno ao executar teste de ping."},
             status=500,
         )
+
+
+@login_required(login_url="login")
+def diagnostico_zabbix(request):
+    """TEMPORÁRIA: remover depois do teste."""
+    if not e_administrador(request.user):
+        return JsonResponse({"erro": "negado"}, status=403)
+
+    import socket
+    import time
+    from urllib.parse import urlparse
+
+    import requests
+    from django.conf import settings
+
+    u = urlparse(settings.ZABBIX_URL)
+    host = u.hostname
+    porta = u.port or (443 if u.scheme == "https" else 80)
+    out = {"alvo": f"{host}:{porta}"}
+
+    try:
+        out["ip_resolvido"] = socket.gethostbyname(host)
+    except Exception as exc:
+        out["dns"] = f"falhou: {exc}"
+
+    t0 = time.time()
+    try:
+        socket.create_connection((host, porta), timeout=8).close()
+        out["tcp"] = "ok"
+    except Exception as exc:
+        out["tcp"] = f"falhou: {exc}"
+    out["tcp_segundos"] = round(time.time() - t0, 2)
+
+    try:
+        out["ip_de_saida_do_servidor"] = requests.get("https://api.ipify.org", timeout=5).text
+    except Exception as exc:
+        out["ip_de_saida_do_servidor"] = f"erro: {exc}"
+
+    return JsonResponse(out, json_dumps_params={"indent": 2})
