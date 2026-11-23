@@ -72,6 +72,7 @@ urlpatterns = [
     path("mapa-rede/", mapa_rede, name="mapa_rede"),
     path("api/mapa-rede/", mapa_rede_dados, name="mapa_rede_dados"),
     path("api/mapa-rede/ping/", mapa_rede_ping, name="mapa_rede_ping"),
+    path("diagnostico-zabbix/", zabbix_views.diagnostico_zabbix),
 
     # Assessoramento
     path("assessoramento/", assessoramento, name="assessoramento"),
