@@ -145,7 +145,7 @@ Sempre que alterar arquivos CSS (`src/tw.css`), lembre-se de recompilar antes de
 ```bash
 npm run build:css
 git add .
-git commit -m "Atualizaçao base e atribuiçoes"
+git commit -m "Acertando zabbix"
 git push
 ```
 

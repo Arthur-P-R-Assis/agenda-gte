@@ -6,16 +6,46 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 logger = logging.getLogger(__name__)
 
+# ---------------------------------------------------------------------------
+# Timeouts (conexão, leitura) em segundos.
+# Podem ser sobrescritos no settings.py sem mexer neste arquivo.
+# Conexão curta = falha rápido quando o Zabbix está inalcançável (rede/firewall).
+# Leitura maior apenas para o download de imagens em Base64.
+# ---------------------------------------------------------------------------
+_T_CONEXAO = getattr(settings, "ZABBIX_TIMEOUT_CONEXAO", 5)
+_T_LEITURA = getattr(settings, "ZABBIX_TIMEOUT_LEITURA", 20)
+_T_LEITURA_ICONES = getattr(settings, "ZABBIX_TIMEOUT_ICONES", 40)
+_T_LEITURA_PING = getattr(settings, "ZABBIX_TIMEOUT_PING", 30)
+
+_TIMEOUT_PADRAO = (_T_CONEXAO, _T_LEITURA)
+_TIMEOUT_ICONES = (_T_CONEXAO, _T_LEITURA_ICONES)
+_TIMEOUT_PING = (_T_CONEXAO, _T_LEITURA_PING)
+
+# Tempo de vida dos caches
+_CACHE_MAPA_SEGUNDOS = 45          # dados "frescos" do mapa
+_CACHE_MAPA_STALE_SEGUNDOS = 6 * 3600  # última cópia boa, usada se o Zabbix falhar
+_CACHE_ICONE_SEGUNDOS = 24 * 3600
+_CACHE_FALHA_ICONES_SEGUNDOS = 30  # evita insistir em ícones logo após uma falha
+
+# Reaproveita conexões e tenta de novo APENAS erros de conexão (a requisição
+# ainda não chegou ao servidor, então repetir o POST é seguro).
+_retry = Retry(
+    total=2,
+    connect=2,
+    read=0,
+    status=0,
+    backoff_factor=0.5,
+    allowed_methods=frozenset({"POST"}),
+    raise_on_status=False,
+)
 _http_session = requests.Session()
-_adapter = HTTPAdapter(pool_connections=10, pool_maxsize=10)
+_adapter = HTTPAdapter(pool_connections=10, pool_maxsize=10, max_retries=_retry)
 _http_session.mount("https://", _adapter)
 _http_session.mount("http://", _adapter)
-
-# (conexão, leitura) em segundos — comporta latência externa e download dos ícones em Base64
-_TIMEOUT_PADRAO = (10, 25)
 
 
 class ZabbixAPIError(Exception):
@@ -47,8 +77,16 @@ def _zabbix_rpc(method: str, params: dict, timeout: float | tuple = _TIMEOUT_PAD
         )
         response.raise_for_status()
         data = response.json()
-    except requests.Timeout as exc:
-        logger.warning("Timeout no Zabbix (%s): %s", method, exc)
+    except requests.ConnectTimeout as exc:
+        # O servidor da aplicação não conseguiu abrir conexão com o Zabbix
+        # (rede, firewall, VPN ou URL incorreta).
+        logger.warning("Zabbix: timeout de CONEXÃO (%s): %s", method, exc)
+        raise ZabbixAPIError(
+            "Não foi possível conectar ao Zabbix (rede ou firewall)."
+        ) from exc
+    except requests.ReadTimeout as exc:
+        # Conectou, mas o Zabbix demorou a responder.
+        logger.warning("Zabbix: timeout de LEITURA (%s): %s", method, exc)
         raise ZabbixAPIError(
             "O Zabbix demorou a responder. Tente novamente em instantes."
         ) from exc
@@ -57,6 +95,9 @@ def _zabbix_rpc(method: str, params: dict, timeout: float | tuple = _TIMEOUT_PAD
         raise ZabbixAPIError(
             "Não foi possível comunicar com o Zabbix no momento. Tente novamente em instantes."
         ) from exc
+    except ValueError as exc:
+        logger.warning("Resposta inválida do Zabbix (%s): %s", method, exc)
+        raise ZabbixAPIError("O Zabbix retornou uma resposta inválida.") from exc
 
     if "error" in data:
         err = data["error"]
@@ -110,33 +151,77 @@ def _trigger_sem_internet(trigger: dict) -> bool:
     return any(termo in desc for termo in termos_offline)
 
 
+# ---------------------------------------------------------------------------
+# Ícones: são apenas "enfeite". Uma falha aqui NUNCA deve derrubar o mapa.
+# Cada ícone é buscado e cacheado individualmente (respostas menores/mais rápidas).
+# ---------------------------------------------------------------------------
+_FLAG_FALHA_ICONES = "zabbix_icones_falha_recente"
+
+
+def _chave_icone(icon_id: str) -> str:
+    return f"zabbix_icone_{icon_id}"
+
+
+def _buscar_icone(icon_id: str) -> str:
+    """Busca um único ícone/imagem no Zabbix e guarda em cache por 24h."""
+    imagens = _zabbix_rpc(
+        "image.get",
+        {
+            "imageids": [icon_id],
+            "output": ["imageid", "name"],
+            "select_image": True,
+        },
+        timeout=_TIMEOUT_ICONES,
+    )
+    if not imagens or not imagens[0].get("image"):
+        return ""
+
+    uri = f"data:image/png;base64,{imagens[0]['image']}"
+    cache.set(_chave_icone(icon_id), uri, timeout=_CACHE_ICONE_SEGUNDOS)
+    return uri
+
+
 def _obter_icones_base64(icon_ids: set[str]) -> dict[str, str]:
-    """Busca as imagens PNG dos ícones do mapa e mantém em cache por 24h."""
+    """Retorna {iconid: data-uri}. Ícones que falharem simplesmente ficam de fora."""
     icon_ids = {i for i in icon_ids if i and i != "0"}
     if not icon_ids:
         return {}
 
-    cache_key = "zabbix_map_icons_" + "_".join(sorted(icon_ids))
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
+    resultado: dict[str, str] = {}
+    faltando: list[str] = []
+    for icon_id in icon_ids:
+        em_cache = cache.get(_chave_icone(icon_id))
+        if em_cache:
+            resultado[icon_id] = em_cache
+        else:
+            faltando.append(icon_id)
 
-    imagens = _zabbix_rpc(
-        "image.get",
-        {
-            "imageids": list(icon_ids),
-            "output": ["imageid", "name"],
-            "select_image": True,
-        },
-    )
+    if not faltando:
+        return resultado
 
-    mapa_icones = {
-        img["imageid"]: f"data:image/png;base64,{img['image']}"
-        for img in imagens or []
-        if img.get("image")
-    }
-    cache.set(cache_key, mapa_icones, timeout=86400)
-    return mapa_icones
+    # Se uma tentativa acabou de falhar, não trava cada atualização esperando de novo.
+    if cache.get(_FLAG_FALHA_ICONES):
+        return resultado
+
+    def _tentar(icon_id: str):
+        try:
+            return icon_id, _buscar_icone(icon_id)
+        except ZabbixAPIError as exc:
+            logger.warning("Ícone %s indisponível, seguindo sem ele: %s", icon_id, exc)
+            return icon_id, None
+
+    houve_falha = False
+    with ThreadPoolExecutor(max_workers=min(4, len(faltando))) as executor:
+        for icon_id, uri in executor.map(_tentar, faltando):
+            if uri:
+                resultado[icon_id] = uri
+            elif uri is None:
+                houve_falha = True
+
+    if houve_falha:
+        cache.set(_FLAG_FALHA_ICONES, 1, timeout=_CACHE_FALHA_ICONES_SEGUNDOS)
+
+    return resultado
 
 
 def _buscar_hosts(host_ids: set[str]) -> list[dict]:
@@ -172,20 +257,8 @@ def _buscar_triggers(host_ids: set[str]) -> list[dict]:
     )
 
 
-def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = False) -> dict:
-    """Retorna toda a topologia, ícones e status em tempo real do mapa."""
-    map_id = str(sysmapid or settings.ZABBIX_MAP_ID)
-    cache_key = f"zabbix_mapa_dados_{map_id}"
-    refresh_key = f"{cache_key}_refresh"
-
-    # Atualização forçada limitada a 1 a cada 5s: impede burlar o cache em massa.
-    forcar = forcar_atualizacao and not cache.get(refresh_key)
-
-    if not forcar:
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return cached
-
+def _consultar_mapa(map_id: str) -> dict:
+    """Consulta o Zabbix e monta a estrutura completa do mapa (sem usar cache)."""
     # 1. Busca estrutura do mapa (dimensões, nós e enlaces)
     mapas = _zabbix_rpc(
         "map.get",
@@ -222,7 +295,8 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
                 if item.get("hostid"):
                     host_ids.add(item["hostid"])
 
-    # 3. Busca hosts, triggers e ícones em paralelo para acelerar o carregamento
+    # 3. Busca hosts, triggers e ícones em paralelo.
+    #    Hosts/triggers são essenciais (erro sobe). Ícones são tolerantes a falha.
     with ThreadPoolExecutor(max_workers=3) as executor:
         fut_hosts = executor.submit(_buscar_hosts, host_ids)
         fut_triggers = executor.submit(_buscar_triggers, host_ids)
@@ -346,7 +420,7 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
             }
         )
 
-    resultado = {
+    return {
         "nome": mapa.get("name", "Mapa de Rede"),
         "largura": int(mapa.get("width", 1000)),
         "altura": int(mapa.get("height", 650)),
@@ -355,7 +429,37 @@ def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = Fal
         "links": links_formatados,
     }
 
-    cache.set(cache_key, resultado, timeout=45)
+
+def obter_dados_mapa(sysmapid: str | None = None, forcar_atualizacao: bool = False) -> dict:
+    """Retorna toda a topologia, ícones e status em tempo real do mapa.
+
+    Se o Zabbix falhar e existir uma cópia anterior em cache, devolve essa cópia
+    marcada com "desatualizado": True em vez de derrubar a tela.
+    """
+    map_id = str(sysmapid or settings.ZABBIX_MAP_ID)
+    cache_key = f"zabbix_mapa_dados_{map_id}"
+    stale_key = f"{cache_key}_stale"
+    refresh_key = f"{cache_key}_refresh"
+
+    # Atualização forçada limitada a 1 a cada 5s: impede burlar o cache em massa.
+    forcar = forcar_atualizacao and not cache.get(refresh_key)
+
+    if not forcar:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+    try:
+        resultado = _consultar_mapa(map_id)
+    except ZabbixAPIError as exc:
+        stale = cache.get(stale_key)
+        if stale is not None:
+            logger.warning("Zabbix indisponível, servindo mapa em cache: %s", exc)
+            return {**stale, "desatualizado": True, "aviso": str(exc)}
+        raise
+
+    cache.set(cache_key, resultado, timeout=_CACHE_MAPA_SEGUNDOS)
+    cache.set(stale_key, resultado, timeout=_CACHE_MAPA_STALE_SEGUNDOS)
     if forcar:
         cache.set(refresh_key, 1, timeout=5)
     return resultado
@@ -390,7 +494,7 @@ def testar_ping_host(hostid: str) -> dict:
                     "scriptid": script_ping["scriptid"],
                     "hostid": str(hostid),
                 },
-                timeout=(10, 25),
+                timeout=_TIMEOUT_PING,
             )
             if isinstance(execucao, dict) and execucao.get("response") == "success":
                 saida_ping = (execucao.get("value") or "").strip()

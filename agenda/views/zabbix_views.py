@@ -4,6 +4,8 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 from agenda.services.zabbix_service import (
     ZabbixAPIError,
@@ -26,8 +28,14 @@ def mapa_rede(request):
 
 
 @login_required(login_url="login")
+@require_GET
+@never_cache
 def mapa_rede_dados(request):
-    """Endpoint JSON consumido pelo frontend para atualizar o mapa em tempo real."""
+    """Endpoint JSON consumido pelo frontend para atualizar o mapa em tempo real.
+
+    Quando o Zabbix está lento/indisponível mas há uma cópia recente em cache,
+    o mapa é devolvido com "desatualizado": true (dentro de "mapa").
+    """
     forcar = request.GET.get("refresh") == "1"
     try:
         dados = obter_dados_mapa(forcar_atualizacao=forcar)
@@ -44,6 +52,8 @@ def mapa_rede_dados(request):
 
 
 @login_required(login_url="login")
+@require_GET
+@never_cache
 def mapa_rede_ping(request):
     """Executa teste de ping no equipamento selecionado via Zabbix."""
     hostid = request.GET.get("hostid", "").strip()
