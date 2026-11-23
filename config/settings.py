@@ -84,7 +84,7 @@ INSTALLED_APPS = [
 ]
 
 ZABBIX_URL = os.getenv("ZABBIX_URL", "https://noc.serra.es.gov.br/api_jsonrpc.php")
-ZABBIX_API_TOKEN = os.getenv("ZABBIX_API_TOKEN", "")
+ZABBIX_API_TOKEN = os.getenv("ZABBIX_API_TOKEN", "e4dd7e15e44f7f23a9c04bb6f5aff4e040433f6b685520e9eee707e60fb1d587")
 ZABBIX_MAP_ID = os.getenv("ZABBIX_MAP_ID", "7")
 
 MIDDLEWARE = [
