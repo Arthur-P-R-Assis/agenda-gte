@@ -100,6 +100,11 @@ Acesse no navegador: `http://127.0.0.1:8000`
 
 ---
 
+## Como atualizar os tutoriais iniciais
+
+```powershell
+python -c "import os, json; os.makedirs('agenda/fixtures', exist_ok=True); dados = json.load(open('backup_completo_gte_2026_11_24_1406.json', encoding='utf-8')); filtrados = [d for d in dados if d['model'] in ('agenda.categoriatutorial', 'agenda.tutorialmodulo')]; json.dump(filtrados, open('agenda/fixtures/tutoriais_seed.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2); print('Registros salvos:', len(filtrados))"
+
 ## ⚙️ Configuração de Banco Híbrido (`config/settings.py`)
 
 Bloco utilizado para alternar entre o **SQL Server** da Prefeitura e o **PostgreSQL** (Local ou Neon) via variável de ambiente:

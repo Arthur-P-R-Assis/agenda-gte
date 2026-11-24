@@ -218,151 +218,153 @@
     </ul>
 </div>
 
-<div class="tab-content" id="reuniaoTabsContent">
-    <!-- ABA 1: CALENDÁRIO -->
-    <div class="tab-pane fade show active" id="calendario-panel" role="tabpanel">
-        <div class="sala-mes flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-                <a href="?mes={{ mes_anterior|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
-                <h4 class="font-bold mb-0 px-2 text-base sm:text-lg">{{ data_mes|date:"F \d\e Y"|title }}</h4>
-                <a href="?mes={{ mes_seguinte|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
-            </div>
-            <a href="{% url 'sala_reuniao' %}" class="btn btn-sm btn-outline-secondary"><span class="hide-xs">Mês Atual</span><span class="only-xs">Hoje</span></a>
-        </div>
-
-        <div class="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
-            <div class="cal-min">
-                <div class="calendar-grid border-0">
-                    <div class="week-days">
-                        <div class="week-day">Dom</div>
-                        <div class="week-day">Seg</div>
-                        <div class="week-day">Ter</div>
-                        <div class="week-day">Qua</div>
-                        <div class="week-day">Qui</div>
-                        <div class="week-day">Sex</div>
-                        <div class="week-day">Sáb</div>
-                    </div>
-
-                    <div class="month-days">
-                        {% for semana in semanas %}
-                            {% for dia in semana %}
-                                {% if dia %}
-                                    <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
-                                         data-date="{{ dia.data|date:'Y-m-d' }}"
-                                         data-date-formatted="{{ dia.data|date:'D, d/m' }}"
-                                         onclick="selecionarDiaMobile('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
-                                        <div class="font-bold text-xs mb-1">
-                                            <span class="day-number-badge">{{ dia.numero }}</span>
-                                        </div>
-                                        {% for reserva in dia.reservas %}
-                                            <div class="reuniao-badge cursor-pointer"
-                                                 onclick="event.stopPropagation(); editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')"
-                                                 title="Clique para editar: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
-                                                <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                {% else %}
-                                    <div class="day-cell bg-light opacity-50"></div>
-                                {% endif %}
-                            {% endfor %}
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Lista de reuniões do dia selecionado (somente mobile) -->
-        <div class="mobile-agenda">
-            <h6 class="mobile-agenda-title" id="titulo-agenda-mobile">Selecione um dia</h6>
-            <div class="agenda-lista">
-                {% for semana in semanas %}
-                    {% for dia in semana %}
-                        {% if dia %}
-                            <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
-                                {% if dia.reservas %}
-                                    {% for reserva in dia.reservas %}
-                                    <div class="agenda-item" role="button" tabindex="0"
-                                         onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')">
-                                        <div class="agenda-hora">{{ reserva.hora_inicio|time:"H:i" }}<span>{{ reserva.hora_fim|time:"H:i" }}</span></div>
-                                        <div class="agenda-info"><strong>{{ reserva.titulo }}</strong><span>{{ reserva.solicitante }}</span></div>
-                                        <i class="bi bi-chevron-right"></i>
-                                    </div>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="p-3 text-center text-muted bg-white border rounded-xl text-xs">
-                                        <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
-                                        Nenhuma reunião agendada para este dia.
-                                    </div>
-                                {% endif %}
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <!-- ABA 2: ADMINISTRAR -->
-    <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
-        <div class="gestao-box bg-white border rounded-xl p-4 shadow-xs">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
-                <h5 class="font-bold text-base mb-0">Histórico e Gestão de Agendamentos</h5>
-
-                <!-- Seletor de Mês da Lista de Gestão -->
+<div id="area-atualizavel">
+    <div class="tab-content" id="reuniaoTabsContent">
+        <!-- ABA 1: CALENDÁRIO -->
+        <div class="tab-pane fade show active" id="calendario-panel" role="tabpanel">
+            <div class="sala-mes flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
-                    <label for="filtro_mes_gestao" class="text-xs font-semibold text-gray-600 mb-0 whitespace-nowrap">Filtrar por Mês:</label>
-                    <input 
-                        type="month" 
-                        id="filtro_mes_gestao" 
-                        name="mes" 
-                        value="{{ data_mes|date:'Y-m' }}" 
-                        onchange="location.href='{% url 'sala_reuniao' %}?mes=' + this.value + '#gestao';"
-                        class="form-control form-control-sm w-auto text-xs"
-                    >
+                    <a href="?mes={{ mes_anterior|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+                    <h4 class="font-bold mb-0 px-2 text-base sm:text-lg">{{ data_mes|date:"F \d\e Y"|title }}</h4>
+                    <a href="?mes={{ mes_seguinte|date:'Y-m' }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+                </div>
+                <a href="{% url 'sala_reuniao' %}" class="btn btn-sm btn-outline-secondary"><span class="hide-xs">Mês Atual</span><span class="only-xs">Hoje</span></a>
+            </div>
+
+            <div class="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                <div class="cal-min">
+                    <div class="calendar-grid border-0">
+                        <div class="week-days">
+                            <div class="week-day">Dom</div>
+                            <div class="week-day">Seg</div>
+                            <div class="week-day">Ter</div>
+                            <div class="week-day">Qua</div>
+                            <div class="week-day">Qui</div>
+                            <div class="week-day">Sex</div>
+                            <div class="week-day">Sáb</div>
+                        </div>
+
+                        <div class="month-days">
+                            {% for semana in semanas %}
+                                {% for dia in semana %}
+                                    {% if dia %}
+                                        <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
+                                             data-date="{{ dia.data|date:'Y-m-d' }}"
+                                             data-date-formatted="{{ dia.data|date:'D, d/m' }}"
+                                             onclick="selecionarDiaMobile('{{ dia.data|date:'Y-m-d' }}', '{{ dia.data|date:'D, d/m' }}', this)">
+                                            <div class="font-bold text-xs mb-1">
+                                                <span class="day-number-badge">{{ dia.numero }}</span>
+                                            </div>
+                                            {% for reserva in dia.reservas %}
+                                                <div class="reuniao-badge cursor-pointer"
+                                                     onclick="event.stopPropagation(); editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')"
+                                                     title="Clique para editar: Setor {{ reserva.titulo }} - {{ reserva.solicitante }}">
+                                                    <i class="bi bi-clock me-1"></i>{{ reserva.hora_inicio|time:"H:i" }} - {{ reserva.titulo }} ({{ reserva.solicitante }})
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <div class="day-cell bg-light opacity-50"></div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="table table-hover align-middle min-w-[600px] table-mobile tbl-reservas">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Data</th>
-                            <th>Horário</th>
-                            <th>Setor</th>
-                            <th>Solicitante</th>
-                            <th class="text-end">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in todas_reservas %}
-                        <tr>
-                            <td data-label="Data">{{ item.data|date:"d/m/Y" }}</td>
-                            <td data-label="Horário"><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
-                            <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
-                            <td data-label="Solicitante">{{ item.solicitante }}</td>
-                            <td class="td-acoes">
-                                <div class="d-flex align-items-center justify-content-end gap-1">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" 
-                                            onclick="editarReserva('{{ item.pk }}', '{{ item.titulo|escapejs }}', '{{ item.solicitante|escapejs }}', '{{ item.data|date:'Y-m-d' }}', '{{ item.hora_inicio|time:'H:i' }}', '{{ item.hora_fim|time:'H:i' }}', '{{ item.observacao|default_if_none:''|escapejs }}')"
-                                            title="Editar Agendamento">
-                                        <i class="bi bi-pencil"></i> Editar
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
-                                        <i class="bi bi-trash"></i> Cancelar
-                                    </button>
+            <!-- Lista de reuniões do dia selecionado (somente mobile) -->
+            <div class="mobile-agenda">
+                <h6 class="mobile-agenda-title" id="titulo-agenda-mobile">Selecione um dia</h6>
+                <div class="agenda-lista">
+                    {% for semana in semanas %}
+                        {% for dia in semana %}
+                            {% if dia %}
+                                <div class="agenda-dia-container" id="agenda-dia-{{ dia.data|date:'Y-m-d' }}" style="display: none;">
+                                    {% if dia.reservas %}
+                                        {% for reserva in dia.reservas %}
+                                        <div class="agenda-item" role="button" tabindex="0"
+                                             onclick="editarReserva('{{ reserva.pk }}', '{{ reserva.titulo|escapejs }}', '{{ reserva.solicitante|escapejs }}', '{{ reserva.data|date:'Y-m-d' }}', '{{ reserva.hora_inicio|time:'H:i' }}', '{{ reserva.hora_fim|time:'H:i' }}', '{{ reserva.observacao|default_if_none:''|escapejs }}')">
+                                            <div class="agenda-hora">{{ reserva.hora_inicio|time:"H:i" }}<span>{{ reserva.hora_fim|time:"H:i" }}</span></div>
+                                            <div class="agenda-info"><strong>{{ reserva.titulo }}</strong><span>{{ reserva.solicitante }}</span></div>
+                                            <i class="bi bi-chevron-right"></i>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="p-3 text-center text-muted bg-white border rounded-xl text-xs">
+                                            <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
+                                            Nenhuma reunião agendada para este dia.
+                                        </div>
+                                    {% endif %}
                                 </div>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr class="empty-row">
-                            <td colspan="5" class="text-center py-4 text-muted">
-                                Nenhum agendamento cadastrado para {{ data_mes|date:"F \d\e Y"|title }}.
-                            </td>
-                        </tr>
+                            {% endif %}
                         {% endfor %}
-                    </tbody>
-                </table>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: ADMINISTRAR -->
+        <div class="tab-pane fade" id="gestao-panel" role="tabpanel">
+            <div class="gestao-box bg-white border rounded-xl p-4 shadow-xs">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <h5 class="font-bold text-base mb-0">Histórico e Gestão de Agendamentos</h5>
+
+                    <!-- Seletor de Mês da Lista de Gestão -->
+                    <div class="flex items-center gap-2">
+                        <label for="filtro_mes_gestao" class="text-xs font-semibold text-gray-600 mb-0 whitespace-nowrap">Filtrar por Mês:</label>
+                        <input 
+                            type="month" 
+                            id="filtro_mes_gestao" 
+                            name="mes" 
+                            value="{{ data_mes|date:'Y-m' }}" 
+                            onchange="location.href='{% url 'sala_reuniao' %}?mes=' + this.value + '#gestao';"
+                            class="form-control form-control-sm w-auto text-xs"
+                        >
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="table table-hover align-middle min-w-[600px] table-mobile tbl-reservas">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data</th>
+                                <th>Horário</th>
+                                <th>Setor</th>
+                                <th>Solicitante</th>
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in todas_reservas %}
+                            <tr>
+                                <td data-label="Data">{{ item.data|date:"d/m/Y" }}</td>
+                                <td data-label="Horário"><span class="badge bg-primary-subtle text-primary">{{ item.hora_inicio|time:"H:i" }} às {{ item.hora_fim|time:"H:i" }}</span></td>
+                                <td class="fw-bold" data-label="Setor">{{ item.titulo }}</td>
+                                <td data-label="Solicitante">{{ item.solicitante }}</td>
+                                <td class="td-acoes">
+                                    <div class="d-flex align-items-center justify-content-end gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                onclick="editarReserva('{{ item.pk }}', '{{ item.titulo|escapejs }}', '{{ item.solicitante|escapejs }}', '{{ item.data|date:'Y-m-d' }}', '{{ item.hora_inicio|time:'H:i' }}', '{{ item.hora_fim|time:'H:i' }}', '{{ item.observacao|default_if_none:''|escapejs }}')"
+                                                title="Editar Agendamento">
+                                            <i class="bi bi-pencil"></i> Editar
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirModalConfirmarExclusao('{{ item.pk }}', '{{ item.titulo|escapejs }}')">
+                                            <i class="bi bi-trash"></i> Cancelar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr class="empty-row">
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    Nenhum agendamento cadastrado para {{ data_mes|date:"F \d\e Y"|title }}.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

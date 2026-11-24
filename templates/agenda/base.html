@@ -414,6 +414,126 @@
             document.body.addEventListener('htmx:afterRequest', done);
         })();
     </script>
+
+    <!-- Atualização automática leve (polling inteligente com assinatura de versão) -->
+    <script>
+        (function () {
+            const URL_VERSAO = "{% url 'versao_agenda' %}";
+            const INTERVALO_MS = 10000;
+            let versaoAtual = null;
+            let atualizando = false;
+            let atualizacaoPendente = false;
+
+            async function atualizarTrechoPagina() {
+                if (atualizando) return;
+                if (document.querySelector('.modal.show')) {
+                    atualizacaoPendente = true;
+                    return;
+                }
+
+                atualizando = true;
+                atualizacaoPendente = false;
+                try {
+                    const resp = await fetch(window.location.href, {
+                        cache: "no-store",
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    if (!resp.ok) return;
+
+                    const html = await resp.text();
+                    const doc = new DOMParser().parseFromString(html, "text/html");
+
+                    const novoBloco = doc.getElementById("area-atualizavel");
+                    const blocoAtual = document.getElementById("area-atualizavel");
+
+                    if (novoBloco && blocoAtual) {
+                        // 1. Guarda o dia selecionado no mobile (Calendário ou Sala de Reunião)
+                        const diaSelecionado = blocoAtual.querySelector(".day-cell.dia-selecionado");
+                        const dataSelecionada = diaSelecionado ? diaSelecionado.getAttribute("data-date") : null;
+                        const dataFormatada = diaSelecionado ? diaSelecionado.getAttribute("data-date-formatted") : null;
+
+                        // 2. Guarda a aba ativa (ex: Administrar Agendamentos na Sala de Reunião)
+                        const painelAtivo = blocoAtual.querySelector(".tab-pane.active");
+                        const painelAtivoId = painelAtivo ? painelAtivo.id : null;
+
+                        // 3. Guarda a posição de rolagem da lista da equipe no Dashboard
+                        const listaEquipeAtual = document.getElementById("lista-situacao-equipe");
+                        const scrollEquipe = listaEquipeAtual ? listaEquipeAtual.scrollTop : 0;
+
+                        blocoAtual.innerHTML = novoBloco.innerHTML;
+
+                        // Restaura aba ativa se houver abas dentro da área atualizável
+                        if (painelAtivoId) {
+                            const painelRestaurar = document.getElementById(painelAtivoId);
+                            if (painelRestaurar) {
+                                blocoAtual.querySelectorAll(".tab-pane").forEach(function (p) {
+                                    p.classList.remove("show", "active");
+                                });
+                                painelRestaurar.classList.add("show", "active");
+                            }
+                        }
+
+                        // Restaura rolagem da equipe no Dashboard
+                        const novaListaEquipe = document.getElementById("lista-situacao-equipe");
+                        if (novaListaEquipe && scrollEquipe) {
+                            novaListaEquipe.scrollTop = scrollEquipe;
+                        }
+
+                        // Restaura a seleção do dia no mobile
+                        if (dataSelecionada) {
+                            if (typeof window.tratarCliqueDia === "function" && window.innerWidth < 640) {
+                                window.tratarCliqueDia(dataSelecionada, dataFormatada);
+                            } else if (typeof window.selecionarDiaMobile === "function") {
+                                window.selecionarDiaMobile(dataSelecionada, dataFormatada);
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // Falha silenciosa em caso de oscilação momentânea de rede
+                } finally {
+                    atualizando = false;
+                }
+            }
+
+            async function verificarAtualizacoes() {
+                if (document.hidden) return;
+                if (!document.getElementById("area-atualizavel")) return;
+
+                try {
+                    const resp = await fetch(URL_VERSAO, { cache: "no-store" });
+                    if (!resp.ok) return;
+
+                    const dados = await resp.json();
+                    if (versaoAtual === null) {
+                        versaoAtual = dados.versao;
+                    } else if (dados.versao !== versaoAtual) {
+                        versaoAtual = dados.versao;
+                        await atualizarTrechoPagina();
+                    }
+                } catch (err) {
+                    // Ignora erro temporário de conexão
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                verificarAtualizacoes();
+                setInterval(verificarAtualizacoes, INTERVALO_MS);
+            });
+
+            document.addEventListener("visibilitychange", function () {
+                if (!document.hidden) {
+                    verificarAtualizacoes();
+                }
+            });
+
+            // Se houve alteração enquanto um modal estava aberto, sincroniza assim que fechar
+            document.addEventListener("hidden.bs.modal", function () {
+                if (atualizacaoPendente) {
+                    atualizarTrechoPagina();
+                }
+            });
+        })();
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

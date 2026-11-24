@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.text import slugify
 from funcionarios.models import Funcionario
+from django.core.management import call_command
 
 
 class TipoAtividade(models.Model):
@@ -371,53 +372,6 @@ class ProgressoTutorial(models.Model):
 
 
 def garantir_tutoriais_iniciais():
-    """
-    Importa automaticamente os módulos e categorias de agenda/tutoriais_data.py
-    na primeira execução, caso a tabela TutorialModulo ainda esteja vazia.
-    """
-    if TutorialModulo.objects.exists():
+    if TutorialModulo.objects.exists() or CategoriaTutorial.objects.exists():
         return
-
-    from agenda.tutoriais_data import CATEGORIAS_TUTORIAIS, TUTORIAIS
-
-    mapa_categorias = {}
-    for idx, cat in enumerate(CATEGORIAS_TUTORIAIS):
-        if cat["slug"] == "todas":
-            continue
-        obj, _ = CategoriaTutorial.objects.get_or_create(
-            nome=cat["nome"],
-            defaults={
-                "slug": slugify(cat["nome"]),
-                "icone": cat.get("icone", "bi-folder"),
-                "ordem": idx,
-            },
-        )
-        mapa_categorias[cat["nome"]] = obj
-
-    for item in TUTORIAIS:
-        cat_nome = item.get("categoria", "Geral")
-        cat_obj = mapa_categorias.get(cat_nome)
-        if not cat_obj:
-            cat_obj, _ = CategoriaTutorial.objects.get_or_create(
-                nome=cat_nome,
-                defaults={"slug": slugify(cat_nome), "icone": "bi-folder", "ordem": 99},
-            )
-            mapa_categorias[cat_nome] = cat_obj
-
-        TutorialModulo.objects.get_or_create(
-            slug=item["slug"],
-            defaults={
-                "numero": item.get("numero", 1),
-                "titulo": item["titulo"],
-                "subtitulo": item.get("subtitulo", ""),
-                "resumo": item.get("resumo", ""),
-                "categoria": cat_obj,
-                "icone": item.get("icone", "bi-journal-bookmark"),
-                "nivel": item.get("nivel", "Nível 1 • Triagem e Rotina"),
-                "tempo_estimado": item.get("tempo_estimado", "20 min"),
-                "tags": item.get("tags", []),
-                "guia": item.get("guia", {"objetivo": "", "passos": []}),
-                "simulador": item.get("simulador", {"etapas": []}),
-                "ativo": True,
-            },
-        )
+    call_command("loaddata", "tutoriais_seed", verbosity=0)

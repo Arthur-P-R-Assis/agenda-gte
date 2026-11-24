@@ -174,19 +174,11 @@
     /* =========================================================
        IMPRESSÃO — A4 paisagem, 1 página, calendário centralizado
        e ocupando o máximo da folha.
-
-       - @page FORA do @media print (é o local válido pela spec).
-       - margin: 0 faz o navegador NÃO imprimir cabeçalho/rodapé
-         (data/hora, título da aba, URL e nº da página).
-       - A margem "visual" vem do padding do wrapper, igual nos
-         4 lados (simétrica).
        ========================================================= */
     @page {
         size: A4 landscape;
         margin: 0;
     }
-    /* Seletores de página têm especificidade maior que "@page" puro:
-       vencem qualquer @page { margin: ... } definido no base.html. */
     @page :first { size: A4 landscape; margin: 0; }
     @page :left  { size: A4 landscape; margin: 0; }
     @page :right { size: A4 landscape; margin: 0; }
@@ -199,14 +191,10 @@
             height: auto !important;
         }
 
-        /* Esconde tudo e reativa só o bloco de impressão */
         body * { visibility: hidden !important; }
         .printable-calendar-wrapper,
         .printable-calendar-wrapper * { visibility: visible !important; }
 
-        /* fixed + inset:0 = ocupa exatamente a folha, independente de
-           sidebar/containers/margens do layout base (era isso que
-           deslocava o calendário para a direita). */
         .printable-calendar-wrapper {
             position: fixed !important;
             inset: 0 !important;
@@ -235,7 +223,6 @@
             text-transform: capitalize;
         }
 
-        /* Caixa do calendário: ocupa todo o espaço restante */
         .print-calendar-box {
             flex: 1 1 0 !important;
             min-height: 0 !important;
@@ -290,7 +277,6 @@
         }
         .week-day:last-child { border-right: none !important; }
 
-        /* Linhas dividem igualmente a altura disponível (5 ou 6 semanas) */
         .month-days {
             flex: 1 1 0 !important;
             min-height: 0 !important;
@@ -363,157 +349,159 @@
     <a href="/" class="nav-btn w-full sm:w-auto text-center"><span class="hide-xs">Mês atual</span><span class="only-xs">Hoje</span></a>
 </div>
 
-<!-- Wrapper isolado para a impressão -->
-<div class="printable-calendar-wrapper">
-    <!-- Título visível apenas no papel impresso -->
-    <div class="print-header-title">
-        <h2>Agenda GTE - {{ data_mes|date:"F Y"|title }}</h2>
-    </div>
+<div id="area-atualizavel">
+    <!-- Wrapper isolado para a impressão -->
+    <div class="printable-calendar-wrapper">
+        <!-- Título visível apenas no papel impresso -->
+        <div class="print-header-title">
+            <h2>Agenda GTE - {{ data_mes|date:"F Y"|title }}</h2>
+        </div>
 
-    <!-- Calendar Container -->
-    <div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white print-calendar-box">
-        <div class="cal-min">
-            <div class="calendar-grid border-0">
-                <div class="week-days">
-                    <div class="week-day">Dom</div>
-                    <div class="week-day">Seg</div>
-                    <div class="week-day">Ter</div>
-                    <div class="week-day">Qua</div>
-                    <div class="week-day">Qui</div>
-                    <div class="week-day">Sex</div>
-                    <div class="week-day">Sáb</div>
-                </div>
+        <!-- Calendar Container -->
+        <div class="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-xs bg-white print-calendar-box">
+            <div class="cal-min">
+                <div class="calendar-grid border-0">
+                    <div class="week-days">
+                        <div class="week-day">Dom</div>
+                        <div class="week-day">Seg</div>
+                        <div class="week-day">Ter</div>
+                        <div class="week-day">Qua</div>
+                        <div class="week-day">Qui</div>
+                        <div class="week-day">Sex</div>
+                        <div class="week-day">Sáb</div>
+                    </div>
 
-                <div class="month-days">
-                    {% for semana in semanas %}
-                        {% for dia in semana %}
-                            {% if dia %}
-                                {% with data_iso=dia.data|date:'Y-m-d' %}
-                                <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
-                                     data-date="{{ data_iso }}"
-                                     data-date-formatted="{{ dia.data|date:'D, d/m' }}"
-                                     onclick="tratarCliqueDia('{{ data_iso }}', '{{ dia.data|date:'D, d/m' }}', this)">
+                    <div class="month-days">
+                        {% for semana in semanas %}
+                            {% for dia in semana %}
+                                {% if dia %}
+                                    {% with data_iso=dia.data|date:'Y-m-d' %}
+                                    <div class="day-cell {% if dia.data == hoje %}today{% endif %} cursor-pointer"
+                                         data-date="{{ data_iso }}"
+                                         data-date-formatted="{{ dia.data|date:'D, d/m' }}"
+                                         onclick="tratarCliqueDia('{{ data_iso }}', '{{ dia.data|date:'D, d/m' }}', this)">
 
-                                    <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="day-number text-decoration-none" onclick="event.stopPropagation();">
-                                        <span class="day-number-badge">{{ dia.numero }}</span>
-                                    </a>
-
-                                    {% if dia.observacao %}
-                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="obs-badge" title="Observação: {{ dia.observacao.texto }}" onclick="event.stopPropagation();">
-                                            <i class="bi bi-file-earmark-text"></i> <span class="txt">{{ dia.observacao.texto }}</span>
+                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="day-number text-decoration-none" onclick="event.stopPropagation();">
+                                            <span class="day-number-badge">{{ dia.numero }}</span>
                                         </a>
-                                    {% endif %}
 
-                                    {% for aniversariante in dia.aniversariantes %}
-                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
-                                            <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
-                                        </a>
-                                    {% endfor %}
+                                        {% if dia.observacao %}
+                                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="obs-badge" title="Observação: {{ dia.observacao.texto }}" onclick="event.stopPropagation();">
+                                                <i class="bi bi-file-earmark-text"></i> <span class="txt">{{ dia.observacao.texto }}</span>
+                                            </a>
+                                        {% endif %}
 
-                                    {% for atividade in dia.atividades %}
-                                        <a href="{{ url_agenda_dia }}?data={{ data_iso }}"
-                                           class="activity-badge"
-                                           style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};"
-                                           title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}"
-                                           onclick="event.stopPropagation();">
+                                        {% for aniversariante in dia.aniversariantes %}
+                                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="tag-aniversario" title="Aniversário de {{ aniversariante.nome }}" onclick="event.stopPropagation();">
+                                                <span>🎂</span> <span class="txt">{{ aniversariante.primeiro_nome }}</span>
+                                            </a>
+                                        {% endfor %}
 
-                                            {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
-                                                {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
-                                            {% else %}
-                                                ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
-                                            {% endif %}
-                                        </a>
-                                    {% endfor %}
-                                </div>
-                                {% endwith %}
-                            {% else %}
-                                <div class="day-cell empty"></div>
-                            {% endif %}
+                                        {% for atividade in dia.atividades %}
+                                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}"
+                                               class="activity-badge"
+                                               style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};"
+                                               title="{% if atividade.funcionario %}{{ atividade.funcionario.nome }} - {{ atividade.tipo.nome }}{% if atividade.descricao %}: {{ atividade.descricao }}{% endif %}{% else %}{{ atividade.descricao|default:atividade.tipo.nome }}{% endif %}"
+                                               onclick="event.stopPropagation();">
+
+                                                {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
+                                                    {{ atividade.funcionario.primeiro_nome }} - {{ atividade.tipo.nome }}
+                                                {% else %}
+                                                    ⭐ {{ atividade.descricao|default:atividade.tipo.nome }}
+                                                {% endif %}
+                                            </a>
+                                        {% endfor %}
+                                    </div>
+                                    {% endwith %}
+                                {% else %}
+                                    <div class="day-cell empty"></div>
+                                {% endif %}
+                            {% endfor %}
                         {% endfor %}
-                    {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Lista de compromissos do dia selecionado (somente mobile) -->
-<div class="mobile-agenda">
-    <div class="flex items-center justify-between mb-3">
-        <h6 class="mobile-agenda-title m-0" id="titulo-agenda-mobile">Selecione um dia</h6>
-        <a id="link-ver-agenda-dia" href="#" class="text-xs font-semibold text-blue-700 text-decoration-none" style="display: none;">
-            Ver agenda do dia <i class="bi bi-chevron-right"></i>
-        </a>
-    </div>
+    <!-- Lista de compromissos do dia selecionado (somente mobile) -->
+    <div class="mobile-agenda">
+        <div class="flex items-center justify-between mb-3">
+            <h6 class="mobile-agenda-title m-0" id="titulo-agenda-mobile">Selecione um dia</h6>
+            <a id="link-ver-agenda-dia" href="#" class="text-xs font-semibold text-blue-700 text-decoration-none" style="display: none;">
+                Ver agenda do dia <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
 
-    <div class="agenda-lista">
-        {% for semana in semanas %}
-            {% for dia in semana %}
-                {% if dia %}
-                    {% with data_iso=dia.data|date:'Y-m-d' %}
-                    <div class="agenda-dia-container" id="agenda-dia-{{ data_iso }}" style="display: none;">
+        <div class="agenda-lista">
+            {% for semana in semanas %}
+                {% for dia in semana %}
+                    {% if dia %}
+                        {% with data_iso=dia.data|date:'Y-m-d' %}
+                        <div class="agenda-dia-container" id="agenda-dia-{{ data_iso }}" style="display: none;">
 
-                        {% if dia.observacao %}
-                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
-                                <div class="agenda-color-bar" style="background-color: #f59e0b;"></div>
-                                <div class="agenda-info">
-                                    <div class="flex items-center gap-2 mb-0.5">
-                                        <span class="badge-tipo-small" style="background-color: #fef3c7; color: #92400e;">
-                                            <i class="bi bi-file-earmark-text"></i> Observação do dia
-                                        </span>
+                            {% if dia.observacao %}
+                                <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
+                                    <div class="agenda-color-bar" style="background-color: #f59e0b;"></div>
+                                    <div class="agenda-info">
+                                        <div class="flex items-center gap-2 mb-0.5">
+                                            <span class="badge-tipo-small" style="background-color: #fef3c7; color: #92400e;">
+                                                <i class="bi bi-file-earmark-text"></i> Observação do dia
+                                            </span>
+                                        </div>
+                                        <strong style="white-space: normal;">{{ dia.observacao.texto }}</strong>
                                     </div>
-                                    <strong style="white-space: normal;">{{ dia.observacao.texto }}</strong>
-                                </div>
-                                <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
-                            </a>
-                        {% endif %}
+                                    <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
+                                </a>
+                            {% endif %}
 
-                        {% for niver in dia.aniversariantes %}
-                            <div class="agenda-item border-amber-200 bg-amber-50/50">
-                                <div class="text-xl me-1">🎂</div>
-                                <div class="agenda-info">
-                                    <strong>Aniversário de {{ niver.primeiro_nome }} 🎉</strong>
-                                    <span>Equipe GTE</span>
-                                </div>
-                            </div>
-                        {% endfor %}
-
-                        {% for atividade in dia.atividades %}
-                            <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
-                                <div class="agenda-color-bar" style="background-color: {{ atividade.tipo.cor }};"></div>
-                                <div class="agenda-info">
-                                    <div class="flex items-center gap-2 mb-0.5">
-                                        <span class="badge-tipo-small" style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};">
-                                            {{ atividade.tipo.nome }}
-                                        </span>
+                            {% for niver in dia.aniversariantes %}
+                                <div class="agenda-item border-amber-200 bg-amber-50/50">
+                                    <div class="text-xl me-1">🎂</div>
+                                    <div class="agenda-info">
+                                        <strong>Aniversário de {{ niver.primeiro_nome }} 🎉</strong>
+                                        <span>Equipe GTE</span>
                                     </div>
-                                    <strong>
-                                        {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
-                                            {{ atividade.funcionario.nome }}
-                                        {% else %}
-                                            {{ atividade.descricao|default:atividade.tipo.nome }}
+                                </div>
+                            {% endfor %}
+
+                            {% for atividade in dia.atividades %}
+                                <a href="{{ url_agenda_dia }}?data={{ data_iso }}" class="agenda-item text-decoration-none">
+                                    <div class="agenda-color-bar" style="background-color: {{ atividade.tipo.cor }};"></div>
+                                    <div class="agenda-info">
+                                        <div class="flex items-center gap-2 mb-0.5">
+                                            <span class="badge-tipo-small" style="background-color: {{ atividade.tipo.cor }}; color: {{ atividade.tipo.cor_texto|default:'#111827' }};">
+                                                {{ atividade.tipo.nome }}
+                                            </span>
+                                        </div>
+                                        <strong>
+                                            {% if atividade.funcionario and atividade.funcionario.primeiro_nome|lower != 'gte' %}
+                                                {{ atividade.funcionario.nome }}
+                                            {% else %}
+                                                {{ atividade.descricao|default:atividade.tipo.nome }}
+                                            {% endif %}
+                                        </strong>
+                                        {% if atividade.local %}
+                                            <span><i class="bi bi-geo-alt me-1"></i>{{ atividade.local }}</span>
                                         {% endif %}
-                                    </strong>
-                                    {% if atividade.local %}
-                                        <span><i class="bi bi-geo-alt me-1"></i>{{ atividade.local }}</span>
-                                    {% endif %}
+                                    </div>
+                                    <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
+                                </a>
+                            {% endfor %}
+
+                            {% if not dia.observacao and not dia.aniversariantes and not dia.atividades %}
+                                <div class="p-4 text-center text-muted bg-white border rounded-xl text-xs">
+                                    <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
+                                    Nenhuma atividade ou evento agendado para este dia.
                                 </div>
-                                <i class="bi bi-chevron-right ms-auto text-gray-400"></i>
-                            </a>
-                        {% endfor %}
+                            {% endif %}
 
-                        {% if not dia.observacao and not dia.aniversariantes and not dia.atividades %}
-                            <div class="p-4 text-center text-muted bg-white border rounded-xl text-xs">
-                                <i class="bi bi-calendar-x d-block fs-4 mb-1 text-secondary opacity-50"></i>
-                                Nenhuma atividade ou evento agendado para este dia.
-                            </div>
-                        {% endif %}
-
-                    </div>
-                    {% endwith %}
-                {% endif %}
+                        </div>
+                        {% endwith %}
+                    {% endif %}
+                {% endfor %}
             {% endfor %}
-        {% endfor %}
+        </div>
     </div>
 </div>
 {% endblock %}

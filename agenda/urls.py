@@ -113,4 +113,7 @@ urlpatterns = [
 
     # Importação do Calendário Escolar via Texto Inteligente (IA)
     path("admin-painel/importar-calendario-texto/", importar_calendario_texto, name="importar_calendario_texto"),
+
+    # Verificação leve para atualização automática em tempo real
+    path("api/agenda/versao/", agenda_views.versao_agenda, name="versao_agenda"),
 ]

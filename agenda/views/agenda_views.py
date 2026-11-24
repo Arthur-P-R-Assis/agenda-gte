@@ -1,12 +1,12 @@
 import csv
 from datetime import date, timedelta
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Case, When, Value, IntegerField
-from django.http import HttpResponse
+from django.db.models import Q, Case, When, Value, IntegerField, Max
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from agenda.models import Atividade, ObservacaoGeral, TipoAtividade
+from agenda.models import Atividade, LogSistema, ObservacaoGeral, ReservaSala, TipoAtividade
 from agenda.utils import limites_mes, parse_mes
 from funcionarios.models import Funcionario
 
@@ -337,3 +337,17 @@ def gerar_relatorio_mes(request):
         ])
 
     return response
+
+
+@login_required(login_url="login")
+def versao_agenda(request):
+    """Retorna uma assinatura leve do estado atual dos dados da agenda."""
+    ultimo_log = LogSistema.objects.aggregate(Max("id"))["id__max"] or 0
+    ultima_atividade = Atividade.objects.aggregate(Max("id"))["id__max"] or 0
+    total_atividades = Atividade.objects.count()
+    ultima_obs = ObservacaoGeral.objects.aggregate(Max("atualizado_em"))["atualizado_em__max"]
+    ultima_reserva = ReservaSala.objects.aggregate(Max("id"))["id__max"] or 0
+    total_reservas = ReservaSala.objects.count()
+
+    assinatura = f"{ultimo_log}-{ultima_atividade}-{total_atividades}-{ultima_obs}-{ultima_reserva}-{total_reservas}"
+    return JsonResponse({"versao": assinatura})
