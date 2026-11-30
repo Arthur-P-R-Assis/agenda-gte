@@ -2,6 +2,8 @@
 
 Sistema web desenvolvido para a **Gerência de Tecnologia Educacional (GTE / SEDU — Prefeitura da Serra)** para organização de agendas técnicas, registro de assessoramentos nas unidades escolares, emissão de relatórios gerenciais, monitoramento de rede em tempo real e capacitação interativa da equipe.
 
+https://agenda-gte-1.onrender.com/login/
+
 ---
 
 ## 🚀 Principais Funcionalidades
